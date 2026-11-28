@@ -13,6 +13,7 @@ import { LogDetailPage } from './pages/log-detail-page.js';
 import { LogFormPage } from './pages/log-form-page.js';
 import { LoginPage } from './pages/login-page.js';
 import { SettingsPage } from './pages/settings-page.js';
+import { ThemeProvider } from './theme/theme-context.js';
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -53,11 +54,13 @@ export const router = createBrowserRouter([
 
 export function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <RouterProvider router={router} />
-      </AuthProvider>
-    </QueryClientProvider>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <RouterProvider router={router} />
+        </AuthProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
   );
 }
 

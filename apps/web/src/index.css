@@ -1,9 +1,146 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="Dark"], [data-theme="Dark"] *));
+
+/*
+ * DayDone Design System v2.0 — 41 FigCraft Tokens
+ * Sumber kebenaran visual: uiux/tokens/theme.css & uiux/tokens/daydone-tokens.json
+ */
+:root {
+  /* Raw Pastel Bento & Border tokens (dipertahankan persis sesuai FigCraft tanpa menimpa skala bawaan Tailwind) */
+  --color-default: #D1D5DB;
+  --color-strong: #111827;
+  --color-amber: #FFC266;
+  --color-sky: #ADD3FF;
+  --color-lilac: #F6B0EA;
+
+  /* Radius · Default (6 token) */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-bento: 24px;
+  --radius-hero: 28px;
+  --radius-pill: 999px;
+
+  /* Spacing · Default (8 token, 8pt scale + 4pt micro) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+}
+
+@theme {
+  /* Theme · Light — Surfaces & Ink */
+  --color-canvas: #F8F9FC;
+  --color-card: #FFFFFF;
+  --color-surface-subtle: #F1F3F8;
+  --color-dock: #111827;
+  --color-dock-active: #FFFFFF;
+  --color-pill-glass: rgba(255, 255, 255, 0.75);
+  --color-primary: #111827;
+  --color-secondary: #374151;
+  --color-muted: #4B5563;
+  --color-inverse: #FFFFFF;
+
+  /* Borders */
+  --color-border-subtle: #E5E7EB;
+
+  /* Brand & Hero */
+  --color-hero-periwinkle: #B8AAFF;
+  --color-accent: #5B4AD6;
+
+  /* Semantic Google Drive & System Status */
+  --color-success-bg: #D1FAE5;
+  --color-success-ink: #065F46;
+  --color-success-solid: #047857;
+  --color-warning-bg: #FEF3C7;
+  --color-warning-ink: #78350F;
+  --color-warning-solid: #B45309;
+  --color-danger-bg: #FEE2E2;
+  --color-danger-ink: #991B1B;
+  --color-danger-solid: #B91C1C;
+
+  /* Typography */
+  --font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  /* Concentric Radii */
+  --radius-bento: 24px;
+  --radius-hero: 28px;
+  --radius-pill: 999px;
+  --radius-ds-xs: 8px;
+  --radius-ds-sm: 12px;
+  --radius-ds-md: 16px;
+}
+
+/* Alias semantik reaktif agar tidak bentrok dengan amber-50..950 / sky-50..950 bawaan Tailwind selama migrasi */
+@theme inline {
+  --color-bento-periwinkle: var(--color-hero-periwinkle);
+  --color-bento-amber: var(--color-amber);
+  --color-bento-sky: var(--color-sky);
+  --color-bento-lilac: var(--color-lilac);
+  --color-border-default: var(--color-default);
+  --color-border-strong: var(--color-strong);
+}
+
+/* Theme · Dark (27 color overrides) */
+[data-theme="Dark"] {
+  --color-canvas: #0B0F19;
+  --color-card: #161B26;
+  --color-surface-subtle: #1F2636;
+  --color-dock: #F8FAFC;
+  --color-dock-active: #111827;
+  --color-pill-glass: rgba(15, 23, 42, 0.72);
+  --color-primary: #F8FAFC;
+  --color-secondary: #CBD5E1;
+  --color-muted: #94A3B8;
+  --color-inverse: #111827;
+  --color-border-subtle: #273043;
+  --color-default: #374151;
+  --color-strong: #F8FAFC;
+  --color-hero-periwinkle: #3B3178;
+  --color-amber: #5A3B12;
+  --color-sky: #18385C;
+  --color-lilac: #54214C;
+  --color-accent: #8B7CF6;
+  --color-success-bg: #064E3B;
+  --color-success-ink: #6EE7B7;
+  --color-success-solid: #10B981;
+  --color-warning-bg: #523107;
+  --color-warning-ink: #FCD34D;
+  --color-warning-solid: #F59E0B;
+  --color-danger-bg: #5B1418;
+  --color-danger-ink: #FCA5A5;
+  --color-danger-solid: #EF4444;
+}
+
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900;
+    background-color: var(--color-canvas);
+    color: var(--color-primary);
+    font-family: var(--font-sans);
     font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

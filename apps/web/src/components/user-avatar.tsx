@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { cn } from '../lib/cn.js';
 
 interface UserAvatarProps {
   name?: string | null;
@@ -36,7 +37,11 @@ export function UserAvatar({
         alt={name || 'Avatar pengguna'}
         referrerPolicy="no-referrer"
         onError={() => setImageError(true)}
-        className={`${sizeClassName} rounded-full border border-slate-200 object-cover ${className}`}
+        className={cn(
+          sizeClassName,
+          'rounded-full border-2 border-card object-cover ring-1 ring-border-subtle',
+          className,
+        )}
       />
     );
   }
@@ -46,10 +51,13 @@ export function UserAvatar({
   return (
     <div
       aria-label={name || 'Avatar pengguna'}
-      className={`${sizeClassName} flex items-center justify-center rounded-full bg-indigo-100 font-semibold text-indigo-700 select-none ${className}`}
+      className={cn(
+        sizeClassName,
+        'flex items-center justify-center rounded-full border-2 border-card bg-bento-periwinkle font-display font-bold text-primary select-none',
+        className,
+      )}
     >
       {initials}
     </div>
   );
 }
-

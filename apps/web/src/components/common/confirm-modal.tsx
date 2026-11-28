@@ -1,5 +1,7 @@
 import { AlertTriangle } from 'lucide-react';
 import { useEffect } from 'react';
+import { cn } from '../../lib/cn.js';
+import { Button } from '../ui/button.js';
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -50,59 +52,60 @@ export function ConfirmModal({
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-primary/50 backdrop-blur-xs transition-opacity"
         onClick={() => !isLoading && onCancel()}
       />
 
       {/* Dialog box */}
-      <div className="relative z-10 w-full max-w-md rounded-2xl bg-white p-6 shadow-xl ring-1 ring-slate-900/10">
-        <div className="flex items-start gap-3.5">
+      <div
+        className={cn(
+          'relative z-10 w-full max-w-md rounded-hero border bg-card p-6 sm:p-7 shadow-xl',
+          isDanger ? 'border-danger-solid/40' : 'border-warning-solid/40',
+        )}
+      >
+        <div className="flex items-start gap-4">
           <div
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+            className={cn(
+              'flex h-11 w-11 shrink-0 items-center justify-center rounded-ds-md',
               isDanger
-                ? 'bg-red-100 text-red-600'
-                : 'bg-amber-100 text-amber-700'
-            }`}
+                ? 'bg-danger-bg text-danger-ink'
+                : 'bg-warning-bg text-warning-ink',
+            )}
           >
-            <AlertTriangle className="h-5 w-5" />
+            <AlertTriangle className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="flex-1">
             <h3
               id="confirm-dialog-title"
-              className="text-base font-bold text-slate-900"
+              className="font-display text-lg font-bold text-primary leading-snug"
             >
               {title}
             </h3>
-            <p className="mt-1 text-sm text-slate-500 leading-relaxed">
+            <p className="mt-1.5 text-sm text-secondary leading-relaxed">
               {message}
             </p>
           </div>
         </div>
 
         <div className="mt-6 flex items-center justify-end gap-2.5">
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={isLoading}
             onClick={onCancel}
-            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 disabled:opacity-50 transition"
           >
             {cancelText}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant={isDanger ? 'danger' : 'warning'}
+            size="sm"
             disabled={isLoading}
             onClick={onConfirm}
-            className={`rounded-xl px-4 py-2 text-xs font-semibold text-white shadow-xs transition disabled:opacity-50 ${
-              isDanger
-                ? 'bg-red-600 hover:bg-red-700'
-                : 'bg-amber-600 hover:bg-amber-700'
-            }`}
           >
             {isLoading ? 'Memproses...' : confirmText}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
   );
 }
-

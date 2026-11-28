@@ -2,6 +2,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, HardDrive, Loader2, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '../../auth/auth-context.js';
+import { cn } from '../../lib/cn.js';
+import { Button } from '../ui/button.js';
 
 interface DriveBannerProps {
   className?: string;
@@ -53,13 +55,17 @@ export function DriveBanner({ className = '' }: DriveBannerProps) {
               await queryClient.invalidateQueries();
             } catch (err: unknown) {
               const msg =
-                err instanceof Error ? err.message : 'Gagal menghubungkan Google Drive.';
+                err instanceof Error
+                  ? err.message
+                  : 'Gagal menghubungkan Google Drive.';
               setErrorMessage(msg);
             } finally {
               setIsConnecting(false);
             }
           } else if (response.error) {
-            setErrorMessage(`Izin Google Drive tidak diberikan: ${response.error}`);
+            setErrorMessage(
+              `Izin Google Drive tidak diberikan: ${response.error}`,
+            );
           }
         },
         error_callback: () => {
@@ -69,7 +75,10 @@ export function DriveBanner({ className = '' }: DriveBannerProps) {
 
       client.requestCode();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Gagal memproses otorisasi Google.';
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Gagal memproses otorisasi Google.';
       setErrorMessage(msg);
     }
   };
@@ -77,18 +86,21 @@ export function DriveBanner({ className = '' }: DriveBannerProps) {
   return (
     <div
       role="alert"
-      className={`rounded-2xl border p-4 sm:p-5 shadow-xs transition ${
+      className={cn(
+        'rounded-bento border p-4 sm:p-5 transition',
         isReconnect
-          ? 'border-amber-200 bg-amber-50/90 text-amber-900'
-          : 'border-blue-200 bg-blue-50/90 text-blue-900'
-      } ${className}`}
+          ? 'border-warning-solid/40 bg-warning-bg text-warning-ink'
+          : 'border-border-subtle bg-bento-sky text-primary',
+        className,
+      )}
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start space-x-3">
+      <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3.5">
           <div
-            className={`mt-0.5 rounded-lg p-2 ${
-              isReconnect ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700'
-            }`}
+            className={cn(
+              'mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-ds-sm bg-pill-glass',
+              isReconnect ? 'text-warning-ink' : 'text-primary',
+            )}
           >
             {isReconnect ? (
               <AlertTriangle className="h-5 w-5" aria-hidden="true" />
@@ -97,48 +109,55 @@ export function DriveBanner({ className = '' }: DriveBannerProps) {
             )}
           </div>
           <div>
-            <h4 className="text-sm font-semibold">
+            <h4 className="font-display text-sm font-semibold leading-snug">
               {isReconnect
                 ? 'Akses Google Drive Perlu Dihubungkan Ulang'
                 : 'Akses Google Drive Belum Terhubung'}
             </h4>
-            <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">
+            <p
+              className={cn(
+                'mt-1 text-xs leading-relaxed sm:text-sm',
+                isReconnect ? 'text-warning-ink/90' : 'text-secondary',
+              )}
+            >
               {isReconnect
                 ? 'Sesi atau izin Google Drive telah kedaluwarsa. Hubungkan ulang dengan memberi centang izin Google Drive agar foto lampiran dapat disimpan.'
                 : 'DayDone menyimpan foto dokumentasi langsung di folder Google Drive pribadi Anda. Hubungkan akun dan centang izin Drive untuk mulai mengunggah foto.'}
             </p>
             {errorMessage && (
-              <p className="mt-2 text-xs font-medium text-rose-600">{errorMessage}</p>
+              <p className="mt-2 inline-block rounded-ds-xs bg-danger-bg px-2.5 py-1 text-xs font-semibold text-danger-ink">
+                {errorMessage}
+              </p>
             )}
           </div>
         </div>
 
         <div className="shrink-0 pt-1 sm:pt-0">
-          <button
-            type="button"
+          <Button
+            variant={isReconnect ? 'warning' : 'primary'}
+            size="sm"
             onClick={handleConnectClick}
             disabled={isConnecting}
-            className={`inline-flex w-full items-center justify-center space-x-2 rounded-xl px-4 py-2.5 text-xs font-semibold shadow-xs transition sm:w-auto sm:text-sm ${
-              isReconnect
-                ? 'bg-amber-600 text-white hover:bg-amber-700 focus:ring-amber-500'
-                : 'bg-indigo-600 text-white hover:bg-indigo-700 focus:ring-indigo-500'
-            } focus:outline-hidden focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60`}
+            className="w-full sm:w-auto sm:text-sm"
           >
             {isConnecting ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 <span>Menghubungkan...</span>
               </>
             ) : (
               <>
-                <RefreshCw className="h-4 w-4" />
-                <span>{isReconnect ? 'Hubungkan Ulang Drive' : 'Hubungkan Google Drive'}</span>
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  {isReconnect
+                    ? 'Hubungkan Ulang Drive'
+                    : 'Hubungkan Google Drive'}
+                </span>
               </>
             )}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
   );
 }
-

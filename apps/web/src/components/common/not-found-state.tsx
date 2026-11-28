@@ -1,5 +1,7 @@
 import { ArrowLeft, FileQuestion } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { buttonVariants } from '../ui/button.js';
+import { Card } from '../ui/card.js';
 
 interface NotFoundStateProps {
   title?: string;
@@ -15,22 +17,20 @@ export function NotFoundState({
   backText = 'Kembali ke Dashboard',
 }: NotFoundStateProps) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-xs">
-      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 mb-4 ring-1 ring-amber-500/10">
-        <FileQuestion className="h-7 w-7" />
+    <Card variant="white" radius="bento" className="p-8 sm:p-10 text-center">
+      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-ds-md bg-bento-amber text-primary">
+        <FileQuestion className="h-7 w-7" aria-hidden="true" />
       </div>
-      <h2 className="text-lg font-bold text-slate-900">{title}</h2>
-      <p className="mt-1 text-sm text-slate-500 max-w-sm mx-auto">{message}</p>
+      <h2 className="font-display text-lg font-bold text-primary">{title}</h2>
+      <p className="mx-auto mt-1.5 max-w-sm text-sm text-muted leading-relaxed">
+        {message}
+      </p>
       <div className="mt-6">
-        <Link
-          to={backTo}
-          className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700 transition"
-        >
-          <ArrowLeft className="h-4 w-4" />
+        <Link to={backTo} className={buttonVariants({ variant: 'primary', size: 'sm' })}>
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>{backText}</span>
         </Link>
       </div>
-    </div>
+    </Card>
   );
 }
-

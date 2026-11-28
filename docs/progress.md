@@ -2,7 +2,7 @@
 
 > Diperbarui oleh agent atau pemilik setiap selesai task. Kode di repo adalah sumber kebenaran; bila berbeda dengan catatan ini, perbaiki catatan ini.
 
-**Terakhir diperbarui:** 28 November 2026 (M8-7 Banner Google Drive & Rekoneksi OAuth, Layar Pengaturan Akun, serta Danger Zone Hapus Akun selesai — seluruh fase Logic-First Mobile MVP tuntas menunggu uji HP fisik sebelum fase integrasi Design System FigCraft)
+**Terakhir diperbarui:** 28 November 2026 (Integrasi Design System FigCraft Track 1 Web — Fase W1 selesai: 41 token Light/Dark + `@custom-variant dark`, font Poppins + Inter, `ThemeProvider`, primitif `Button`/`Badge`/`Card`, serta pembaruan visual 6 komponen shared; seluruh lint/build/317 test lolos, menunggu konfirmasi uji visual sebelum Fase W2)
 
 ## Status per milestone
 
@@ -17,6 +17,7 @@
 | M6 Pengerasan backend | Selesai sebagian — M6-1 s.d. M6-5 selesai, M6-6 ditunda ke M9 |
 | M7 Paket shared dan web dashboard | Selesai — Fase A, B, C selesai (M7-11 deploy Vercel ditunda ke M9) |
 | M8 Aplikasi mobile | Logic-First MVP selesai (M8-1 s.d. M8-7 selesai; M8-6 terverifikasi di HP, M8-7 menunggu uji HP fisik; EAS Build & integrasi desain FigCraft menyusul) |
+| Integrasi UI/UX FigCraft (`docs/09-ui-integration-plan.md`) | Berjalan — Track 1 Web Fase W1 selesai; Fase W2–W4 & Track 2 Mobile menunggu bertahap |
 | M9 Rilis & Deploy produksi | Belum dimulai |
 
 ## Detail
@@ -238,11 +239,21 @@
 - [x] Eliminasi seluruh peringatan `act(...)` pada `auth-context.spec.tsx` (wrapping `clearSession` dalam `act` di `afterEach`).
 - [x] Sinkronisasi skrip native run `expo run:android` dan `expo run:ios` di `apps/mobile/package.json`.
 
+### Integrasi Design System FigCraft — Track 1 Web (`docs/09-ui-integration-plan.md`)
+
+- [x] **W1 — Fondasi Token, Font, ThemeProvider, Primitif UI & Komponen Shared (`apps/web`)**:
+  - Memuat Google Fonts `Poppins` (600, 700) untuk heading/display dan `Inter` (400, 500, 600, 700) untuk body di `apps/web/index.html`, serta menyelaraskan `<meta name="theme-color" content="#5B4AD6" />` dan kelas dasar `bg-canvas text-primary`.
+  - Menerapkan seluruh 41 token FigCraft v2.0 (27 warna Light + 27 override Dark pada `[data-theme="Dark"]`, 6 radius konsentris, 8 skala spacing), `@custom-variant dark`, alias semantik pastel (`bento-amber`, `bento-sky`, `bento-lilac`, `bento-periwinkle`, `border-default`, `border-strong`), tipografi `--font-display`/`--font-sans`, serta aturan `prefers-reduced-motion` di `apps/web/src/index.css`.
+  - Menambahkan helper `cn()` (`apps/web/src/lib/cn.ts`) dan `ThemeProvider` (`apps/web/src/theme/theme-context.tsx`) dengan key `daydone_theme` di dalam `try/catch`, menyinkronkan atribut `data-theme="Dark"` pada `<html>`, default Light, terpasang di `apps/web/src/App.tsx`, beserta 5 unit test (`theme-context.spec.tsx`).
+  - Membuat 3 primitif UI standar Soft Pastel Bento: `Button` (pill, `min-h-[44px]`, 9 varian), `Badge` (6 varian + opsi dot), dan `Card` (radius `bento`/`hero`/`md`) di `apps/web/src/components/ui/`.
+  - Memperbarui visual 6 komponen shared tanpa mengubah kontrak props, aksesibilitas, maupun logika OAuth/API: `ConfirmModal`, `DriveBanner`, `UserAvatar`, `ErrorState`, `NotFoundState`, dan `LoadingSkeleton`. (`AppLayout` dan seluruh halaman dibiarkan utuh sesuai cakupan W1.)
+  - Verifikasi penuh lolos 100%: `pnpm lint` (0 warning, 0 error), `pnpm build` (chunk utama web 457,80 kB — tanpa warning > 500 kB), dan `pnpm test` (317/317 test lolos di seluruh monorepo, termasuk 84 test di `apps/web`).
+
 ## Task berikutnya untuk agent
 
-1. Tunggu arahan dari pemilik proyek untuk menentukan milestone berikutnya:
-   - **Milestone M8 — Aplikasi Mobile (Expo React Native)**: arsitektur touch-first, offline drafting, kamera & image picker, Google OAuth mobile, sinkronisasi logbook.
-   - **Milestone M9 — Rilis & Deploy Produksi**: deploy API ke Render / Railway (M6-6 & M9-0), deploy Web Dashboard ke Vercel (M7-11), verifikasi HTTPS & custom domain, monitoring.
+1. Menunggu konfirmasi uji visual pemilik proyek pada `http://localhost:5173` untuk **Track 1 — Fase W1**.
+2. Setelah W1 disetujui, lanjutkan **Track 1 — Fase W2** (`AppLayout` Fixed Left Sidebar `256px` + `LoginPage` Split Screen) sesuai `docs/09-ui-integration-plan.md`, diikuti Fase W3–W4 dan Track 2 Mobile.
+3. **Milestone M9 — Rilis & Deploy Produksi**: deploy API ke Render / Railway (M6-6 & M9-0), deploy Web Dashboard ke Vercel (M7-11), verifikasi HTTPS & custom domain, monitoring.
 
 ## Kredensial dan akses yang dibutuhkan dari pemilik
 
@@ -305,6 +316,7 @@ Catat di sini keputusan yang tidak cukup besar untuk ADR (format: tanggal — ke
 - 2026-11-14 — `/logs/stats` tidak menghitung hari kosong di server — server tidak tahu tanggal lokal pengguna; client menghitung dari `loggedDates` (aturan tanggal AGENTS #4).
 - 2026-11-14 — Override `minimatch >=11.0.1` dipindah ke `pnpm-workspace.yaml` — pnpm 12 membaca overrides dari file itu; menutup advisory moderate lewat `@expo/fingerprint` (diuji: fingerprint tetap berjalan).
 - 2026-11-24 — Pin CMake `3.31.6` (Ninja `1.12+`) via Expo config plugin `./plugins/with-android-cmake` dan kecualikan autolinking Android untuk `react-native-reanimated` & `react-native-gesture-handler` yang belum dipakai di `apps/mobile/react-native.config.js` — mengatasi error batas `MAX_PATH` 260 karakter Ninja `1.10.2` bawaan AGP di Windows monorepo pnpm, sekaligus mempercepat waktu kompilasi native tanpa mengubah isolasi `pnpm-workspace.yaml`.
+- 2026-11-28 — Pemisahan `@theme` dan `@theme inline` dengan alias `bento-*` & `border-*` di `apps/web/src/index.css` — mendefinisikan token utama langsung di `@theme` mencegah self-referencing CSS variable cycle di Tailwind CSS v4 saat dioverride oleh `[data-theme="Dark"]`, sementara alias `--color-bento-amber`/`--color-bento-sky` menjaga skala bawaan Tailwind (`amber-50..950`, `sky-50..950`) tidak tertimpa pada halaman yang belum dimigrasi selama Fase W1–W3.
 
 ## Catatan untuk pemilik (hal yang perlu dipelajari dari task yang dikerjakan agent)
 
@@ -414,3 +426,7 @@ Catat di sini keputusan yang tidak cukup besar untuk ADR (format: tanggal — ke
 25. **Indikator Akumulasi Catatan & Interaksi Kartu Logbook di Dashboard (`apps/web/src/pages/dashboard-page.tsx` & `apps/web/src/components/dashboard/log-card.tsx`)**:
     - Penambahan badge visual jumlah total catatan (`{meta.total} Catatan`) pada header daftar logbook memberikan feedback instan bagi mahasiswa mengenai akumulasi progres catatan magang mereka secara keseluruhan.
     - Menambahkan atribut `aria-label` yang ramah screen reader pada seluruh tautan kartu logbook (`Buka logbook tanggal ...`) untuk memenuhi standar aksesibilitas WCAG AA serta mempertegas interaksi navigasi.
+
+26. **Token CSS Reaktif Light/Dark di Tailwind CSS v4 (`apps/web/src/index.css` & `apps/web/src/theme/theme-context.tsx`)**:
+    - Pada Tailwind CSS v4, variabel di dalam blok `@theme` otomatis menghasilkan custom property di `:root` sekaligus utility class (`bg-canvas`, `text-primary`). Karena utility merujuk ke `var(--color-canvas)`, mengubah nilai variabel di blok `[data-theme="Dark"]` langsung memperbarui tampilan seluruh komponen secara instan tanpa reload.
+    - `ThemeProvider` menyimpan preferensi tema non-sensitif (`daydone_theme`) di `localStorage` di dalam blok `try/catch` agar aplikasi tetap berjalan normal pada browser mode privat atau lingkungan yang memblokir storage, sementara token autentikasi tetap terisolasi 100% di memori RAM.

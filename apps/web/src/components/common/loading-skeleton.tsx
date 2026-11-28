@@ -1,13 +1,13 @@
 export function CardSkeleton() {
   return (
-    <div className="animate-pulse rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-      <div className="flex items-center justify-between mb-3">
-        <div className="h-4 w-32 bg-slate-200 rounded-md" />
-        <div className="h-5 w-16 bg-slate-100 rounded-full" />
+    <div className="animate-pulse rounded-bento border border-border-subtle bg-card p-5 shadow-2xs">
+      <div className="mb-3 flex items-center justify-between">
+        <div className="h-4 w-32 rounded-ds-xs bg-border-subtle" />
+        <div className="h-6 w-20 rounded-pill bg-surface-subtle" />
       </div>
-      <div className="space-y-2">
-        <div className="h-3.5 w-full bg-slate-100 rounded-sm" />
-        <div className="h-3.5 w-4/5 bg-slate-100 rounded-sm" />
+      <div className="space-y-2.5">
+        <div className="h-3.5 w-full rounded-ds-xs bg-surface-subtle" />
+        <div className="h-3.5 w-4/5 rounded-ds-xs bg-surface-subtle" />
       </div>
     </div>
   );
@@ -25,20 +25,19 @@ export function ListSkeleton({ count = 3 }: { count?: number }) {
 
 export function DetailSkeleton() {
   return (
-    <div className="animate-pulse rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs space-y-6">
-      <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-        <div className="h-6 w-48 bg-slate-200 rounded-md" />
+    <div className="animate-pulse space-y-6 rounded-bento border border-border-subtle bg-card p-6 sm:p-8 shadow-2xs">
+      <div className="flex items-center justify-between border-b border-border-subtle pb-4">
+        <div className="h-6 w-48 rounded-ds-xs bg-border-subtle" />
         <div className="flex gap-2">
-          <div className="h-8 w-16 bg-slate-100 rounded-lg" />
-          <div className="h-8 w-16 bg-slate-100 rounded-lg" />
+          <div className="h-10 w-20 rounded-pill bg-surface-subtle" />
+          <div className="h-10 w-20 rounded-pill bg-surface-subtle" />
         </div>
       </div>
       <div className="space-y-3">
-        <div className="h-4 w-full bg-slate-100 rounded-sm" />
-        <div className="h-4 w-full bg-slate-100 rounded-sm" />
-        <div className="h-4 w-3/4 bg-slate-100 rounded-sm" />
+        <div className="h-4 w-full rounded-ds-xs bg-surface-subtle" />
+        <div className="h-4 w-full rounded-ds-xs bg-surface-subtle" />
+        <div className="h-4 w-3/4 rounded-ds-xs bg-surface-subtle" />
       </div>
     </div>
   );
 }
-
