@@ -725,19 +725,6 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     marginBottom: 12,
   },
-  driveWarningBox: {
-    backgroundColor: '#FFFBEB',
-    borderWidth: 1,
-    borderColor: '#FDE68A',
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 12,
-  },
-  driveWarningText: {
-    fontSize: 12,
-    color: '#92400E',
-    lineHeight: 18,
-  },
   uploadActionsRow: {
     flexDirection: 'row',
     gap: 10,

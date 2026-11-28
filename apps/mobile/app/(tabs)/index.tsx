@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -70,6 +71,23 @@ export default function HomeScreen() {
     });
   };
 
+  const handleLogoutPress = () => {
+    Alert.alert(
+      "Keluar dari DayDone?",
+      "Sesi di perangkat ini akan diakhiri. Data logbook dan foto kamu tetap aman tersimpan.",
+      [
+        { text: "Batal", style: "cancel" },
+        {
+          text: "Keluar",
+          style: "destructive",
+          onPress: () => {
+            void logout();
+          },
+        },
+      ],
+    );
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView
@@ -92,8 +110,11 @@ export default function HomeScreen() {
             </Text>
           </View>
           <Pressable
-            style={styles.logoutButton}
-            onPress={logout}
+            style={({ pressed }) => [
+              styles.logoutButton,
+              pressed && styles.buttonPressed,
+            ]}
+            onPress={handleLogoutPress}
             accessibilityRole="button"
             accessibilityLabel="Keluar"
           >
@@ -296,10 +317,12 @@ const styles = StyleSheet.create({
     color: "#0F172A",
   },
   logoutButton: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 8,
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: 10,
     backgroundColor: "#F1F5F9",
+    alignItems: "center",
+    justifyContent: "center",
   },
   logoutText: {
     fontSize: 12,
@@ -480,25 +503,15 @@ const styles = StyleSheet.create({
     borderLeftWidth: 4,
     borderLeftColor: "#0284C7",
   },
-  infoCardWarning: {
-    backgroundColor: "#FFFBEB",
-    borderLeftColor: "#D97706",
-  },
   infoTitle: {
     fontSize: 13,
     fontWeight: "700",
     color: "#0369A1",
     marginBottom: 4,
   },
-  infoTitleWarning: {
-    color: "#B45309",
-  },
   infoText: {
     fontSize: 12,
     color: "#0C4A6E",
     lineHeight: 18,
-  },
-  infoTextWarning: {
-    color: "#92400E",
   },
 });
