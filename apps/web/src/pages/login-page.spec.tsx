@@ -11,7 +11,7 @@ describe('LoginPage Component', () => {
     vi.stubEnv('VITE_GOOGLE_WEB_CLIENT_ID', 'test-client-id.apps.googleusercontent.com');
   });
 
-  it('menampilkan elemen branding, heading, panduan izin Drive, dan tombol login', () => {
+  it('menampilkan elemen branding, heading, kartu bento nilai guna, panduan izin Drive, dan tombol login', () => {
     render(
       <TestWrapper authValue={{ isAuthenticated: false, user: null }}>
         <LoginPage />
@@ -19,13 +19,22 @@ describe('LoginPage Component', () => {
     );
 
     expect(screen.getByText('DD')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: 'DayDone' })).toBeInTheDocument();
+    expect(screen.getByText('Logbook Harian Mahasiswa Magang')).toBeInTheDocument();
+    expect(screen.getAllByText('DayDone').length).toBeGreaterThanOrEqual(1);
     expect(
-      screen.getByText(/Logbook harian mahasiswa magang — rapi, cepat, dan aman/i),
+      screen.getByRole('heading', {
+        level: 1,
+        name: /Catat logbook magang ≤ 30 detik, foto otomatis tersimpan di Google Drive/i,
+      }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Masuk ke Akun Anda' })).toBeInTheDocument();
+    expect(screen.getByText('1 Hari 1 Logbook')).toBeInTheDocument();
+    expect(screen.getByText('Milikmu Sepenuhnya')).toBeInTheDocument();
+    expect(screen.getByText('Salin & Audit Mudah')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Masuk ke DayDone' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Masuk dengan Google/i })).toBeInTheDocument();
-    expect(screen.getByText(/Akses Aman & Terbatas:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Transparansi Izin Google Drive/i)).toBeInTheDocument();
     expect(screen.getByText(/drive\.file/i)).toBeInTheDocument();
   });
 

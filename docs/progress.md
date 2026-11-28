@@ -2,7 +2,7 @@
 
 > Diperbarui oleh agent atau pemilik setiap selesai task. Kode di repo adalah sumber kebenaran; bila berbeda dengan catatan ini, perbaiki catatan ini.
 
-**Terakhir diperbarui:** 28 November 2026 (Integrasi Design System FigCraft Track 1 Web — Fase W1 selesai: 41 token Light/Dark + `@custom-variant dark`, font Poppins + Inter, `ThemeProvider`, primitif `Button`/`Badge`/`Card`, serta pembaruan visual 6 komponen shared; seluruh lint/build/317 test lolos, menunggu konfirmasi uji visual sebelum Fase W2)
+**Terakhir diperbarui:** 28 November 2026 (Integrasi Design System FigCraft Track 1 Web — Fase W2 selesai: AppLayout Fixed Left Sidebar `256px` + drawer mobile responsif & LoginPage Split-Screen Soft Pastel Bento; seluruh lint/build/321 test lolos, menunggu konfirmasi uji visual sebelum Fase W3)
 
 ## Status per milestone
 
@@ -17,7 +17,7 @@
 | M6 Pengerasan backend | Selesai sebagian — M6-1 s.d. M6-5 selesai, M6-6 ditunda ke M9 |
 | M7 Paket shared dan web dashboard | Selesai — Fase A, B, C selesai (M7-11 deploy Vercel ditunda ke M9) |
 | M8 Aplikasi mobile | Logic-First MVP selesai (M8-1 s.d. M8-7 selesai; M8-6 terverifikasi di HP, M8-7 menunggu uji HP fisik; EAS Build & integrasi desain FigCraft menyusul) |
-| Integrasi UI/UX FigCraft (`docs/09-ui-integration-plan.md`) | Berjalan — Track 1 Web Fase W1 selesai; Fase W2–W4 & Track 2 Mobile menunggu bertahap |
+| Integrasi UI/UX FigCraft (`docs/09-ui-integration-plan.md`) | Berjalan — Track 1 Web Fase W1 & W2 selesai; Fase W3–W4 & Track 2 Mobile menunggu bertahap |
 | M9 Rilis & Deploy produksi | Belum dimulai |
 
 ## Detail
@@ -248,11 +248,17 @@
   - Membuat 3 primitif UI standar Soft Pastel Bento: `Button` (pill, `min-h-[44px]`, 9 varian), `Badge` (6 varian + opsi dot), dan `Card` (radius `bento`/`hero`/`md`) di `apps/web/src/components/ui/`.
   - Memperbarui visual 6 komponen shared tanpa mengubah kontrak props, aksesibilitas, maupun logika OAuth/API: `ConfirmModal`, `DriveBanner`, `UserAvatar`, `ErrorState`, `NotFoundState`, dan `LoadingSkeleton`. (`AppLayout` dan seluruh halaman dibiarkan utuh sesuai cakupan W1.)
   - Verifikasi penuh lolos 100%: `pnpm lint` (0 warning, 0 error), `pnpm build` (chunk utama web 457,80 kB — tanpa warning > 500 kB), dan `pnpm test` (317/317 test lolos di seluruh monorepo, termasuk 84 test di `apps/web`).
+- [x] **W2 — App Shell Fixed Left Sidebar (`256px`) & Halaman Login Split-Screen (`apps/web`)**:
+  - Redesign `AppLayout` (`apps/web/src/components/layout/app-layout.tsx`) ke **Fixed Left Sidebar (`256px`)** desktop (`lg:flex`) bergaya Komponen `06B`: brand `DD DayDone`, 3 item navigasi (**Hari Ini & Ringkasan** `/`, **Daftar Logbook** `/#daftar-logbook` sementara sebelum rute `/logs` di W3, **Pengaturan** `/settings`) dengan state aktif `bg-dock text-inverse rounded-pill` + `aria-current="page"`, mini card status Google Drive semantik, profil akun (`UserAvatar`), dan tombol **Keluar**.
+  - Menambahkan top bar & navigation drawer responsif untuk viewport mobile/tablet (`360px–1023px`) dengan `role="dialog"`, `aria-modal="true"`, `inert` pada shell utama saat drawer terbuka, manajemen fokus buka/tutup, serta tutup via `Escape` maupun klik backdrop. Skip-link (*"Lewati ke konten utama"*) dan auto-scroll tetap utuh; toggle Dark Mode belum diekspos (sesuai jadwal W4).
+  - Redesign `LoginPage` (`apps/web/src/pages/login-page.tsx`) ke **Split-Screen 2 panel** sesuai Frame `01`: panel kiri kanvas `bento-periwinkle` (`#B8AAFF`) + brand `DD DayDone` + headline Poppins Bold + 3 mini bento pastel (`bento-amber`, `bento-sky`, `bento-lilac`); panel kanan kartu autentikasi `rounded-hero` + `GoogleLoginButton` bergaya tactile dark pill (`min-h-[48px]`, logika GIS `initCodeClient` dan atribut aksesibilitas NFR-08 utuh) + callout transparansi izin Emerald `drive.file`.
+  - Penambahan 4 unit test `AppLayout` (`apps/web/src/components/layout/app-layout.spec.tsx`) serta penyesuaian microcopy pada test #1 `login-page.spec.tsx` (seluruh 7 test login lolos tanpa `act(...)` warning).
+  - Verifikasi penuh lolos 100%: `pnpm lint` (0 warning, 0 error), `pnpm build` (chunk utama web `467,82 kB` — tanpa warning > 500 kB), dan `pnpm test` (321/321 test lolos di seluruh monorepo, termasuk 88 test di `apps/web`).
 
 ## Task berikutnya untuk agent
 
-1. Menunggu konfirmasi uji visual pemilik proyek pada `http://localhost:5173` untuk **Track 1 — Fase W1**.
-2. Setelah W1 disetujui, lanjutkan **Track 1 — Fase W2** (`AppLayout` Fixed Left Sidebar `256px` + `LoginPage` Split Screen) sesuai `docs/09-ui-integration-plan.md`, diikuti Fase W3–W4 dan Track 2 Mobile.
+1. Menunggu konfirmasi uji visual pemilik proyek pada `http://localhost:5173` (`1440×900` desktop & `390×844` mobile web untuk `/login` dan `/`) untuk **Track 1 — Fase W2**.
+2. Setelah W2 disetujui, lanjutkan **Track 1 — Fase W3** (Dashboard Bento, Weekly Date Pill Strip & Daftar Logbook) sesuai `docs/09-ui-integration-plan.md`, diikuti Fase W4 dan Track 2 Mobile.
 3. **Milestone M9 — Rilis & Deploy Produksi**: deploy API ke Render / Railway (M6-6 & M9-0), deploy Web Dashboard ke Vercel (M7-11), verifikasi HTTPS & custom domain, monitoring.
 
 ## Kredensial dan akses yang dibutuhkan dari pemilik
@@ -317,6 +323,7 @@ Catat di sini keputusan yang tidak cukup besar untuk ADR (format: tanggal — ke
 - 2026-11-14 — Override `minimatch >=11.0.1` dipindah ke `pnpm-workspace.yaml` — pnpm 12 membaca overrides dari file itu; menutup advisory moderate lewat `@expo/fingerprint` (diuji: fingerprint tetap berjalan).
 - 2026-11-24 — Pin CMake `3.31.6` (Ninja `1.12+`) via Expo config plugin `./plugins/with-android-cmake` dan kecualikan autolinking Android untuk `react-native-reanimated` & `react-native-gesture-handler` yang belum dipakai di `apps/mobile/react-native.config.js` — mengatasi error batas `MAX_PATH` 260 karakter Ninja `1.10.2` bawaan AGP di Windows monorepo pnpm, sekaligus mempercepat waktu kompilasi native tanpa mengubah isolasi `pnpm-workspace.yaml`.
 - 2026-11-28 — Pemisahan `@theme` dan `@theme inline` dengan alias `bento-*` & `border-*` di `apps/web/src/index.css` — mendefinisikan token utama langsung di `@theme` mencegah self-referencing CSS variable cycle di Tailwind CSS v4 saat dioverride oleh `[data-theme="Dark"]`, sementara alias `--color-bento-amber`/`--color-bento-sky` menjaga skala bawaan Tailwind (`amber-50..950`, `sky-50..950`) tidak tertimpa pada halaman yang belum dimigrasi selama Fase W1–W3.
+- 2026-11-28 — Drawer mobile `AppLayout` dirender sebagai sibling di luar kontainer utama yang diberi atribut `inert` saat drawer terbuka — mencegah interaksi keyboard/screen-reader bocor ke latar belakang tanpa membuat drawer sendiri ikut `inert`, serta memastikan fokus berpindah ke tombol tutup saat dibuka dan kembali ke tombol menu saat ditutup.
 
 ## Catatan untuk pemilik (hal yang perlu dipelajari dari task yang dikerjakan agent)
 
