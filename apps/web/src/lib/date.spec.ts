@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  calculateLogStreak,
   formatDateIndonesian,
   formatShortDateIndonesian,
   getCurrentLocalMonthString,
+  getCurrentWeekDates,
   getMissingWeekdays,
   getTodayLocalDateString,
   parseLocalDate,
+  shiftLocalDateString,
 } from './date.js';
 
 describe('Date Utilities (apps/web)', () => {
@@ -93,5 +96,60 @@ describe('getMissingWeekdays (FR-13)', () => {
 
   it('getCurrentLocalMonthString memotong YYYY-MM dari tanggal lokal', () => {
     expect(getCurrentLocalMonthString('2026-11-14')).toBe('2026-11');
+  });
+});
+
+describe('Weekly Date Strip & Streak Helpers (W3)', () => {
+  it('shiftLocalDateString menggeser tanggal melewati batas bulan dan tahun kabisat', () => {
+    expect(shiftLocalDateString('2026-11-01', -1)).toBe('2026-10-31');
+    expect(shiftLocalDateString('2026-12-31', 1)).toBe('2027-01-01');
+    expect(shiftLocalDateString('2024-02-28', 1)).toBe('2024-02-29');
+  });
+
+  it('getCurrentWeekDates selalu mengembalikan 7 hari Senin–Minggu (termasuk saat today Minggu)', () => {
+    // Jumat 27 Nov 2026 -> Senin 23 Nov s.d. Minggu 29 Nov 2026
+    expect(getCurrentWeekDates('2026-11-27')).toEqual([
+      '2026-11-23',
+      '2026-11-24',
+      '2026-11-25',
+      '2026-11-26',
+      '2026-11-27',
+      '2026-11-28',
+      '2026-11-29',
+    ]);
+
+    // Minggu 1 Nov 2026 -> lintas bulan (Senin 26 Okt s.d. Minggu 1 Nov 2026)
+    expect(getCurrentWeekDates('2026-11-01')).toEqual([
+      '2026-10-26',
+      '2026-10-27',
+      '2026-10-28',
+      '2026-10-29',
+      '2026-10-30',
+      '2026-10-31',
+      '2026-11-01',
+    ]);
+  });
+
+  it('calculateLogStreak menghitung streak aktif termasuk melewati akhir pekan', () => {
+    // Senin 9 Nov 2026 (belum diisi), sudah isi Rab–Jum minggu sebelumnya
+    expect(
+      calculateLogStreak(['2026-11-04', '2026-11-05', '2026-11-06'], '2026-11-09'),
+    ).toBe(3);
+
+    // Senin 9 Nov 2026 sudah diisi -> streak jadi 4
+    expect(
+      calculateLogStreak(
+        ['2026-11-04', '2026-11-05', '2026-11-06', '2026-11-09'],
+        '2026-11-09',
+      ),
+    ).toBe(4);
+
+    // Rabu 11 Nov belum diisi dan Selasa 10 Nov bolong -> streak 0
+    expect(
+      calculateLogStreak(['2026-11-09'], '2026-11-11'),
+    ).toBe(0);
+
+    // Kosong -> 0
+    expect(calculateLogStreak([], '2026-11-09')).toBe(0);
   });
 });
