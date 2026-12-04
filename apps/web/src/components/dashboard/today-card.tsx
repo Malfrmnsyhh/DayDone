@@ -1,13 +1,22 @@
-import { ArrowRight, CheckCircle2, PenLine, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Flame, PenLine, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useLogByDate } from '../../api/logs.js';
+import { useAuth } from '../../auth/auth-context.js';
 import {
   formatDateIndonesian,
   getTodayLocalDateString,
 } from '../../lib/date.js';
 import { CardSkeleton } from '../common/loading-skeleton.js';
+import { Badge } from '../ui/badge.js';
+import { buttonVariants } from '../ui/button.js';
+import { Card } from '../ui/card.js';
 
-export function TodayCard() {
+interface TodayCardProps {
+  streakDays?: number;
+}
+
+export function TodayCard({ streakDays = 0 }: TodayCardProps) {
+  const { user } = useAuth();
   const today = getTodayLocalDateString();
   const { data: todayLog, isLoading } = useLogByDate(today);
 
@@ -15,81 +24,128 @@ export function TodayCard() {
     return <CardSkeleton />;
   }
 
-  // Bila logbook hari ini sudah dibuat
+  const driveLabel =
+    user?.driveStatus === 'CONNECTED'
+      ? 'Drive Terhubung'
+      : user?.driveStatus === 'NEEDS_RECONNECT'
+        ? 'Drive Perlu Rekoneksi'
+        : 'Drive Belum Terhubung';
+
+  // Bila logbook hari ini sudah dibuat -> Soft Emerald Hero Bento
   if (todayLog) {
     return (
-      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 sm:p-6 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-              <CheckCircle2 className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-emerald-800">
-                  Hari Ini
-                </span>
-                <span className="text-xs text-emerald-600">•</span>
-                <span className="text-xs text-emerald-700 font-medium">
-                  {formatDateIndonesian(today)}
-                </span>
-              </div>
-              <h2 className="text-base font-bold text-emerald-950 mt-0.5">
-                Logbook Hari Ini Sudah Ditulis
-              </h2>
-              <p className="mt-1 text-xs text-emerald-800 line-clamp-2 max-w-xl">
-                {todayLog.description}
-              </p>
-            </div>
+      <Card
+        variant="success"
+        radius="hero"
+        className="flex h-full flex-col justify-between border border-success-solid/25 p-6 sm:p-7"
+      >
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="glass" className="text-success-ink">
+              <CheckCircle2 className="h-3.5 w-3.5 text-success-solid" aria-hidden="true" />
+              <span>
+                Selesai Dicatat · {todayLog.attachmentCount}/5 Foto
+              </span>
+            </Badge>
+            {streakDays > 0 && (
+              <Badge variant="glass" className="text-success-ink tabular-nums">
+                <Flame className="h-3.5 w-3.5 text-warning-solid" aria-hidden="true" />
+                <span>Streak {streakDays} Hari</span>
+              </Badge>
+            )}
           </div>
 
+          <h2 className="mt-4 font-display text-xl font-bold leading-snug tracking-tight text-success-ink sm:text-2xl">
+            Logbook Hari Ini Sudah Ditulis
+          </h2>
+
+          <p className="mt-1 text-xs font-medium text-success-ink/80">
+            {formatDateIndonesian(today)}
+          </p>
+
+          <p className="mt-3 line-clamp-2 max-w-2xl whitespace-pre-wrap text-sm leading-relaxed text-success-ink/90">
+            {todayLog.description}
+          </p>
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center gap-2.5">
           <Link
             to={`/logs/${todayLog.id}`}
-            className="inline-flex items-center justify-center gap-1.5 self-start sm:self-auto rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-800 transition shrink-0"
+            className={buttonVariants({ variant: 'emerald', size: 'sm' })}
           >
             <span>Buka Logbook</span>
-            <ArrowRight className="h-3.5 w-3.5" />
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+
+          <Link
+            to={`/logs/${todayLog.id}/edit`}
+            className={buttonVariants({
+              variant: 'secondary',
+              size: 'sm',
+              className: 'bg-card/90 text-primary hover:bg-card',
+            })}
+          >
+            <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Ubah Catatan</span>
           </Link>
         </div>
-      </div>
+      </Card>
     );
   }
 
-  // Bila logbook hari ini belum dibuat (404 atau data kosong)
+  // Bila logbook hari ini belum dibuat -> Periwinkle Hero Bento
   return (
-    <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-5 sm:p-6 shadow-xs">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
-            <Sparkles className="h-5 w-5" />
+    <Card
+      variant="periwinkle"
+      radius="hero"
+      className="flex h-full flex-col justify-between p-6 sm:p-7"
+    >
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="glass" dot className="tabular-nums">
+              {streakDays > 0
+                ? `Streak ${streakDays} Hari · ${driveLabel}`
+                : `Hari Ini · ${driveLabel}`}
+            </Badge>
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-indigo-800">
-                Hari Ini
-              </span>
-              <span className="text-xs text-indigo-600">•</span>
-              <span className="text-xs text-indigo-700 font-medium">
-                {formatDateIndonesian(today)}
-              </span>
-            </div>
-            <h2 className="text-base font-bold text-indigo-950 mt-0.5">
-              Belum Mengisi Logbook Hari Ini
-            </h2>
-            <p className="mt-1 text-xs text-indigo-700 max-w-xl">
-              Jangan lupa mencatat aktivitas dan progres magangmu hari ini sebelum hari berakhir.
-            </p>
-          </div>
+
+          <h2 className="mt-4 font-display text-xl font-bold leading-snug tracking-tight text-primary sm:text-2xl">
+            Belum Mengisi Logbook Hari Ini
+          </h2>
+
+          <p className="mt-1 text-xs font-medium text-primary/75">
+            {formatDateIndonesian(today)}
+          </p>
+
+          <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-primary/85">
+            Catat aktivitas dan progres magangmu sebelum pulang agar rekap harian tetap
+            terjaga (≤ 30 detik).
+          </p>
         </div>
 
+        {/* Dekorasi 4-tile pastel sesuai Komponen 04 FigCraft */}
+        <div
+          aria-hidden="true"
+          className="hidden h-20 w-20 shrink-0 grid-cols-2 gap-1.5 rounded-ds-md bg-pill-glass p-2.5 sm:grid"
+        >
+          <span className="rounded-ds-xs bg-bento-amber" />
+          <span className="rounded-full bg-dock" />
+          <span className="rounded-ds-xs bg-bento-sky" />
+          <span className="rounded-ds-xs bg-bento-lilac" />
+        </div>
+      </div>
+
+      <div className="mt-6 flex flex-wrap items-center gap-3">
         <Link
           to="/logs/new"
-          className="inline-flex items-center justify-center gap-1.5 self-start sm:self-auto rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700 transition shrink-0"
+          className={buttonVariants({ variant: 'dark', size: 'md' })}
         >
-          <PenLine className="h-3.5 w-3.5" />
+          <Sparkles className="h-4 w-4" aria-hidden="true" />
           <span>Tulis Logbook Sekarang</span>
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
-    </div>
+    </Card>
   );
 }
