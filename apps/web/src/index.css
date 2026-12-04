@@ -144,3 +144,37 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Native <progress> styling (separate WebKit & Firefox pseudo-elements per web standards) */
+.dd-progress {
+  appearance: none;
+  border: 0 solid;
+  overflow: clip;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-border-subtle);
+  --dd-progress-fill: var(--color-accent);
+}
+
+.dd-progress[data-status="completed"] {
+  --dd-progress-fill: var(--color-success-solid);
+}
+
+.dd-progress[data-status="error"] {
+  --dd-progress-fill: var(--color-danger-solid);
+}
+
+.dd-progress::-webkit-progress-bar {
+  background-color: transparent;
+}
+
+.dd-progress::-webkit-progress-value {
+  background-color: var(--dd-progress-fill);
+  border-radius: var(--radius-pill);
+  transition: inline-size 0.25s ease;
+}
+
+.dd-progress::-moz-progress-bar {
+  background-color: var(--dd-progress-fill);
+  border-radius: var(--radius-pill);
+  transition: inline-size 0.25s ease;
+}
