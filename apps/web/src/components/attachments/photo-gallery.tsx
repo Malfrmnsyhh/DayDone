@@ -1,9 +1,11 @@
-import type { Attachment } from '@daydone/shared';
+import { MAX_ATTACHMENTS, type Attachment } from '@daydone/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { ImageOff, Loader2, Trash2 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { Expand, ImageOff, Loader2, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDeleteAttachment } from '../../api/attachments.js';
+import { cn } from '../../lib/cn.js';
 import { ConfirmModal } from '../common/confirm-modal.js';
+import { Badge } from '../ui/badge.js';
 import { PhotoLightbox } from './photo-lightbox.js';
 
 export interface PhotoGalleryProps {
@@ -20,18 +22,41 @@ export function PhotoGallery({
   const queryClient = useQueryClient();
   const deleteMutation = useDeleteAttachment(logId);
 
-  // Lightbox state
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(0);
+  const [deletingAttachment, setDeletingAttachment] = useState<Attachment | null>(
+    null,
+  );
 
-  // Delete modal state
-  const [deletingAttachment, setDeletingAttachment] = useState<Attachment | null>(null);
-
-  // Catat ID lampiran yang sudah pernah mencoba refetch sekali saat onError untuk cegah infinite loop
+  // Lacak ID lampiran yang sudah pernah mencoba refetch maksimal 1x saat onError (anti infinite refetch loop)
   const refetchedIdsRef = useRef<Set<string>>(new Set());
+  const isMountedRef = useRef(true);
 
-  // Set gambar yang gagal dimuat bahkan setelah refetch untuk menampilkan fallback UI
-  const [failedImageIds, setFailedImageIds] = useState<Set<string>>(new Set());
+  // Set ID gambar yang tetap gagal dimuat setelah 1x refetch untuk menampilkan fallback UI
+  const [failedImageIds, setFailedImageIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  // Reset pelacakan saat berpindah ke logbook berbeda
+  useEffect(() => {
+    refetchedIdsRef.current.clear();
+    setFailedImageIds(new Set());
+  }, [logId]);
+
+  const handleCloseLightbox = useCallback(() => {
+    setLightboxOpen(false);
+  }, []);
+
+  const handleNavigateLightbox = useCallback((newIdx: number) => {
+    setSelectedPhotoIndex(newIdx);
+  }, []);
 
   if (!attachments || attachments.length === 0) {
     return null;
@@ -40,12 +65,25 @@ export function PhotoGallery({
   const handleImageError = (attachmentId: string) => {
     if (!refetchedIdsRef.current.has(attachmentId)) {
       refetchedIdsRef.current.add(attachmentId);
-      // Refetch detail query untuk memperbarui signed URL yang kedaluwarsa (5 menit)
+      // Refetch detail query maksimal 1x untuk memperbarui signed URL yang kedaluwarsa (5 menit)
       queryClient.invalidateQueries({ queryKey: ['logs', 'detail', logId] });
     } else {
-      // Jika masih error setelah refetch, tampilkan fallback ikon
-      setFailedImageIds((prev) => new Set(prev).add(attachmentId));
+      setFailedImageIds((prev) => {
+        if (prev.has(attachmentId)) return prev;
+        const next = new Set(prev);
+        next.add(attachmentId);
+        return next;
+      });
     }
+  };
+
+  const handleImageLoad = (attachmentId: string) => {
+    setFailedImageIds((prev) => {
+      if (!prev.has(attachmentId)) return prev;
+      const next = new Set(prev);
+      next.delete(attachmentId);
+      return next;
+    });
   };
 
   const handleOpenLightbox = (index: number) => {
@@ -54,52 +92,74 @@ export function PhotoGallery({
   };
 
   const handleConfirmDelete = async () => {
-    if (!deletingAttachment) return;
+    if (!deletingAttachment || deleteMutation.isPending) return;
     try {
       await deleteMutation.mutateAsync(deletingAttachment.id);
     } finally {
-      setDeletingAttachment(null);
+      if (isMountedRef.current) {
+        setDeletingAttachment(null);
+      }
     }
   };
 
   return (
-    <div className={`space-y-3 ${className}`}>
-      <div className="flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-slate-800">
-          Foto Dokumentasi ({attachments.length}/5)
-        </h4>
-        <span className="text-xs text-slate-500">Klik foto untuk melihat layar penuh</span>
+    <div className={cn('space-y-3.5', className)}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h3 className="font-display text-sm font-bold text-primary">
+            Foto Dokumentasi ({attachments.length}/{MAX_ATTACHMENTS})
+          </h3>
+          <Badge variant="periwinkle" className="px-2.5 py-0.5 text-[11px]">
+            Lightbox
+          </Badge>
+        </div>
+        <span className="text-xs text-muted">
+          Klik foto untuk melihat layar penuh
+        </span>
       </div>
 
       {/* Grid Thumbnail Foto */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
         {attachments.map((att, index) => {
           const isFailed = failedImageIds.has(att.id);
+          const isDeletingThis =
+            deleteMutation.isPending && deletingAttachment?.id === att.id;
 
           return (
             <div
               key={att.id}
-              className="group relative aspect-4/3 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 shadow-2xs transition hover:shadow-md"
+              className="group relative aspect-4/3 overflow-hidden rounded-ds-md border border-border-subtle bg-surface-subtle shadow-2xs transition hover:border-accent/50 hover:shadow-sm"
             >
               {isFailed ? (
-                <div className="flex h-full w-full flex-col items-center justify-center p-2 text-slate-400">
-                  <ImageOff className="h-6 w-6 mb-1" />
-                  <span className="text-[11px] text-center">Gambar tidak dapat dimuat</span>
+                <div className="flex h-full w-full flex-col items-center justify-center p-3 text-center text-muted">
+                  <ImageOff className="mb-1.5 h-6 w-6" aria-hidden="true" />
+                  <span className="text-[11px] font-medium leading-snug">
+                    Gambar tidak dapat dimuat
+                  </span>
                 </div>
               ) : (
                 <button
                   type="button"
                   onClick={() => handleOpenLightbox(index)}
-                  className="h-full w-full cursor-pointer focus:outline-hidden"
+                  className="relative h-full w-full cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
                   aria-label={`Buka foto ${index + 1}: ${att.fileName}`}
                 >
                   <img
                     src={att.url || ''}
                     alt={att.fileName}
                     referrerPolicy="no-referrer"
+                    loading="lazy"
+                    onLoad={() => handleImageLoad(att.id)}
                     onError={() => handleImageError(att.id)}
                     className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                   />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-pill bg-black/60 px-2.5 py-1 text-[10px] font-semibold text-white opacity-0 backdrop-blur-xs transition group-hover:opacity-100"
+                  >
+                    <Expand className="h-3 w-3" />
+                    <span>Perbesar</span>
+                  </span>
                 </button>
               )}
 
@@ -112,12 +172,12 @@ export function PhotoGallery({
                 }}
                 disabled={deleteMutation.isPending}
                 aria-label={`Hapus foto ${att.fileName}`}
-                className="absolute top-2 right-2 rounded-xl bg-slate-900/60 p-2 text-white backdrop-blur-xs transition hover:bg-rose-600 focus:outline-hidden focus:ring-2 focus:ring-rose-500 disabled:opacity-50"
+                className="absolute top-2 right-2 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-pill bg-black/65 text-white backdrop-blur-xs transition hover:bg-danger-solid focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {deleteMutation.isPending && deletingAttachment?.id === att.id ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                {isDeletingThis ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Trash2 className="h-4 w-4" />
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
                 )}
               </button>
             </div>
@@ -125,13 +185,13 @@ export function PhotoGallery({
         })}
       </div>
 
-      {/* Lightbox Modal */}
+      {/* Lightbox Modal (Frame 06B) */}
       <PhotoLightbox
         attachments={attachments}
         currentIndex={selectedPhotoIndex}
         isOpen={lightboxOpen}
-        onClose={() => setLightboxOpen(false)}
-        onNavigate={(newIdx) => setSelectedPhotoIndex(newIdx)}
+        onClose={handleCloseLightbox}
+        onNavigate={handleNavigateLightbox}
       />
 
       {/* Modal Konfirmasi Hapus Foto */}
@@ -144,7 +204,11 @@ export function PhotoGallery({
         variant="danger"
         isLoading={deleteMutation.isPending}
         onConfirm={handleConfirmDelete}
-        onCancel={() => setDeletingAttachment(null)}
+        onCancel={() => {
+          if (!deleteMutation.isPending) {
+            setDeletingAttachment(null);
+          }
+        }}
       />
     </div>
   );
