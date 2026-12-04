@@ -1,43 +1,83 @@
-import { CalendarX2, RefreshCw } from 'lucide-react';
+import { CalendarX2, CheckCircle2, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useLogStats } from '../../api/logs.js';
 import {
+  calculateLogStreak,
   formatDateIndonesian,
   getCurrentLocalMonthString,
   getMissingWeekdays,
   getTodayLocalDateString,
 } from '../../lib/date.js';
+import { Badge } from '../ui/badge.js';
+import { Button } from '../ui/button.js';
+import { Card, type CardVariant } from '../ui/card.js';
 
 function formatMonthIndonesian(month: string): string {
   return formatDateIndonesian(`${month}-01`, { month: 'long', year: 'numeric' });
 }
 
-function StatTile({ value, label }: { value: number; label: string }) {
+function BentoStatTile({
+  value,
+  label,
+  chip,
+  hint,
+  variant,
+}: {
+  value: number;
+  label: string;
+  chip: string;
+  hint?: string;
+  variant: Extract<CardVariant, 'amber' | 'sky' | 'lilac'>;
+}) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3">
-      <dd className="text-2xl font-bold text-slate-900 tabular-nums">{value}</dd>
-      <dt className="text-xs font-medium text-slate-600">{label}</dt>
-    </div>
+    <Card
+      variant={variant}
+      radius="bento"
+      className="flex flex-col justify-between p-5"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <Badge variant="glass" className="px-2.5 py-0.5 text-[11px]">
+          {chip}
+        </Badge>
+      </div>
+      <div className="mt-3">
+        <dd className="font-display text-3xl font-bold leading-none text-primary tabular-nums">
+          {value}
+        </dd>
+        <dt className="mt-1.5 text-xs font-semibold text-primary/85">
+          {label}
+        </dt>
+        {hint && (
+          <p className="mt-1 text-[11px] font-medium text-primary/75">
+            {hint}
+          </p>
+        )}
+      </div>
+    </Card>
   );
 }
 
 function StatsSkeleton() {
   return (
     <div
-      className="animate-pulse grid grid-cols-1 sm:grid-cols-3 gap-3"
+      className="grid animate-pulse grid-cols-1 gap-4 sm:grid-cols-3"
       aria-hidden="true"
       data-testid="month-stats-skeleton"
     >
       {Array.from({ length: 3 }).map((_, i) => (
-        <div key={i} className="h-[68px] rounded-xl bg-slate-100" />
+        <div
+          key={i}
+          className="h-[124px] rounded-bento border border-border-subtle bg-surface-subtle"
+        />
       ))}
     </div>
   );
 }
 
 /**
- * Ringkasan bulan berjalan (FR-13): jumlah logbook bulan ini, total seluruh waktu,
- * dan hari kerja (Sen–Jum) yang belum diisi sampai hari ini.
+ * Ringkasan bulan berjalan (FR-13) dalam format 3 kartu Pastel Bento:
+ * jumlah logbook bulan ini (Amber), total seluruh waktu (Sky),
+ * dan hari kerja (Sen–Jum) yang belum diisi sampai hari ini (Lilac).
  * Hari kosong dihitung di client dari `loggedDates` memakai tanggal lokal perangkat.
  */
 export function MonthStatsCard() {
@@ -45,60 +85,102 @@ export function MonthStatsCard() {
   const month = getCurrentLocalMonthString(today);
   const { data, isLoading, isError, refetch } = useLogStats(month);
 
-  const missingDays = data
-    ? getMissingWeekdays(month, data.loggedDates ?? [], today)
-    : [];
+  const loggedDates = data?.loggedDates ?? [];
+  const missingDays = data ? getMissingWeekdays(month, loggedDates, today) : [];
+  const streakDays = data ? calculateLogStreak(loggedDates, today) : 0;
 
   return (
     <section
       aria-labelledby="month-stats-heading"
       aria-busy={isLoading}
-      className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-4"
+      className="space-y-4"
     >
-      <h2 id="month-stats-heading" className="text-sm font-bold text-slate-900">
-        Ringkasan {formatMonthIndonesian(month)}
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2
+          id="month-stats-heading"
+          className="font-display text-base font-bold text-primary"
+        >
+          Ringkasan {formatMonthIndonesian(month)}
+        </h2>
+        {data && streakDays > 0 && (
+          <Badge variant="periwinkle" className="tabular-nums">
+            Streak aktif {streakDays} hari
+          </Badge>
+        )}
+      </div>
 
       {isLoading && <StatsSkeleton />}
 
       {isError && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-red-200 bg-red-50/70 px-4 py-3 text-sm text-red-800">
-          <span>Gagal memuat ringkasan statistik logbook.</span>
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
-          >
+        <Card
+          role="alert"
+          variant="danger"
+          radius="bento"
+          className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-sm"
+        >
+          <span className="font-medium text-danger-ink">
+            Gagal memuat ringkasan statistik logbook.
+          </span>
+          <Button variant="danger" size="sm" onClick={() => refetch()}>
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Muat Ulang Ringkasan</span>
-          </button>
-        </div>
+          </Button>
+        </Card>
       )}
 
       {data && (
         <>
-          <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <StatTile value={data.totalThisMonth} label="Logbook bulan ini" />
-            <StatTile value={data.totalAllTime} label="Total logbook" />
-            <StatTile
+          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <BentoStatTile
+              variant="amber"
+              chip="Bulan Ini"
+              value={data.totalThisMonth}
+              label="Logbook bulan ini"
+              hint={`Periode ${formatMonthIndonesian(month)}`}
+            />
+            <BentoStatTile
+              variant="sky"
+              chip="Akumulasi"
+              value={data.totalAllTime}
+              label="Total logbook"
+              hint={
+                streakDays > 0
+                  ? `Konsisten ${streakDays} hari kerja beruntun`
+                  : 'Seluruh entri tersimpan aman'
+              }
+            />
+            <BentoStatTile
+              variant="lilac"
+              chip="Pelacak Hari Kerja"
               value={missingDays.length}
               label="Hari kerja (Sen–Jum) tanpa logbook"
+              hint={
+                missingDays.length > 0
+                  ? 'Klik tanggal di bawah untuk isi susulan'
+                  : 'Target hari kerja terpenuhi'
+              }
             />
           </dl>
 
           {missingDays.length > 0 ? (
-            <div>
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                <CalendarX2 className="h-4 w-4 text-amber-600" aria-hidden="true" />
+            <Card variant="white" radius="bento" className="p-4 sm:p-5">
+              <p className="flex items-center gap-2 text-xs font-semibold text-primary">
+                <CalendarX2
+                  className="h-4 w-4 shrink-0 text-warning-solid"
+                  aria-hidden="true"
+                />
                 <span>Belum diisi — pilih tanggal untuk menulis logbook:</span>
               </p>
-              <ul className="mt-2 flex flex-wrap gap-2" aria-label="Hari kerja tanpa logbook">
+              <ul
+                className="mt-3 flex flex-wrap gap-2"
+                aria-label="Hari kerja tanpa logbook"
+              >
                 {missingDays.map((date) => (
                   <li key={date}>
                     <Link
                       to={`/logs/new?date=${date}`}
                       aria-label={`Tulis logbook untuk ${formatDateIndonesian(date)}`}
-                      className="inline-flex items-center rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-900 hover:bg-amber-100 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
+                      className="inline-flex min-h-[36px] items-center rounded-pill border border-warning-solid/35 bg-warning-bg px-3.5 py-1.5 text-xs font-semibold text-warning-ink transition hover:border-warning-solid hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                     >
                       {formatDateIndonesian(date, {
                         weekday: 'short',
@@ -109,11 +191,17 @@ export function MonthStatsCard() {
                   </li>
                 ))}
               </ul>
-            </div>
+            </Card>
           ) : (
-            <p className="text-xs font-medium text-emerald-800">
-              Semua hari kerja bulan ini sudah tercatat sampai hari ini.
-            </p>
+            <div className="flex items-center gap-2.5 rounded-ds-md border border-success-solid/20 bg-success-bg px-4 py-3 text-xs font-semibold text-success-ink">
+              <CheckCircle2
+                className="h-4 w-4 shrink-0 text-success-solid"
+                aria-hidden="true"
+              />
+              <span>
+                Semua hari kerja bulan ini sudah tercatat sampai hari ini.
+              </span>
+            </div>
           )}
         </>
       )}
