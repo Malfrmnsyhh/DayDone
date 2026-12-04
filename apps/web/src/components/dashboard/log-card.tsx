@@ -2,69 +2,110 @@ import type { LogListItem } from '@daydone/shared';
 import { ChevronRight, Image as ImageIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { formatDateIndonesian } from '../../lib/date.js';
+import { cn } from '../../lib/cn.js';
+import { formatDateIndonesian, parseLocalDate } from '../../lib/date.js';
+import { Badge } from '../ui/badge.js';
 
 interface LogCardProps {
   log: LogListItem;
+  accentIndex?: number;
 }
 
-export function LogCard({ log }: LogCardProps) {
-  const [imgFailed, setImgFailed] = useState(false);
+const DATE_PILL_ACCENTS = [
+  'bg-bento-amber text-primary',
+  'bg-bento-sky text-primary',
+  'bg-bento-lilac text-primary',
+] as const;
+
+export function LogCard({ log, accentIndex = 0 }: LogCardProps) {
+  // Lacak URL yang gagal dimuat agar tidak terjadi infinite loop & otomatis pulih bila signed URL baru datang
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const thumbnailUrl = log.firstAttachmentThumbnailUrl;
+  const imgFailed = Boolean(thumbnailUrl && failedUrl === thumbnailUrl);
+
+  const parsedDate = parseLocalDate(log.date);
+  const dayNumber = parsedDate.getDate();
+  const shortMonth = formatDateIndonesian(log.date, { month: 'short' });
+  const fullDateLabel = formatDateIndonesian(log.date);
+  const datePillClass =
+    DATE_PILL_ACCENTS[accentIndex % DATE_PILL_ACCENTS.length];
 
   return (
     <Link
       to={`/logs/${log.id}`}
-      aria-label={`Buka logbook tanggal ${formatDateIndonesian(log.date)}`}
-      className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs hover:border-indigo-300 hover:shadow-sm transition"
+      aria-label={`Buka logbook tanggal ${fullDateLabel}`}
+      className="group flex flex-col justify-between gap-4 rounded-bento border border-border-subtle bg-card p-4 shadow-2xs transition hover:border-accent/50 hover:shadow-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas sm:flex-row sm:items-center sm:p-5"
     >
-      <div className="flex items-start gap-4 flex-1 min-w-0">
-        {/* Thumbnail atau Placeholder Foto Pertama */}
+      <div className="flex min-w-0 flex-1 items-start gap-3.5 sm:gap-4">
+        {/* Pastel Date Pill */}
+        <div
+          aria-hidden="true"
+          className={cn(
+            'flex h-14 w-16 shrink-0 flex-col items-center justify-center rounded-ds-md px-2 text-center',
+            datePillClass,
+          )}
+        >
+          <span className="font-display text-base font-bold leading-none tabular-nums">
+            {dayNumber} {shortMonth}
+          </span>
+          <span className="mt-1 text-[10px] font-semibold leading-none opacity-85 tabular-nums">
+            {log.attachmentCount > 0 ? `${log.attachmentCount}/5 Foto` : 'Teks Saja'}
+          </span>
+        </div>
+
+        {/* Thumbnail Foto Pertama (jika ada lampiran) */}
         {log.attachmentCount > 0 && (
-          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-100">
-            {log.firstAttachmentThumbnailUrl && !imgFailed ? (
+          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-ds-md border border-border-subtle bg-surface-subtle">
+            {thumbnailUrl && !imgFailed ? (
               <img
-                src={log.firstAttachmentThumbnailUrl}
+                src={thumbnailUrl}
                 alt="Thumbnail lampiran"
                 referrerPolicy="no-referrer"
-                onError={() => setImgFailed(true)}
-                className="h-full w-full object-cover group-hover:scale-105 transition duration-300"
+                loading="lazy"
+                onError={() => setFailedUrl(thumbnailUrl)}
+                className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center text-slate-400">
-                <ImageIcon className="h-5 w-5" />
+              <div className="flex h-full w-full items-center justify-center text-muted">
+                <ImageIcon className="h-5 w-5" aria-hidden="true" />
               </div>
             )}
             {log.attachmentCount > 1 && (
-              <span className="absolute bottom-1 right-1 rounded-md bg-slate-900/75 px-1 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs">
+              <span className="absolute bottom-1 right-1 rounded-ds-xs bg-dock/85 px-1.5 py-0.5 text-[10px] font-semibold text-inverse backdrop-blur-xs tabular-nums">
                 +{log.attachmentCount - 1}
               </span>
             )}
           </div>
         )}
 
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-900">
-              {formatDateIndonesian(log.date)}
+        {/* Tanggal & Ringkasan Teks Murni */}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-display text-sm font-bold text-primary">
+              {fullDateLabel}
             </span>
             {log.attachmentCount > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-                <ImageIcon className="h-3 w-3" />
-                <span>{log.attachmentCount}</span>
-              </span>
+              <Badge variant="neutral" className="px-2.5 py-0.5 text-[11px] tabular-nums">
+                <ImageIcon className="h-3 w-3" aria-hidden="true" />
+                <span>{log.attachmentCount} Foto</span>
+              </Badge>
             )}
           </div>
 
-          <p className="mt-1 text-xs text-slate-600 line-clamp-2 leading-relaxed">
+          <p className="mt-1.5 line-clamp-2 whitespace-pre-wrap text-sm leading-relaxed text-secondary">
             {log.descriptionSnippet}
           </p>
         </div>
       </div>
 
-      <div className="flex items-center justify-between sm:justify-end gap-2 border-t sm:border-t-0 border-slate-100 pt-3 sm:pt-0">
-        <span className="text-xs font-semibold text-indigo-600 group-hover:text-indigo-700 flex items-center gap-1 transition">
+      {/* CTA Pill Detail */}
+      <div className="flex items-center justify-end border-t border-border-subtle pt-3 sm:border-t-0 sm:pt-0">
+        <span className="inline-flex min-h-[38px] items-center gap-1 rounded-pill bg-surface-subtle px-4 py-1.5 text-xs font-semibold text-primary transition group-hover:bg-dock group-hover:text-inverse">
           <span>Detail</span>
-          <ChevronRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition" />
+          <ChevronRight
+            className="h-3.5 w-3.5 transition group-hover:translate-x-0.5"
+            aria-hidden="true"
+          />
         </span>
       </div>
     </Link>
