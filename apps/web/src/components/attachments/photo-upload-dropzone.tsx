@@ -12,8 +12,11 @@ import {
   UploadCloud,
   X,
 } from 'lucide-react';
-import React, { useEffect, useRef, useState } from 'react';
+import type React from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { uploadAttachmentXHR } from '../../api/attachments.js';
+import { cn } from '../../lib/cn.js';
+import { Badge } from '../ui/badge.js';
 
 export interface PhotoUploadDropzoneProps {
   logId: string;
@@ -42,96 +45,70 @@ export function PhotoUploadDropzone({
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Pelacakan Object URL secara eksplisit agar tidak ter-revoke saat state progress berubah (anti memory leak & anti broken preview)
+  const previewUrlsRef = useRef<Set<string>>(new Set());
+  const isMountedRef = useRef(true);
+  const isUploadingRef = useRef(false);
+
   const [isDragOver, setIsDragOver] = useState(false);
   const [queue, setQueue] = useState<FileQueueItem[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [generalError, setGeneralError] = useState<string | null>(null);
+  const [statusAnnouncement, setStatusAnnouncement] = useState('');
 
-  // Bersihkan Object URL preview saat komponen di-unmount untuk mencegah memory leak
+  const revokeAllPreviewUrls = () => {
+    previewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    previewUrlsRef.current.clear();
+  };
+
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
-      queue.forEach((item) => URL.revokeObjectURL(item.previewUrl));
+      isMountedRef.current = false;
+      revokeAllPreviewUrls();
     };
-  }, [queue]);
+  }, []);
 
   const remainingSlots = Math.max(0, MAX_ATTACHMENTS - currentAttachmentCount);
   const isDriveReady = driveStatus === 'CONNECTED';
   const isLimitReached = remainingSlots <= 0;
   const isDisabled = isLimitReached || !isDriveReady || isUploading;
 
-  const validateAndQueueFiles = (files: FileList | File[]) => {
-    setGeneralError(null);
-    const fileList = Array.from(files);
-
-    if (fileList.length === 0) return;
-
-    if (fileList.length > remainingSlots) {
-      setGeneralError(
-        `Maksimal 5 foto per logbook. Saat ini Anda hanya dapat menambahkan ${remainingSlots} foto lagi.`,
-      );
-      return;
-    }
-
-    const newQueueItems: FileQueueItem[] = [];
-
-    for (const file of fileList) {
-      // Validasi MIME
-      if (!ALLOWED_IMAGE_MIME_TYPES.includes(file.type as any)) {
-        setGeneralError(
-          `Format file "${file.name}" tidak didukung. Hanya file JPG, PNG, dan WebP yang diperbolehkan.`,
-        );
-        return;
-      }
-
-      // Validasi Ukuran (10 MB)
-      if (file.size > MAX_FILE_SIZE_BYTES) {
-        setGeneralError(
-          `Ukuran file "${file.name}" melebihi batas 10 MB (${(file.size / (1024 * 1024)).toFixed(1)} MB).`,
-        );
-        return;
-      }
-
-      newQueueItems.push({
-        id: `${file.name}-${file.size}-${Date.now()}-${Math.random()}`,
-        file,
-        previewUrl: URL.createObjectURL(file),
-        progress: 0,
-        status: 'pending',
-      });
-    }
-
-    setQueue(newQueueItems);
-    startSequentialUpload(newQueueItems);
-  };
-
   const startSequentialUpload = async (items: FileQueueItem[]) => {
+    isUploadingRef.current = true;
     setIsUploading(true);
-    let anySuccess = false;
+    let successCount = 0;
 
     for (let i = 0; i < items.length; i++) {
+      if (!isMountedRef.current) break;
       const item = items[i];
 
-      // Perbarui status menjadi uploading
       setQueue((prev) =>
         prev.map((q) => (q.id === item.id ? { ...q, status: 'uploading' } : q)),
       );
 
       try {
         await uploadAttachmentXHR(logId, item.file, (percent) => {
+          if (!isMountedRef.current) return;
           setQueue((prev) =>
             prev.map((q) => (q.id === item.id ? { ...q, progress: percent } : q)),
           );
         });
 
-        // Sukses
-        anySuccess = true;
-        setQueue((prev) =>
-          prev.map((q) =>
-            q.id === item.id ? { ...q, progress: 100, status: 'completed' } : q,
-          ),
-        );
-      } catch (err: any) {
-        const msg = err?.message || 'Gagal mengunggah foto.';
+        successCount += 1;
+        if (isMountedRef.current) {
+          setQueue((prev) =>
+            prev.map((q) =>
+              q.id === item.id ? { ...q, progress: 100, status: 'completed' } : q,
+            ),
+          );
+        }
+      } catch (err: unknown) {
+        if (!isMountedRef.current) break;
+        const msg =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Gagal mengunggah foto.';
         setQueue((prev) =>
           prev.map((q) =>
             q.id === item.id ? { ...q, status: 'error', errorMessage: msg } : q,
@@ -140,14 +117,75 @@ export function PhotoUploadDropzone({
       }
     }
 
+    isUploadingRef.current = false;
+    if (!isMountedRef.current) return;
+
     setIsUploading(false);
 
-    if (anySuccess) {
-      // Invalidate query detail & list logbook
+    if (successCount > 0) {
+      setStatusAnnouncement(
+        `${successCount} dari ${items.length} foto berhasil diunggah ke Google Drive.`,
+      );
       queryClient.invalidateQueries({ queryKey: ['logs', 'detail', logId] });
       queryClient.invalidateQueries({ queryKey: ['logs', 'list'] });
       onUploadSuccess?.();
     }
+  };
+
+  const validateAndQueueFiles = (files: FileList | File[]) => {
+    if (isUploadingRef.current || isDisabled) return;
+
+    setGeneralError(null);
+    setStatusAnnouncement('');
+    const fileList = Array.from(files);
+
+    if (fileList.length === 0) return;
+
+    if (fileList.length > remainingSlots) {
+      setGeneralError(
+        `Maksimal ${MAX_ATTACHMENTS} foto per logbook. Saat ini Anda hanya dapat menambahkan ${remainingSlots} foto lagi.`,
+      );
+      return;
+    }
+
+    // Validasi seluruh file sebelum membuat Object URL agar tidak bocor jika salah satu file ditolak
+    for (const file of fileList) {
+      if (
+        !ALLOWED_IMAGE_MIME_TYPES.includes(
+          file.type as (typeof ALLOWED_IMAGE_MIME_TYPES)[number],
+        )
+      ) {
+        setGeneralError(
+          `Format file "${file.name}" tidak didukung. Hanya file JPG, PNG, dan WebP yang diperbolehkan.`,
+        );
+        return;
+      }
+
+      if (file.size > MAX_FILE_SIZE_BYTES) {
+        setGeneralError(
+          `Ukuran file "${file.name}" melebihi batas 10 MB (${(file.size / (1024 * 1024)).toFixed(1)} MB).`,
+        );
+        return;
+      }
+    }
+
+    // Bersihkan preview antrean sebelumnya sebelum membuat antrean baru
+    revokeAllPreviewUrls();
+
+    const newQueueItems: FileQueueItem[] = fileList.map((file, idx) => {
+      const previewUrl = URL.createObjectURL(file);
+      previewUrlsRef.current.add(previewUrl);
+      return {
+        id: `${file.name}-${file.size}-${Date.now()}-${idx}`,
+        file,
+        previewUrl,
+        progress: 0,
+        status: 'pending',
+      };
+    });
+
+    setQueue(newQueueItems);
+    void startSequentialUpload(newQueueItems);
   };
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -175,22 +213,29 @@ export function PhotoUploadDropzone({
     if (e.target.files) {
       validateAndQueueFiles(e.target.files);
     }
-    // Reset file input agar file yang sama bisa dipilih ulang bila gagal
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
   };
 
   const clearQueue = () => {
-    // Hapus Object URLs untuk cegah memory leak
-    queue.forEach((item) => URL.revokeObjectURL(item.previewUrl));
+    if (isUploadingRef.current) return;
+    revokeAllPreviewUrls();
     setQueue([]);
     setGeneralError(null);
+    setStatusAnnouncement('');
   };
 
+  const completedCount = queue.filter((q) => q.status === 'completed').length;
+
   return (
-    <div className={`space-y-4 ${className}`}>
-      {/* Dropzone Container */}
+    <div className={cn('space-y-4', className)}>
+      {/* Status Live Region untuk screen reader tanpa mencuri fokus */}
+      <p role="status" aria-live="polite" className="sr-only">
+        {statusAnnouncement}
+      </p>
+
+      {/* Dropzone Container (Sesuai Komponen 07B FigCraft) */}
       <div
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -201,21 +246,31 @@ export function PhotoUploadDropzone({
           }
         }}
         onKeyDown={(e) => {
-          if ((e.key === 'Enter' || e.key === ' ') && !isDisabled) {
+          if (e.key === 'Enter' && !isDisabled) {
             e.preventDefault();
+            fileInputRef.current?.click();
+          } else if (e.key === ' ' && !isDisabled) {
+            e.preventDefault();
+          }
+        }}
+        onKeyUp={(e) => {
+          if (e.key === ' ' && !isDisabled) {
             fileInputRef.current?.click();
           }
         }}
         tabIndex={isDisabled ? -1 : 0}
         role="button"
+        aria-disabled={isDisabled}
         aria-label="Area unggah foto dokumentasi"
-        className={`group relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition-all focus:outline-hidden ${
+        className={cn(
+          'group relative flex flex-col items-center justify-center rounded-bento border-2 border-dashed p-6 text-center transition-all',
+          'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card',
           isDisabled
-            ? 'cursor-not-allowed border-slate-200 bg-slate-50/70 text-slate-400'
+            ? 'cursor-not-allowed border-border-subtle bg-surface-subtle/70 text-muted'
             : isDragOver
-              ? 'cursor-copy border-indigo-500 bg-indigo-50/60 ring-4 ring-indigo-100'
-              : 'cursor-pointer border-slate-300 bg-white hover:border-indigo-400 hover:bg-slate-50/50 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-50'
-        }`}
+              ? 'cursor-copy border-accent bg-bento-periwinkle/25 ring-4 ring-accent/15'
+              : 'cursor-pointer border-border-default bg-surface-subtle/40 hover:border-accent hover:bg-bento-periwinkle/15',
+        )}
       >
         <input
           ref={fileInputRef}
@@ -228,23 +283,24 @@ export function PhotoUploadDropzone({
         />
 
         <div
-          className={`flex h-12 w-12 items-center justify-center rounded-2xl transition ${
+          className={cn(
+            'flex h-12 w-12 items-center justify-center rounded-ds-md transition',
             isDisabled
-              ? 'bg-slate-200/80 text-slate-400'
+              ? 'bg-border-subtle text-muted'
               : isDragOver
-                ? 'bg-indigo-600 text-white'
-                : 'bg-indigo-50 text-indigo-600 group-hover:scale-110 group-hover:bg-indigo-100'
-          }`}
+                ? 'bg-accent text-white'
+                : 'bg-bento-periwinkle/45 text-primary group-hover:scale-105 group-hover:bg-bento-periwinkle',
+          )}
         >
           {isUploading ? (
-            <Loader2 className="h-6 w-6 animate-spin" />
+            <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
           ) : (
-            <UploadCloud className="h-6 w-6" />
+            <UploadCloud className="h-6 w-6" aria-hidden="true" />
           )}
         </div>
 
-        <div className="mt-3">
-          <p className="text-sm font-semibold text-slate-800">
+        <div className="mt-3.5 space-y-1">
+          <p className="font-display text-sm font-bold text-primary">
             {isLimitReached
               ? 'Batas Maksimal 5 Foto Tercapai'
               : !isDriveReady
@@ -253,7 +309,7 @@ export function PhotoUploadDropzone({
                   ? 'Lepaskan foto di sini...'
                   : 'Tarik & lepas foto ke sini, atau klik untuk memilih'}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="text-xs leading-relaxed text-muted">
             {isLimitReached
               ? 'Hapus foto yang ada terlebih dahulu jika ingin menambahkan foto baru.'
               : !isDriveReady
@@ -261,85 +317,91 @@ export function PhotoUploadDropzone({
                 : `Format JPG, PNG, atau WebP hingga 10 MB per foto (sisa kuota: ${remainingSlots} foto)`}
           </p>
         </div>
+
+        {!isLimitReached && isDriveReady && (
+          <Badge variant="success" className="mt-3 px-3 py-1 text-[11px]">
+            EXIF GPS dihapus otomatis · Maks. 2048px
+          </Badge>
+        )}
       </div>
 
       {/* Pesan Kesalahan Validasi Umum */}
       {generalError && (
         <div
           role="alert"
-          className="flex items-start space-x-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700"
+          className="flex items-start gap-2.5 rounded-ds-md border border-danger-solid/35 bg-danger-bg px-4 py-3 text-xs font-medium text-danger-ink"
         >
-          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-rose-600" />
+          <AlertCircle
+            className="mt-0.5 h-4 w-4 shrink-0 text-danger-solid"
+            aria-hidden="true"
+          />
           <span>{generalError}</span>
         </div>
       )}
 
-      {/* Antrean & Progress Unggahan */}
+      {/* Antrean & Progress Unggahan XHR */}
       {queue.length > 0 && (
-        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-            <h5 className="text-xs font-semibold text-slate-700">
-              Proses Unggahan ({queue.filter((q) => q.status === 'completed').length}/
-              {queue.length} Selesai)
-            </h5>
+        <div className="space-y-3 rounded-bento border border-border-subtle bg-card p-4 shadow-2xs">
+          <div className="flex items-center justify-between border-b border-border-subtle pb-2.5">
+            <h4 className="font-display text-xs font-bold text-primary tabular-nums">
+              Proses Unggahan ({completedCount}/{queue.length} Selesai)
+            </h4>
             {!isUploading && (
               <button
                 type="button"
                 onClick={clearQueue}
-                className="inline-flex items-center space-x-1 text-xs text-slate-400 hover:text-slate-600"
+                className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-pill px-2.5 text-xs font-semibold text-muted transition hover:bg-surface-subtle hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Tutup</span>
               </button>
             )}
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {queue.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center space-x-3 rounded-xl border border-slate-100 bg-slate-50/50 p-2.5 text-xs"
+                className="flex items-center gap-3 rounded-ds-md border border-border-subtle bg-surface-subtle/60 p-3 text-xs"
               >
                 {/* Thumbnail Preview */}
                 <img
                   src={item.previewUrl}
                   alt={item.file.name}
-                  className="h-10 w-10 shrink-0 rounded-lg object-cover border border-slate-200"
+                  className="h-10 w-10 shrink-0 rounded-ds-xs border border-border-subtle object-cover"
                 />
 
                 {/* File info & Progress */}
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between">
-                    <p className="truncate font-medium text-slate-800" title={item.file.name}>
+                  <div className="flex items-center justify-between gap-2">
+                    <p
+                      className="truncate font-semibold text-primary"
+                      title={item.file.name}
+                    >
                       {item.file.name}
                     </p>
-                    <span className="shrink-0 text-slate-400 ml-2">
+                    <span className="shrink-0 text-[11px] font-medium text-muted tabular-nums">
                       {(item.file.size / 1024).toFixed(0)} KB
                     </span>
                   </div>
 
-                  {/* Progress Bar */}
-                  <div className="mt-1.5 flex items-center space-x-2">
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-                      <div
-                        className={`h-full transition-all duration-300 ${
-                          item.status === 'completed'
-                            ? 'bg-emerald-500'
-                            : item.status === 'error'
-                              ? 'bg-rose-500'
-                              : 'bg-indigo-600'
-                        }`}
-                        style={{ width: `${item.progress}%` }}
-                      />
-                    </div>
-                    <span className="shrink-0 text-[11px] font-medium text-slate-500">
+                  {/* Semantic Native Progress Bar */}
+                  <div className="mt-1.5 flex items-center gap-2.5">
+                    <progress
+                      value={item.progress}
+                      max={100}
+                      data-status={item.status}
+                      aria-label={`Progres unggah ${item.file.name}`}
+                      className="dd-progress h-2 w-full"
+                    />
+                    <span className="shrink-0 text-[11px] font-semibold text-secondary tabular-nums">
                       {item.progress}%
                     </span>
                   </div>
 
                   {/* Error detail */}
                   {item.status === 'error' && item.errorMessage && (
-                    <p className="mt-1 text-[11px] text-rose-600 font-medium">
+                    <p className="mt-1 text-[11px] font-medium text-danger-ink">
                       {item.errorMessage}
                     </p>
                   )}
@@ -348,16 +410,28 @@ export function PhotoUploadDropzone({
                 {/* Status Icon */}
                 <div className="shrink-0">
                   {item.status === 'uploading' && (
-                    <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
+                    <Loader2
+                      className="h-4 w-4 animate-spin text-accent"
+                      aria-hidden="true"
+                    />
                   )}
                   {item.status === 'completed' && (
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    <CheckCircle2
+                      className="h-4 w-4 text-success-solid"
+                      aria-hidden="true"
+                    />
                   )}
                   {item.status === 'error' && (
-                    <AlertCircle className="h-4 w-4 text-rose-600" />
+                    <AlertCircle
+                      className="h-4 w-4 text-danger-solid"
+                      aria-hidden="true"
+                    />
                   )}
                   {item.status === 'pending' && (
-                    <FileImage className="h-4 w-4 text-slate-400" />
+                    <FileImage
+                      className="h-4 w-4 text-muted"
+                      aria-hidden="true"
+                    />
                   )}
                 </div>
               </div>
@@ -368,4 +442,3 @@ export function PhotoUploadDropzone({
     </div>
   );
 }
-
