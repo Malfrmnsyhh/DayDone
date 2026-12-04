@@ -2,7 +2,7 @@
 
 > Diperbarui oleh agent atau pemilik setiap selesai task. Kode di repo adalah sumber kebenaran; bila berbeda dengan catatan ini, perbaiki catatan ini.
 
-**Terakhir diperbarui:** 28 November 2026 (Integrasi Design System FigCraft Track 1 Web — Fase W2 selesai: AppLayout Fixed Left Sidebar `256px` + drawer mobile responsif & LoginPage Split-Screen Soft Pastel Bento; seluruh lint/build/321 test lolos, menunggu konfirmasi uji visual sebelum Fase W3)
+**Terakhir diperbarui:** 5 Desember 2026 (Integrasi Design System FigCraft Track 1 Web — Fase W3 selesai: Dashboard Bento, Weekly Date Pill Strip, 3 Kartu KPI Pastel Bento, LogFilterBar anti-bug, LogCard pastel date pill, Pagination & EmptyState; seluruh monorepo lint/build/328 test lolos tanpa warning, menunggu uji visual sebelum Fase W4)
 
 ## Status per milestone
 
@@ -17,7 +17,7 @@
 | M6 Pengerasan backend | Selesai sebagian — M6-1 s.d. M6-5 selesai, M6-6 ditunda ke M9 |
 | M7 Paket shared dan web dashboard | Selesai — Fase A, B, C selesai (M7-11 deploy Vercel ditunda ke M9) |
 | M8 Aplikasi mobile | Logic-First MVP selesai (M8-1 s.d. M8-7 selesai; M8-6 terverifikasi di HP, M8-7 menunggu uji HP fisik; EAS Build & integrasi desain FigCraft menyusul) |
-| Integrasi UI/UX FigCraft (`docs/09-ui-integration-plan.md`) | Berjalan — Track 1 Web Fase W1 & W2 selesai; Fase W3–W4 & Track 2 Mobile menunggu bertahap |
+| Integrasi UI/UX FigCraft (`docs/09-ui-integration-plan.md`) | Berjalan — Track 1 Web Fase W1, W2, & W3 selesai; Fase W4–W6 menunggu bertahap |
 | M9 Rilis & Deploy produksi | Belum dimulai |
 
 ## Detail
@@ -254,11 +254,17 @@
   - Redesign `LoginPage` (`apps/web/src/pages/login-page.tsx`) ke **Split-Screen 2 panel** sesuai Frame `01`: panel kiri kanvas `bento-periwinkle` (`#B8AAFF`) + brand `DD DayDone` + headline Poppins Bold + 3 mini bento pastel (`bento-amber`, `bento-sky`, `bento-lilac`); panel kanan kartu autentikasi `rounded-hero` + `GoogleLoginButton` bergaya tactile dark pill (`min-h-[48px]`, logika GIS `initCodeClient` dan atribut aksesibilitas NFR-08 utuh) + callout transparansi izin Emerald `drive.file`.
   - Penambahan 4 unit test `AppLayout` (`apps/web/src/components/layout/app-layout.spec.tsx`) serta penyesuaian microcopy pada test #1 `login-page.spec.tsx` (seluruh 7 test login lolos tanpa `act(...)` warning).
   - Verifikasi penuh lolos 100%: `pnpm lint` (0 warning, 0 error), `pnpm build` (chunk utama web `467,82 kB` — tanpa warning > 500 kB), dan `pnpm test` (321/321 test lolos di seluruh monorepo, termasuk 88 test di `apps/web`).
+- [x] **W3 — Dashboard Bento, Weekly Date Pill Strip & Daftar Logbook (`apps/web`)**:
+  - Menambahkan helper kalender lokal murni di `apps/web/src/lib/date.ts` (`shiftLocalDateString`, `getCurrentWeekDates`, `calculateLogStreak`) + unit test lintas bulan & akhir pekan di `date.spec.ts`, serta opsi `enabled` backwards-compatible pada `useLogStats` untuk minggu lintas bulan tanpa request ekstra.
+  - Membuat komponen baru `WeeklyDateStrip` (`apps/web/src/components/dashboard/weekly-date-strip.tsx` + `weekly-date-strip.spec.tsx`) bergaya Komponen `03` & Frame `02` (7 kapsul Sen–Min, hari ini kapsul gelap `#111827`, klik tanggal terisi memfilter daftar, kapsul kuning hari kerja kosong menuju `/logs/new?date=YYYY-MM-DD`, dan tanggal mendatang non-aktif).
+  - Refaktor penuh `DashboardPage` (top bar personal + Row 1 Hero Bento + Row 2 3 KPI Pastel Bento + Row 3 `#daftar-logbook` + guard `?page` anti-NaN), `TodayCard` (Hero Periwinkle vs Emerald Soft + streak aktif), `MonthStatsCard` (3 kartu Pastel Bento Amber/Sky/Lilac + chip hari kerja kosong), `LogFilterBar` (`role="search"`, debounce 300ms bebas re-arm timer, sinkronisasi `from <= to`, tombol cepat *Bulan Ini* & *Reset*), `LogCard` (pastel date pill bergantian + guard `failedUrl` anti infinite retry), `Pagination`, `EmptyState`, serta penambahan guard unmount `isMountedRef` & anti double-click pada `DriveBanner`.
+  - Audit warna legacy (`slate-*`, `indigo-*`, `gray-*`, `emerald-*`, `amber-*`, `red-*`) pada seluruh file W3 = **0 temuan**.
+  - Verifikasi penuh monorepo lolos 100%: `pnpm lint` (0 warning, 0 error), `pnpm build` (chunk utama web `478,44 kB`, 0 warning > 500 kB), dan `pnpm test` (**328/328 test lolos**, termasuk 95 test di `apps/web` tanpa warning `act(...)`/stderr).
 
 ## Task berikutnya untuk agent
 
-1. Menunggu konfirmasi uji visual pemilik proyek pada `http://localhost:5173` (`1440×900` desktop & `390×844` mobile web untuk `/login` dan `/`) untuk **Track 1 — Fase W2**.
-2. Setelah W2 disetujui, lanjutkan **Track 1 — Fase W3** (Dashboard Bento, Weekly Date Pill Strip & Daftar Logbook) sesuai `docs/09-ui-integration-plan.md`, diikuti Fase W4 dan Track 2 Mobile.
+1. Menunggu konfirmasi uji visual pemilik proyek pada `http://localhost:5173` (Desktop `1440×900`, Mobile Web `390×844`, Light & Dark mode) untuk **Track 1 — Fase W3**.
+2. Setelah W3 disetujui, lanjutkan **Track 1 — Fase W4** (Detail Logbook, Galeri Foto, Upload XHR & Lightbox pada `/logs/:id`).
 3. **Milestone M9 — Rilis & Deploy Produksi**: deploy API ke Render / Railway (M6-6 & M9-0), deploy Web Dashboard ke Vercel (M7-11), verifikasi HTTPS & custom domain, monitoring.
 
 ## Kredensial dan akses yang dibutuhkan dari pemilik
@@ -324,6 +330,7 @@ Catat di sini keputusan yang tidak cukup besar untuk ADR (format: tanggal — ke
 - 2026-11-24 — Pin CMake `3.31.6` (Ninja `1.12+`) via Expo config plugin `./plugins/with-android-cmake` dan kecualikan autolinking Android untuk `react-native-reanimated` & `react-native-gesture-handler` yang belum dipakai di `apps/mobile/react-native.config.js` — mengatasi error batas `MAX_PATH` 260 karakter Ninja `1.10.2` bawaan AGP di Windows monorepo pnpm, sekaligus mempercepat waktu kompilasi native tanpa mengubah isolasi `pnpm-workspace.yaml`.
 - 2026-11-28 — Pemisahan `@theme` dan `@theme inline` dengan alias `bento-*` & `border-*` di `apps/web/src/index.css` — mendefinisikan token utama langsung di `@theme` mencegah self-referencing CSS variable cycle di Tailwind CSS v4 saat dioverride oleh `[data-theme="Dark"]`, sementara alias `--color-bento-amber`/`--color-bento-sky` menjaga skala bawaan Tailwind (`amber-50..950`, `sky-50..950`) tidak tertimpa pada halaman yang belum dimigrasi selama Fase W1–W3.
 - 2026-11-28 — Drawer mobile `AppLayout` dirender sebagai sibling di luar kontainer utama yang diberi atribut `inert` saat drawer terbuka — mencegah interaksi keyboard/screen-reader bocor ke latar belakang tanpa membuat drawer sendiri ikut `inert`, serta memastikan fokus berpindah ke tombol tutup saat dibuka dan kembali ke tombol menu saat ditutup.
+- 2026-12-05 — Debounce `LogFilterBar` memakai dependensi primitive `urlSearch` (bukan objek `searchParams`) dan `LogCard` memakai state `failedUrl` dibandingkan dengan `firstAttachmentThumbnailUrl` — mencegah re-arm timer pencarian saat filter/halaman lain berubah serta mencegah infinite retry thumbnail tanpa `useEffect` reset manual.
 
 ## Catatan untuk pemilik (hal yang perlu dipelajari dari task yang dikerjakan agent)
 
