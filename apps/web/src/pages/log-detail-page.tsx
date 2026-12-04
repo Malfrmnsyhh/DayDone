@@ -1,4 +1,6 @@
+import { MAX_ATTACHMENTS } from '@daydone/shared';
 import {
+  AlertCircle,
   ArrowLeft,
   Calendar,
   Check,
@@ -6,7 +8,7 @@ import {
   Pencil,
   Trash2,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDeleteLog, useLogDetail } from '../api/logs.js';
 import { useAuth } from '../auth/auth-context.js';
@@ -17,6 +19,9 @@ import { ErrorState } from '../components/common/error-state.js';
 import { DetailSkeleton } from '../components/common/loading-skeleton.js';
 import { NotFoundState } from '../components/common/not-found-state.js';
 import { DriveBanner } from '../components/drive/drive-banner.js';
+import { Badge } from '../components/ui/badge.js';
+import { Button, buttonVariants } from '../components/ui/button.js';
+import { Card } from '../components/ui/card.js';
 import { formatDateIndonesian } from '../lib/date.js';
 
 export function LogDetailPage() {
@@ -27,6 +32,20 @@ export function LogDetailPage() {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
 
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = null;
+      }
+    };
+  }, []);
+
   const { data: log, isLoading, isError, error, refetch } = useLogDetail(id);
   const deleteMutation = useDeleteLog();
 
@@ -34,8 +53,18 @@ export function LogDetailPage() {
     if (!log?.description) return;
     try {
       await navigator.clipboard.writeText(log.description);
+      if (!isMountedRef.current) return;
+
       setIsCopied(true);
-      setTimeout(() => setIsCopied(false), 2000);
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = setTimeout(() => {
+        if (isMountedRef.current) {
+          setIsCopied(false);
+        }
+        copyTimerRef.current = null;
+      }, 2000);
     } catch {
       // Abaikan bila clipboard API dicegah browser
     }
@@ -46,9 +75,12 @@ export function LogDetailPage() {
   }
 
   // Cek apakah error merupakan 404 Not Found
-  const is404 =
-    (error as any)?.statusCode === 404 ||
-    (error as any)?.status === 404;
+  const errorStatus =
+    error && typeof error === 'object'
+      ? (error as { statusCode?: number; status?: number }).statusCode ??
+        (error as { statusCode?: number; status?: number }).status
+      : undefined;
+  const is404 = errorStatus === 404;
 
   if (isError || !log) {
     if (is404) {
@@ -70,135 +102,212 @@ export function LogDetailPage() {
   }
 
   const handleDelete = async () => {
-    if (!id) return;
+    if (!id || deleteMutation.isPending) return;
     try {
       await deleteMutation.mutateAsync(id);
+      if (!isMountedRef.current) return;
       setIsDeleteOpen(false);
       navigate('/');
     } catch {
-      // Error ditangani oleh mutation state
+      // Error ditampilkan melalui deleteMutation.isError
     }
   };
 
   const attachments = log.attachments || [];
+  const remainingSlots = Math.max(0, MAX_ATTACHMENTS - attachments.length);
+  const formattedDate = formatDateIndonesian(log.date);
+
+  const driveBadge =
+    user?.driveStatus === 'CONNECTED'
+      ? { variant: 'success' as const, label: 'Tersinkron Drive/DayDone' }
+      : user?.driveStatus === 'NEEDS_RECONNECT'
+        ? { variant: 'warning' as const, label: 'Drive Perlu Rekoneksi' }
+        : { variant: 'neutral' as const, label: 'Drive Belum Terhubung' };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
+    <div className="space-y-6">
       {/* Banner Peringatan Google Drive bila belum terhubung / terputus */}
       <DriveBanner />
 
-      {/* Bar Navigasi Kembali */}
-      <div className="flex items-center justify-between">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          <span>Kembali ke Dashboard</span>
-        </Link>
+      {/* Top Action Bar & Breadcrumb (Sesuai Frame 06A FigCraft) */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 rounded-pill text-xs font-semibold text-muted transition hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>Kembali ke Dashboard</span>
+          </Link>
+          <p className="text-xs text-muted">
+            Detail Logbook Magang
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant={isCopied ? 'emerald' : 'soft-periwinkle'}
+            size="sm"
+            onClick={handleCopyDescription}
+            title="Salin deskripsi logbook ke papan klip"
+          >
+            {isCopied ? (
+              <>
+                <Check className="h-4 w-4" aria-hidden="true" />
+                <span>Tersalin!</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-4 w-4" aria-hidden="true" />
+                <span>Salin Teks</span>
+              </>
+            )}
+          </Button>
+
+          <Link
+            to={`/logs/${log.id}/edit`}
+            className={buttonVariants({ variant: 'dark', size: 'sm' })}
+          >
+            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Ubah</span>
+          </Link>
+
+          <Button
+            variant="danger-soft"
+            size="sm"
+            disabled={deleteMutation.isPending}
+            onClick={() => setIsDeleteOpen(true)}
+          >
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Hapus</span>
+          </Button>
+        </div>
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs space-y-6">
-        {/* Header Logbook */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-100 pb-5">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-600">
-              <Calendar className="h-4 w-4" />
-              <span>Tanggal Pelaksanaan</span>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-              {formatDateIndonesian(log.date)}
-            </h1>
-          </div>
+      {/* Status live region untuk feedback salin teks */}
+      <p role="status" aria-live="polite" className="sr-only">
+        {isCopied ? 'Deskripsi logbook berhasil disalin ke papan klip.' : ''}
+      </p>
 
-          <div className="flex items-center gap-2">
-            <Link
-              to={`/logs/${log.id}/edit`}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:text-indigo-600 transition"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-              <span>Ubah</span>
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => setIsDeleteOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-white px-3.5 py-2 text-xs font-semibold text-red-600 shadow-2xs hover:bg-red-50 hover:border-red-300 transition"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span>Hapus</span>
-            </button>
-          </div>
+      {/* Alert error mutasi hapus jika gagal */}
+      {deleteMutation.isError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-ds-md border border-danger-solid/35 bg-danger-bg px-4 py-3 text-xs font-medium text-danger-ink"
+        >
+          <AlertCircle
+            className="mt-0.5 h-4 w-4 shrink-0 text-danger-solid"
+            aria-hidden="true"
+          />
+          <span>
+            {deleteMutation.error instanceof Error && deleteMutation.error.message
+              ? deleteMutation.error.message
+              : 'Gagal menghapus logbook. Silakan coba lagi.'}
+          </span>
         </div>
+      )}
 
-        {/* Deskripsi Kegiatan (Plain Text dengan whitespace-pre-wrap, TANPA dangerouslySetInnerHTML) */}
-        <div>
-          <div className="flex items-center justify-between mb-2">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Catatan Aktivitas Magang
-            </h2>
-            <button
-              type="button"
-              onClick={handleCopyDescription}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 shadow-2xs hover:bg-slate-50 hover:text-indigo-600 transition"
-              title="Salin deskripsi logbook ke papan klip"
-            >
-              {isCopied ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-emerald-600" />
-                  <span className="text-emerald-600 font-semibold">Tersalin!</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5" />
-                  <span>Salin Teks</span>
-                </>
-              )}
-            </button>
-          </div>
-          <div className="rounded-xl bg-slate-50/70 p-4 sm:p-5 border border-slate-100">
-            <p className="whitespace-pre-wrap font-sans text-sm text-slate-800 leading-relaxed break-words">
-              {log.description}
+      {/* Layout 2-Kolom Desktop Bento (Frame 06A FigCraft) */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Kolom Kiri (7/12): Header Tanggal Sky Pastel + Deskripsi Teks Murni */}
+        <Card
+          variant="white"
+          radius="bento"
+          className="space-y-6 p-6 sm:p-7 lg:col-span-7"
+        >
+          {/* Pastel Sky Date Header Card */}
+          <div className="rounded-ds-md bg-bento-sky p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary/75">
+                  <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Tanggal Pelaksanaan</span>
+                </div>
+                <h1 className="font-display text-xl font-bold leading-snug tracking-tight text-primary sm:text-2xl">
+                  {formattedDate}
+                </h1>
+              </div>
+
+              <Badge variant={driveBadge.variant} dot>
+                {driveBadge.label}
+              </Badge>
+            </div>
+
+            <p className="mt-2.5 text-xs font-medium text-primary/80 tabular-nums">
+              {attachments.length}/{MAX_ATTACHMENTS} lampiran foto tersimpan
             </p>
           </div>
-        </div>
 
-        {/* Galeri Foto Dokumentasi */}
-        {attachments.length > 0 && (
-          <div className="pt-2">
-            <PhotoGallery
-              attachments={attachments}
+          {/* Deskripsi Kegiatan (Teks murni dengan whitespace-pre-wrap, TANPA dangerouslySetInnerHTML) */}
+          <div className="space-y-3">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-muted">
+              Catatan Aktivitas Magang
+            </h2>
+            <div className="rounded-ds-md border border-border-subtle bg-surface-subtle/60 p-4 sm:p-5">
+              <p className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-primary sm:text-[15px]">
+                {log.description}
+              </p>
+            </div>
+          </div>
+        </Card>
+
+        {/* Kolom Kanan (5/12): Galeri Dokumentasi & Dropzone Unggah Foto */}
+        <Card
+          variant="white"
+          radius="bento"
+          className="space-y-6 p-6 lg:col-span-5"
+        >
+          {attachments.length > 0 && (
+            <PhotoGallery attachments={attachments} logId={log.id} />
+          )}
+
+          <div
+            className={
+              attachments.length > 0
+                ? 'border-t border-border-subtle pt-5'
+                : ''
+            }
+          >
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-sm font-bold text-primary">
+                {attachments.length > 0
+                  ? 'Tambah Foto Dokumentasi'
+                  : 'Foto Dokumentasi'}
+              </h2>
+              <Badge
+                variant={remainingSlots === 0 ? 'warning' : 'neutral'}
+                className="tabular-nums"
+              >
+                {remainingSlots === 0
+                  ? `Penuh (${MAX_ATTACHMENTS}/${MAX_ATTACHMENTS})`
+                  : `Sisa ${remainingSlots}/${MAX_ATTACHMENTS}`}
+              </Badge>
+            </div>
+
+            <PhotoUploadDropzone
               logId={log.id}
+              currentAttachmentCount={attachments.length}
+              driveStatus={user?.driveStatus}
             />
           </div>
-        )}
-
-        {/* Area Unggah Foto Dropzone */}
-        <div className="pt-2">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
-            {attachments.length > 0 ? 'Tambah Foto Dokumentasi' : 'Foto Dokumentasi'}
-          </h3>
-          <PhotoUploadDropzone
-            logId={log.id}
-            currentAttachmentCount={attachments.length}
-            driveStatus={user?.driveStatus}
-          />
-        </div>
+        </Card>
       </div>
 
       {/* Modal Dialog Konfirmasi Hapus Logbook */}
       <ConfirmModal
         isOpen={isDeleteOpen}
         title="Hapus Logbook?"
-        message={`Apakah Anda yakin ingin menghapus catatan logbook tanggal ${formatDateIndonesian(
-          log.date,
-        )}? Tindakan ini akan menghapus logbook dan seluruh file foto terkait dari sistem.`}
+        message={`Apakah Anda yakin ingin menghapus catatan logbook tanggal ${formattedDate}? Tindakan ini akan menghapus logbook dan seluruh file foto terkait dari sistem.`}
         confirmText="Ya, Hapus Logbook"
         cancelText="Batal"
         variant="danger"
         isLoading={deleteMutation.isPending}
         onConfirm={handleDelete}
-        onCancel={() => setIsDeleteOpen(false)}
+        onCancel={() => {
+          if (!deleteMutation.isPending) {
+            setIsDeleteOpen(false);
+          }
+        }}
       />
     </div>
   );
