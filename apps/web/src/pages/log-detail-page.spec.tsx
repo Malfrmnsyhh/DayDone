@@ -180,4 +180,33 @@ describe('LogDetailPage Component', () => {
       expect(screen.getByText('Tersalin!')).toBeInTheDocument();
     });
   });
+
+  it('merender deskripsi yang mengandung tag HTML sebagai teks murni tanpa dangerouslySetInnerHTML', async () => {
+    const htmlPayload = '<script>alert("xss")</script><b>teks mentah</b>';
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        id: 'log-xss-test',
+        date: '2026-11-05',
+        description: htmlPayload,
+        attachmentCount: 0,
+        attachments: [],
+        createdAt: '2026-11-05T00:00:00.000Z',
+        updatedAt: '2026-11-05T00:00:00.000Z',
+      }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { container } = render(
+      <TestWrapper initialEntries={['/logs/log-xss-test']} routePath="/logs/:id">
+        <LogDetailPage />
+      </TestWrapper>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(htmlPayload)).toBeInTheDocument();
+    });
+    expect(container.querySelector('script')).toBeNull();
+  });
 });
