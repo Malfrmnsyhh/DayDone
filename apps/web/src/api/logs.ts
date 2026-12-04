@@ -55,11 +55,12 @@ export function useLogByDate(date: string) {
  * Query key berada di bawah prefix ['logs'] sehingga ikut ter-invalidasi
  * setiap kali logbook dibuat, diubah, atau dihapus.
  */
-export function useLogStats(month: string) {
+export function useLogStats(month: string, options?: { enabled?: boolean }) {
   return useQuery<LogStats>({
     queryKey: ['logs', 'stats', month],
     queryFn: () =>
       apiFetch<LogStats>(`/logs/stats?month=${encodeURIComponent(month)}`),
+    enabled: options?.enabled ?? true,
   });
 }
 
