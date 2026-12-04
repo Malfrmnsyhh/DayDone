@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Button } from '../ui/button.js';
 
 interface PaginationProps {
   currentPage: number;
@@ -16,37 +17,40 @@ export function Pagination({
   if (totalPages <= 1) return null;
 
   return (
-    <div className="flex items-center justify-between border-t border-slate-200 pt-4 px-1">
-      <div className="text-xs text-slate-500">
-        Halaman <span className="font-semibold text-slate-900">{currentPage}</span> dari{' '}
-        <span className="font-semibold text-slate-900">{totalPages}</span>
+    <nav
+      aria-label="Paginasi daftar logbook"
+      className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle px-1 pt-4"
+    >
+      <p className="text-xs text-muted tabular-nums">
+        Halaman{' '}
+        <span className="font-semibold text-primary">{currentPage}</span> dari{' '}
+        <span className="font-semibold text-primary">{totalPages}</span>
         {typeof totalItems === 'number' && (
           <span className="hidden sm:inline"> ({totalItems} total logbook)</span>
         )}
-      </div>
+      </p>
 
       <div className="flex items-center gap-2">
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={currentPage <= 1}
           onClick={() => onPageChange(currentPage - 1)}
-          className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
         >
-          <ChevronLeft className="h-3.5 w-3.5" />
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           <span>Sebelumnya</span>
-        </button>
+        </Button>
 
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={currentPage >= totalPages}
           onClick={() => onPageChange(currentPage + 1)}
-          className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
         >
           <span>Berikutnya</span>
-          <ChevronRight className="h-3.5 w-3.5" />
-        </button>
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        </Button>
       </div>
-    </div>
+    </nav>
   );
 }
-
