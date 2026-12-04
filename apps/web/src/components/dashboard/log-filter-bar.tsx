@@ -1,51 +1,66 @@
 import { Calendar, Search, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { getTodayLocalDateString } from '../../lib/date.js';
+import { cn } from '../../lib/cn.js';
+import {
+  getCurrentLocalMonthString,
+  getTodayLocalDateString,
+} from '../../lib/date.js';
 
 export function LogFilterBar() {
   const [searchParams, setSearchParams] = useSearchParams();
   const today = getTodayLocalDateString();
+  const currentMonthStart = `${getCurrentLocalMonthString(today)}-01`;
+
+  const searchInputId = useId();
+  const fromInputId = useId();
+  const toInputId = useId();
 
   const urlSearch = searchParams.get('search') || '';
   const urlFrom = searchParams.get('from') || '';
   const urlTo = searchParams.get('to') || '';
 
-  // Local state for debounced search input
+  // State lokal input pencarian untuk debounce 300ms
   const [searchInput, setSearchInput] = useState(urlSearch);
 
-  // Sync internal state when URL changes externally (e.g. back button)
+  // Sinkronkan input lokal saat URL berubah dari luar (mis. tombol Back browser atau Reset)
   useEffect(() => {
-    setSearchInput(urlSearch);
+    setSearchInput((prev) => (prev === urlSearch ? prev : urlSearch));
   }, [urlSearch]);
 
-  // Debounce search update to URL
+  // Debounce 300ms ke URL search params (hanya bergantung pada primitive urlSearch, bukan objek searchParams)
   useEffect(() => {
+    const trimmed = searchInput.trim();
+    if (trimmed === urlSearch) return;
+
     const timer = setTimeout(() => {
-      const trimmed = searchInput.trim();
-      const currentInUrl = searchParams.get('search') || '';
-      if (trimmed !== currentInUrl) {
-        setSearchParams((prev) => {
-          const next = new URLSearchParams(prev);
-          if (trimmed) {
-            next.set('search', trimmed);
-          } else {
-            next.delete('search');
-          }
-          next.set('page', '1'); // Reset ke halaman 1
-          return next;
-        });
-      }
+      setSearchParams((prev) => {
+        const currentInUrl = prev.get('search') || '';
+        if (trimmed === currentInUrl) return prev;
+
+        const next = new URLSearchParams(prev);
+        if (trimmed) {
+          next.set('search', trimmed);
+        } else {
+          next.delete('search');
+        }
+        next.set('page', '1');
+        return next;
+      });
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [searchInput, searchParams, setSearchParams]);
+  }, [searchInput, urlSearch, setSearchParams]);
 
   const handleFromChange = (newFrom: string) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       if (newFrom) {
         next.set('from', newFrom);
+        const currentTo = next.get('to');
+        if (currentTo && newFrom > currentTo) {
+          next.set('to', newFrom);
+        }
       } else {
         next.delete('from');
       }
@@ -59,8 +74,30 @@ export function LogFilterBar() {
       const next = new URLSearchParams(prev);
       if (newTo) {
         next.set('to', newTo);
+        const currentFrom = next.get('from');
+        if (currentFrom && newTo < currentFrom) {
+          next.set('from', newTo);
+        }
       } else {
         next.delete('to');
+      }
+      next.set('page', '1');
+      return next;
+    });
+  };
+
+  const isCurrentMonthActive =
+    urlFrom === currentMonthStart && urlTo === today;
+
+  const handleToggleCurrentMonth = () => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (isCurrentMonthActive) {
+        next.delete('from');
+        next.delete('to');
+      } else {
+        next.set('from', currentMonthStart);
+        next.set('to', today);
       }
       next.set('page', '1');
       return next;
@@ -80,62 +117,106 @@ export function LogFilterBar() {
   };
 
   const hasActiveFilters = Boolean(urlSearch || urlFrom || urlTo);
+  const maxFrom = urlTo && urlTo < today ? urlTo : today;
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-3 sm:space-y-0 sm:flex sm:items-center sm:gap-3">
-      {/* Search Input */}
-      <div className="relative flex-1">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-        <input
-          type="text"
-          placeholder="Cari deskripsi logbook..."
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2 pl-9 pr-3 text-xs placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500 transition"
-        />
-      </div>
-
-      {/* Date Range Inputs */}
-      <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-        <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/50 px-2.5 py-1.5 focus-within:border-indigo-500 focus-within:bg-white focus-within:ring-1 focus-within:ring-indigo-500 transition">
-          <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+    <div
+      role="search"
+      aria-label="Filter dan pencarian logbook"
+      className="rounded-bento border border-border-subtle bg-card p-4 shadow-2xs"
+    >
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        {/* Search Input */}
+        <div className="relative flex-1">
+          <label htmlFor={searchInputId} className="sr-only">
+            Cari deskripsi logbook
+          </label>
+          <Search
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+            aria-hidden="true"
+          />
           <input
-            type="date"
-            aria-label="Dari tanggal"
-            max={today}
-            value={urlFrom}
-            onChange={(e) => handleFromChange(e.target.value)}
-            className="bg-transparent text-xs text-slate-700 outline-none"
+            id={searchInputId}
+            name="search"
+            type="search"
+            autoComplete="off"
+            spellCheck={false}
+            enterKeyHint="search"
+            placeholder="Cari deskripsi logbook..."
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            className="min-h-[44px] w-full rounded-pill border border-border-default bg-surface-subtle py-2.5 pl-10 pr-4 text-sm text-primary placeholder:text-muted transition focus:border-accent focus:bg-card focus:outline-hidden focus:ring-2 focus:ring-accent/25"
           />
         </div>
 
-        <span className="text-xs text-slate-400 font-medium">s/d</span>
+        {/* Date Range & Quick Controls */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-h-[44px] items-center gap-2 rounded-pill border border-border-default bg-surface-subtle px-3.5 transition focus-within:border-accent focus-within:bg-card focus-within:ring-2 focus-within:ring-accent/25">
+            <Calendar className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+            <label htmlFor={fromInputId} className="sr-only">
+              Dari tanggal
+            </label>
+            <input
+              id={fromInputId}
+              name="from"
+              type="date"
+              aria-label="Dari tanggal"
+              max={maxFrom}
+              value={urlFrom}
+              onChange={(e) => handleFromChange(e.target.value)}
+              className="bg-transparent text-xs font-medium text-primary outline-hidden tabular-nums"
+            />
+          </div>
 
-        <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/50 px-2.5 py-1.5 focus-within:border-indigo-500 focus-within:bg-white focus-within:ring-1 focus-within:ring-indigo-500 transition">
-          <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-          <input
-            type="date"
-            aria-label="Sampai tanggal"
-            max={today}
-            value={urlTo}
-            onChange={(e) => handleToChange(e.target.value)}
-            className="bg-transparent text-xs text-slate-700 outline-none"
-          />
-        </div>
+          <span className="text-xs font-medium text-muted" aria-hidden="true">
+            s/d
+          </span>
 
-        {hasActiveFilters && (
+          <div className="flex min-h-[44px] items-center gap-2 rounded-pill border border-border-default bg-surface-subtle px-3.5 transition focus-within:border-accent focus-within:bg-card focus-within:ring-2 focus-within:ring-accent/25">
+            <Calendar className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+            <label htmlFor={toInputId} className="sr-only">
+              Sampai tanggal
+            </label>
+            <input
+              id={toInputId}
+              name="to"
+              type="date"
+              aria-label="Sampai tanggal"
+              min={urlFrom || undefined}
+              max={today}
+              value={urlTo}
+              onChange={(e) => handleToChange(e.target.value)}
+              className="bg-transparent text-xs font-medium text-primary outline-hidden tabular-nums"
+            />
+          </div>
+
           <button
             type="button"
-            onClick={handleReset}
-            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition"
-            title="Reset seluruh filter"
+            onClick={handleToggleCurrentMonth}
+            aria-pressed={isCurrentMonthActive}
+            className={cn(
+              'inline-flex min-h-[44px] cursor-pointer items-center rounded-pill border px-3.5 py-2 text-xs font-semibold transition',
+              'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card',
+              isCurrentMonthActive
+                ? 'border-dock bg-dock text-inverse shadow-2xs'
+                : 'border-border-default bg-card text-secondary hover:bg-surface-subtle hover:text-primary',
+            )}
           >
-            <X className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">Reset</span>
+            Bulan Ini
           </button>
-        )}
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={handleReset}
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-pill border border-danger-solid/30 bg-danger-bg px-3.5 py-2 text-xs font-semibold text-danger-ink transition hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Reset</span>
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
 }
-
