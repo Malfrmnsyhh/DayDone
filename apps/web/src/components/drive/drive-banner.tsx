@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, HardDrive, Loader2, RefreshCw } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../auth/auth-context.js';
 import { cn } from '../../lib/cn.js';
 import { Button } from '../ui/button.js';
@@ -14,6 +14,14 @@ export function DriveBanner({ className = '' }: DriveBannerProps) {
   const queryClient = useQueryClient();
   const [isConnecting, setIsConnecting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   // Jangan tampilkan banner jika user tidak ada atau Drive sudah terhubung (CONNECTED)
   if (!user || user.driveStatus === 'CONNECTED') {
@@ -23,6 +31,7 @@ export function DriveBanner({ className = '' }: DriveBannerProps) {
   const isReconnect = user.driveStatus === 'NEEDS_RECONNECT';
 
   const handleConnectClick = () => {
+    if (isConnecting) return;
     setErrorMessage(null);
 
     const clientId = import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID;
@@ -47,6 +56,7 @@ export function DriveBanner({ className = '' }: DriveBannerProps) {
         ux_mode: 'popup',
         prompt: 'consent', // Wajib consent agar Google selalu mengembalikan refresh token baru
         callback: async (response) => {
+          if (!isMountedRef.current) return;
           if (response.code) {
             setIsConnecting(true);
             try {
@@ -54,13 +64,16 @@ export function DriveBanner({ className = '' }: DriveBannerProps) {
               await refreshUser();
               await queryClient.invalidateQueries();
             } catch (err: unknown) {
+              if (!isMountedRef.current) return;
               const msg =
                 err instanceof Error
                   ? err.message
                   : 'Gagal menghubungkan Google Drive.';
               setErrorMessage(msg);
             } finally {
-              setIsConnecting(false);
+              if (isMountedRef.current) {
+                setIsConnecting(false);
+              }
             }
           } else if (response.error) {
             setErrorMessage(
@@ -69,6 +82,7 @@ export function DriveBanner({ className = '' }: DriveBannerProps) {
           }
         },
         error_callback: () => {
+          if (!isMountedRef.current) return;
           setErrorMessage('Jendela otorisasi Google ditutup.');
         },
       });
