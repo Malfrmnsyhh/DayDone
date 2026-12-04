@@ -84,3 +84,64 @@ export function getMissingWeekdays(
 
   return missing;
 }
+
+/**
+ * Menggeser tanggal YYYY-MM-DD sebanyak `offsetDays` hari pada kalender lokal perangkat.
+ */
+export function shiftLocalDateString(dateStr: string, offsetDays: number): string {
+  const base = parseLocalDate(dateStr);
+  base.setDate(base.getDate() + offsetDays);
+  const year = base.getFullYear();
+  const month = String(base.getMonth() + 1).padStart(2, '0');
+  const day = String(base.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Mengembalikan 7 tanggal (Senin s.d. Minggu) dalam minggu lokal yang memuat `today`.
+ */
+export function getCurrentWeekDates(today: string = getTodayLocalDateString()): string[] {
+  const date = parseLocalDate(today);
+  const dayOfWeek = date.getDay(); // 0 = Minggu, 1 = Senin, ..., 6 = Sabtu
+  const offsetToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+  const monday = shiftLocalDateString(today, offsetToMonday);
+
+  return Array.from({ length: 7 }, (_, index) => shiftLocalDateString(monday, index));
+}
+
+/**
+ * Menghitung streak hari magang berurutan mundur dari `today`.
+ * - Jika `today` belum diisi, perhitungan mulai dari kemarin agar streak belum patah sebelum pulang.
+ * - Akhir pekan (Sabtu/Minggu) tanpa logbook dilewati agar streak hari kerja (Sen–Jum) tetap terjaga;
+ *   jika pengguna tetap mengisi di akhir pekan, hari tersebut tetap dihitung.
+ */
+export function calculateLogStreak(
+  loggedDates: readonly string[],
+  today: string = getTodayLocalDateString(),
+): number {
+  if (loggedDates.length === 0) return 0;
+
+  const logged = new Set(loggedDates);
+  let cursor = logged.has(today) ? today : shiftLocalDateString(today, -1);
+  let streak = 0;
+
+  // Batas aman 366 iterasi untuk mencegah loop tak terbatas
+  for (let i = 0; i < 366; i++) {
+    if (logged.has(cursor)) {
+      streak += 1;
+      cursor = shiftLocalDateString(cursor, -1);
+      continue;
+    }
+
+    const weekday = parseLocalDate(cursor).getDay();
+    const isWeekend = weekday === 0 || weekday === 6;
+    if (isWeekend) {
+      cursor = shiftLocalDateString(cursor, -1);
+      continue;
+    }
+
+    break;
+  }
+
+  return streak;
+}
