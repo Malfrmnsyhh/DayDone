@@ -267,4 +267,102 @@ describe('DashboardPage Component', () => {
       screen.queryByRole('img', { name: /Thumbnail lampiran/i }),
     ).not.toBeInTheDocument();
   });
+
+  it('menyediakan anchor #daftar-logbook dan mengamankan query ?page tidak valid (anti-NaN)', async () => {
+    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+      if (url.includes('/logs/stats')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            month: '2026-11',
+            totalThisMonth: 0,
+            totalAllTime: 0,
+            loggedDates: [],
+          }),
+        };
+      }
+      if (url.includes('/logs/by-date/')) {
+        return { ok: false, status: 404, json: async () => ({}) };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: [],
+          meta: { page: 1, limit: 10, total: 0, totalPages: 0 },
+        }),
+      };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { container } = render(
+      <TestWrapper initialEntries={['/?page=abc']}>
+        <DashboardPage />
+      </TestWrapper>,
+    );
+
+    expect(container.querySelector('#daftar-logbook')).toBeInTheDocument();
+
+    await waitFor(() => {
+      const listCall = fetchMock.mock.calls.find(
+        (call) =>
+          String(call[0]).includes('/logs?') &&
+          !String(call[0]).includes('/logs/stats'),
+      );
+      expect(listCall).toBeDefined();
+      expect(String(listCall![0])).toContain('page=1');
+      expect(String(listCall![0])).not.toContain('NaN');
+    });
+  });
+
+  it('filter tanggal menyelaraskan rentang bila from > to dan mereset page ke 1', async () => {
+    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+      if (url.includes('/logs/stats')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            month: '2026-11',
+            totalThisMonth: 0,
+            totalAllTime: 0,
+            loggedDates: [],
+          }),
+        };
+      }
+      if (url.includes('/logs/by-date/')) {
+        return { ok: false, status: 404, json: async () => ({}) };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: [],
+          meta: { page: 1, limit: 10, total: 0, totalPages: 0 },
+        }),
+      };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <TestWrapper initialEntries={['/?page=2&to=2026-11-10']}>
+        <DashboardPage />
+      </TestWrapper>,
+    );
+
+    const fromInput = screen.getByLabelText('Dari tanggal');
+    fireEvent.change(fromInput, { target: { value: '2026-11-15' } });
+
+    await waitFor(() => {
+      const matchingCall = fetchMock.mock.calls.find((call) => {
+        const u = String(call[0]);
+        return (
+          u.includes('from=2026-11-15') &&
+          u.includes('to=2026-11-15') &&
+          u.includes('page=1')
+        );
+      });
+      expect(matchingCall).toBeDefined();
+    });
+  });
 });
