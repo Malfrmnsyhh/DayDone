@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -13,8 +12,12 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePreventRemove } from 'expo-router';
+import { MaterialIcons } from '@expo/vector-icons';
 import type { CreateLogDto } from '@daydone/shared';
 import { MAX_DESCRIPTION_LENGTH } from '@daydone/shared';
+
+import { BentoCard } from '@/components/ui/bento-card';
+import { PillButton } from '@/components/ui/pill-button';
 import {
   formatDateIndonesian,
   getTodayLocalDateString,
@@ -26,6 +29,7 @@ import {
   type LogFormValidationErrors,
   validateLogFormInput,
 } from '@/lib/logs-api';
+import { useTheme } from '@/lib/theme-context';
 
 export interface LogFormProps {
   mode: 'create' | 'edit';
@@ -50,6 +54,7 @@ export function LogForm({
   onSubmit,
   onOpenConflictLog,
 }: LogFormProps) {
+  const { theme } = useTheme();
   const today = getTodayLocalDateString();
   const yesterday = shiftLocalDateString(today, -1);
 
@@ -146,124 +151,206 @@ export function LogForm({
 
   const charCount = description.length;
   const isOverLimit = charCount > MAX_DESCRIPTION_LENGTH;
-  const isNearLimit =
-    !isOverLimit && charCount >= MAX_DESCRIPTION_LENGTH - 500;
+  const isNearLimit = !isOverLimit && charCount >= MAX_DESCRIPTION_LENGTH - 500;
+
+  const counterColor = isOverLimit
+    ? theme.colors.dangerInk
+    : isNearLimit
+      ? theme.colors.warningInk
+      : theme.colors.muted;
+
+  const counterBackground = isOverLimit
+    ? theme.colors.dangerBg
+    : isNearLimit
+      ? theme.colors.warningBg
+      : theme.colors.surfaceSubtle;
+
+  /** Pintasan tanggal berbentuk pill dengan state aktif. */
+  const renderShortcut = (
+    label: string,
+    value: string,
+    accessibilityLabel: string,
+  ) => {
+    const isActive = date === value;
+
+    return (
+      <Pressable
+        onPress={() => handleDateChange(value)}
+        disabled={isSubmitting}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={{ selected: isActive, disabled: isSubmitting }}
+        style={({ pressed }) => [
+          styles.shortcut,
+          {
+            backgroundColor: isActive
+              ? theme.colors.dock
+              : theme.colors.surfaceSubtle,
+            borderRadius: theme.radius.pill,
+            opacity: isSubmitting ? 0.55 : pressed ? 0.8 : 1,
+          },
+        ]}
+      >
+        <Text
+          style={[
+            theme.typography.label,
+            { color: isActive ? theme.colors.dockActive : theme.colors.primary },
+          ]}
+        >
+          {label}
+        </Text>
+      </Pressable>
+    );
+  };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: theme.colors.canvas }]}
+      edges={['bottom']}
+    >
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}>
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}
+      >
         <ScrollView
           contentContainerStyle={styles.container}
-          keyboardShouldPersistTaps="handled">
+          keyboardShouldPersistTaps="handled"
+        >
           {/* Callout Konflik 409 LOG_DATE_CONFLICT */}
-          {conflictError && (
-            <View style={styles.alertBox} accessibilityRole="alert">
-              <Text style={styles.alertTitle}>Tanggal Sudah Memiliki Logbook</Text>
-              <Text style={styles.alertMessage}>{conflictError.message}</Text>
-              {conflictError.existingLogId && (
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.conflictActionButton,
-                    pressed && styles.pressed,
-                  ]}
+          {conflictError ? (
+            <BentoCard variant="danger" accessibilityRole="alert">
+              <Text
+                style={[
+                  theme.typography.label,
+                  { color: theme.colors.dangerInk },
+                ]}
+              >
+                Tanggal Sudah Memiliki Logbook
+              </Text>
+              <Text
+                style={[
+                  theme.typography.body,
+                  { color: theme.colors.dangerInk, marginTop: 6 },
+                ]}
+              >
+                {conflictError.message}
+              </Text>
+              {conflictError.existingLogId ? (
+                <PillButton
+                  label="Buka logbook tanggal itu"
+                  variant="danger"
                   onPress={() =>
                     handleOpenConflict(conflictError.existingLogId as string)
                   }
-                  accessibilityRole="button"
-                  accessibilityLabel="Buka logbook tanggal itu">
-                  <Text style={styles.conflictActionText}>
-                    Buka logbook tanggal itu →
-                  </Text>
-                </Pressable>
-              )}
-            </View>
-          )}
+                  accessibilityLabel="Buka logbook tanggal itu"
+                  style={styles.alertAction}
+                  icon={
+                    <MaterialIcons
+                      name="arrow-forward"
+                      size={16}
+                      color={theme.colors.onSolid}
+                    />
+                  }
+                />
+              ) : null}
+            </BentoCard>
+          ) : null}
 
           {/* Callout Error Umum */}
-          {!conflictError && submitError && (
-            <View style={styles.alertBox} accessibilityRole="alert">
-              <Text style={styles.alertTitle}>Gagal Menyimpan</Text>
-              <Text style={styles.alertMessage}>{submitError}</Text>
-            </View>
-          )}
+          {!conflictError && submitError ? (
+            <BentoCard variant="danger" accessibilityRole="alert">
+              <Text
+                style={[
+                  theme.typography.label,
+                  { color: theme.colors.dangerInk },
+                ]}
+              >
+                Gagal Menyimpan
+              </Text>
+              <Text
+                style={[
+                  theme.typography.body,
+                  { color: theme.colors.dangerInk, marginTop: 6 },
+                ]}
+              >
+                {submitError}
+              </Text>
+            </BentoCard>
+          ) : null}
 
-          {/* Bagian Tanggal Logbook (Pure-JS, tidak di-disable pada mode ubah) */}
-          <View style={styles.card}>
-            <Text style={styles.label}>Tanggal Logbook</Text>
-            <Text style={styles.datePreview}>
+          {/* Tanggal logbook — tetap bisa diubah di mode edit (US-07) */}
+          <BentoCard variant="white" rounded="hero">
+            <Text
+              style={[theme.typography.label, { color: theme.colors.primary }]}
+            >
+              Tanggal Logbook
+            </Text>
+            <Text
+              style={[
+                theme.typography.title,
+                {
+                  color: isDateValid
+                    ? theme.colors.primary
+                    : theme.colors.dangerInk,
+                  marginTop: 4,
+                },
+              ]}
+            >
               {isDateValid
                 ? formatDateIndonesian(date)
                 : 'Format tanggal belum valid (YYYY-MM-DD)'}
             </Text>
 
-            {/* Tombol Pintasan Cepat: Hari Ini & Kemarin */}
             <View style={styles.shortcutRow}>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.shortcutButton,
-                  date === today && styles.shortcutButtonActive,
-                  pressed && styles.pressed,
-                ]}
-                onPress={() => handleDateChange(today)}
-                disabled={isSubmitting}
-                accessibilityRole="button"
-                accessibilityLabel="Pilih tanggal hari ini">
-                <Text
-                  style={[
-                    styles.shortcutText,
-                    date === today && styles.shortcutTextActive,
-                  ]}>
-                  Hari Ini
-                </Text>
-              </Pressable>
-
-              <Pressable
-                style={({ pressed }) => [
-                  styles.shortcutButton,
-                  date === yesterday && styles.shortcutButtonActive,
-                  pressed && styles.pressed,
-                ]}
-                onPress={() => handleDateChange(yesterday)}
-                disabled={isSubmitting}
-                accessibilityRole="button"
-                accessibilityLabel="Pilih tanggal kemarin">
-                <Text
-                  style={[
-                    styles.shortcutText,
-                    date === yesterday && styles.shortcutTextActive,
-                  ]}>
-                  Kemarin
-                </Text>
-              </Pressable>
+              {renderShortcut('Hari Ini', today, 'Pilih tanggal hari ini')}
+              {renderShortcut('Kemarin', yesterday, 'Pilih tanggal kemarin')}
             </View>
 
-            {/* Stepper Harian + Input YYYY-MM-DD */}
             <View style={styles.stepperRow}>
               <Pressable
-                style={({ pressed }) => [
-                  styles.stepperButton,
-                  (!canStepBackward || isSubmitting) && styles.disabled,
-                  pressed && styles.pressed,
-                ]}
                 onPress={() => handleStepDate(-1)}
                 disabled={!canStepBackward || isSubmitting}
                 accessibilityRole="button"
-                accessibilityLabel="Mundur 1 hari">
-                <Text style={styles.stepperButtonText}>←</Text>
+                accessibilityLabel="Mundur 1 hari"
+                style={({ pressed }) => [
+                  styles.stepperButton,
+                  {
+                    backgroundColor: theme.colors.surfaceSubtle,
+                    borderRadius: theme.radius.pill,
+                    opacity:
+                      !canStepBackward || isSubmitting
+                        ? 0.45
+                        : pressed
+                          ? 0.8
+                          : 1,
+                  },
+                ]}
+              >
+                <MaterialIcons
+                  name="chevron-left"
+                  size={22}
+                  color={theme.colors.primary}
+                />
               </Pressable>
 
               <TextInput
                 style={[
                   styles.dateInput,
-                  fieldErrors.date && styles.inputError,
+                  theme.typography.body,
+                  {
+                    color: theme.colors.primary,
+                    backgroundColor: theme.colors.card,
+                    borderRadius: theme.radius.md,
+                    borderColor: fieldErrors.date
+                      ? theme.colors.dangerSolid
+                      : theme.colors.borderSubtle,
+                  },
                 ]}
                 value={date}
                 onChangeText={handleDateChange}
                 placeholder="YYYY-MM-DD"
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={theme.colors.muted}
                 autoCapitalize="none"
                 autoCorrect={false}
                 maxLength={10}
@@ -272,86 +359,133 @@ export function LogForm({
               />
 
               <Pressable
-                style={({ pressed }) => [
-                  styles.stepperButton,
-                  (!canStepForward || isSubmitting) && styles.disabled,
-                  pressed && styles.pressed,
-                ]}
                 onPress={() => handleStepDate(1)}
                 disabled={!canStepForward || isSubmitting}
                 accessibilityRole="button"
-                accessibilityLabel="Maju 1 hari">
-                <Text style={styles.stepperButtonText}>→</Text>
+                accessibilityLabel="Maju 1 hari"
+                style={({ pressed }) => [
+                  styles.stepperButton,
+                  {
+                    backgroundColor: theme.colors.surfaceSubtle,
+                    borderRadius: theme.radius.pill,
+                    opacity:
+                      !canStepForward || isSubmitting
+                        ? 0.45
+                        : pressed
+                          ? 0.8
+                          : 1,
+                  },
+                ]}
+              >
+                <MaterialIcons
+                  name="chevron-right"
+                  size={22}
+                  color={theme.colors.primary}
+                />
               </Pressable>
             </View>
 
             {fieldErrors.date ? (
-              <Text style={styles.fieldError}>{fieldErrors.date}</Text>
+              <Text
+                style={[
+                  theme.typography.caption,
+                  { color: theme.colors.dangerInk, marginTop: 8 },
+                ]}
+              >
+                {fieldErrors.date}
+              </Text>
             ) : (
-              <Text style={styles.helperText}>
+              <Text
+                style={[
+                  theme.typography.caption,
+                  { color: theme.colors.muted, marginTop: 8 },
+                ]}
+              >
                 Maksimal hari ini ({today}) menurut zona waktu perangkat.
               </Text>
             )}
-          </View>
+          </BentoCard>
 
-          {/* Bagian Deskripsi Kegiatan */}
-          <View style={styles.card}>
+          {/* Deskripsi kegiatan + counter karakter */}
+          <BentoCard variant="white" rounded="hero">
             <View style={styles.descHeader}>
-              <Text style={styles.label}>Deskripsi Kegiatan Magang</Text>
               <Text
                 style={[
-                  styles.counterText,
-                  isNearLimit && styles.counterNearLimit,
-                  isOverLimit && styles.counterOverLimit,
-                ]}>
-                {charCount} / {MAX_DESCRIPTION_LENGTH}
+                  theme.typography.label,
+                  { color: theme.colors.primary, flex: 1 },
+                ]}
+              >
+                Deskripsi Kegiatan Magang
               </Text>
+              <View
+                style={[
+                  styles.counterPill,
+                  {
+                    backgroundColor: counterBackground,
+                    borderRadius: theme.radius.pill,
+                  },
+                ]}
+              >
+                <Text
+                  style={[theme.typography.caption, { color: counterColor }]}
+                >
+                  {charCount} / {MAX_DESCRIPTION_LENGTH}
+                </Text>
+              </View>
             </View>
 
             <TextInput
               style={[
                 styles.descriptionInput,
-                fieldErrors.description && styles.inputError,
+                theme.typography.body,
+                {
+                  color: theme.colors.primary,
+                  backgroundColor: theme.colors.canvas,
+                  borderRadius: theme.radius.md,
+                  borderColor: fieldErrors.description
+                    ? theme.colors.dangerSolid
+                    : theme.colors.borderSubtle,
+                },
               ]}
               value={description}
               onChangeText={handleDescriptionChange}
               placeholder="Catat aktivitas, fitur yang dikerjakan, kendala, atau hal baru yang kamu pelajari hari ini..."
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={theme.colors.muted}
               multiline
               textAlignVertical="top"
               editable={!isSubmitting}
               accessibilityLabel="Deskripsi kegiatan magang"
             />
 
-            {fieldErrors.description && (
-              <Text style={styles.fieldError}>{fieldErrors.description}</Text>
-            )}
-          </View>
+            {fieldErrors.description ? (
+              <Text
+                style={[
+                  theme.typography.caption,
+                  { color: theme.colors.dangerInk, marginTop: 8 },
+                ]}
+              >
+                {fieldErrors.description}
+              </Text>
+            ) : null}
+          </BentoCard>
 
-          {/* Tombol Simpan */}
-          <Pressable
-            style={({ pressed }) => [
-              styles.submitButton,
-              pressed && !isSubmitting && styles.pressed,
-              isSubmitting && styles.disabled,
-            ]}
+          <PillButton
+            label={
+              isSubmitting
+                ? 'Menyimpan...'
+                : mode === 'edit'
+                  ? 'Simpan Perubahan'
+                  : 'Simpan Logbook'
+            }
+            variant="dark"
+            fullWidth
+            loading={isSubmitting}
             onPress={() => void handlePressSubmit()}
-            disabled={isSubmitting}
-            accessibilityRole="button"
             accessibilityLabel={
               mode === 'edit' ? 'Simpan perubahan logbook' : 'Simpan logbook'
-            }>
-            {isSubmitting ? (
-              <View style={styles.loadingRow}>
-                <ActivityIndicator size="small" color="#FFFFFF" />
-                <Text style={styles.submitButtonText}>Menyimpan...</Text>
-              </View>
-            ) : (
-              <Text style={styles.submitButtonText}>
-                {mode === 'edit' ? 'Simpan Perubahan' : 'Simpan Logbook'}
-              </Text>
-            )}
-          </Pressable>
+            }
+            style={styles.submitButton}
+          />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -361,7 +495,6 @@ export function LogForm({
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
   },
   flex: {
     flex: 1,
@@ -371,184 +504,55 @@ const styles = StyleSheet.create({
     paddingBottom: 36,
     gap: 14,
   },
-  alertBox: {
-    backgroundColor: '#FEF2F2',
-    borderWidth: 1,
-    borderColor: '#FECACA',
-    borderRadius: 12,
-    padding: 14,
-    gap: 6,
-  },
-  alertTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#991B1B',
-  },
-  alertMessage: {
-    fontSize: 13,
-    color: '#B91C1C',
-    lineHeight: 19,
-  },
-  conflictActionButton: {
-    marginTop: 6,
-    minHeight: 44,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    backgroundColor: '#FEE2E2',
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'flex-start',
-  },
-  conflictActionText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#991B1B',
-  },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#0F172A',
-    marginBottom: 6,
-  },
-  datePreview: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#0284C7',
-    marginBottom: 12,
+  alertAction: {
+    marginTop: 12,
   },
   shortcutRow: {
     flexDirection: 'row',
-    gap: 10,
-    marginBottom: 12,
+    gap: 8,
+    marginTop: 14,
   },
-  shortcutButton: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    backgroundColor: '#F8FAFC',
+  shortcut: {
+    minHeight: 40,
+    paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  shortcutButtonActive: {
-    borderColor: '#0284C7',
-    backgroundColor: '#E0F2FE',
-  },
-  shortcutText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#334155',
-  },
-  shortcutTextActive: {
-    color: '#0369A1',
-    fontWeight: '700',
   },
   stepperRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
+    marginTop: 12,
   },
   stepperButton: {
-    width: 48,
-    minHeight: 44,
-    borderRadius: 10,
-    backgroundColor: '#F1F5F9',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  stepperButtonText: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#0F172A',
   },
   dateInput: {
     flex: 1,
     minHeight: 44,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 12,
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#0F172A',
+    paddingHorizontal: 14,
+    borderWidth: StyleSheet.hairlineWidth,
     textAlign: 'center',
   },
   descHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 6,
     gap: 8,
+    marginBottom: 12,
   },
-  counterText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#64748B',
-  },
-  counterNearLimit: {
-    color: '#D97706',
-  },
-  counterOverLimit: {
-    color: '#DC2626',
+  counterPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 3,
   },
   descriptionInput: {
-    minHeight: 170,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    backgroundColor: '#FFFFFF',
-    padding: 12,
-    fontSize: 15,
-    color: '#0F172A',
-    lineHeight: 22,
-  },
-  inputError: {
-    borderColor: '#DC2626',
-  },
-  helperText: {
-    fontSize: 12,
-    color: '#64748B',
-    marginTop: 8,
-  },
-  fieldError: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#DC2626',
-    marginTop: 8,
+    minHeight: 180,
+    padding: 14,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   submitButton: {
     minHeight: 48,
-    borderRadius: 12,
-    backgroundColor: '#0284C7',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 20,
-  },
-  submitButtonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  loadingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  pressed: {
-    opacity: 0.85,
-  },
-  disabled: {
-    opacity: 0.5,
   },
 });

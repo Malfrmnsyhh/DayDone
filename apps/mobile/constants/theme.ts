@@ -28,6 +28,12 @@ export interface ThemeColors {
   secondary: string;
   muted: string;
   inverse: string;
+  /**
+   * Tinta di atas tombol berwarna solid (danger/emerald/accent). Selalu putih
+   * di kedua tema, karena `inverse` menjadi gelap di Dark Mode dan akan
+   * kehilangan kontras di atas warna solid tersebut.
+   */
+  onSolid: string;
 
   // Borders
   borderSubtle: string;
@@ -67,6 +73,7 @@ export const lightColors: ThemeColors = {
   secondary: '#374151',
   muted: '#4B5563',
   inverse: '#FFFFFF',
+  onSolid: '#FFFFFF',
 
   borderSubtle: '#E5E7EB',
   borderDefault: '#D1D5DB',
@@ -102,6 +109,7 @@ export const darkColors: ThemeColors = {
   secondary: '#CBD5E1',
   muted: '#94A3B8',
   inverse: '#111827',
+  onSolid: '#FFFFFF',
 
   borderSubtle: '#273043',
   borderDefault: '#374151',

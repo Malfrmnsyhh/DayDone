@@ -48,16 +48,16 @@ export function PillButton({
 
   const palette: Record<PillVariant, { background: string; ink: string }> = {
     dark: { background: theme.colors.dock, ink: theme.colors.dockActive },
-    accent: { background: theme.colors.accent, ink: '#FFFFFF' },
+    accent: { background: theme.colors.accent, ink: theme.colors.onSolid },
     secondary: {
       background: theme.colors.surfaceSubtle,
       ink: theme.colors.primary,
     },
     emerald: {
       background: theme.colors.successSolid,
-      ink: '#FFFFFF',
+      ink: theme.colors.onSolid,
     },
-    danger: { background: theme.colors.dangerSolid, ink: '#FFFFFF' },
+    danger: { background: theme.colors.dangerSolid, ink: theme.colors.onSolid },
   };
 
   const { background, ink } = palette[variant];
