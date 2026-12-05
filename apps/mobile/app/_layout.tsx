@@ -4,7 +4,19 @@ import { useFonts } from "expo-font";
 import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+} from "@expo-google-fonts/inter";
+import {
+  Poppins_600SemiBold,
+  Poppins_700Bold,
+} from "@expo-google-fonts/poppins";
+
 import { AuthProvider, useAuth } from "@/lib/auth-store";
+import { ThemeProvider, useTheme } from "@/lib/theme-context";
 import {
   QueryClient,
   QueryClientProvider,
@@ -28,6 +40,7 @@ const queryClient = new QueryClient({
 });
 
 function RootLayoutNavigation() {
+  const { theme } = useTheme();
   const { isAuthenticated, isLoading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
@@ -48,11 +61,28 @@ function RootLayoutNavigation() {
 
   if (isLoading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#0284C7" />
+      <View
+        style={[
+          styles.loadingContainer,
+          { backgroundColor: theme.colors.canvas },
+        ]}
+      >
+        <ActivityIndicator size="large" color={theme.colors.accent} />
       </View>
     );
   }
+
+  // Header bawaan Stack ikut token tema supaya tidak ada warna hardcoded.
+  const headerOptions = {
+    headerShown: true,
+    headerBackTitle: "Kembali",
+    headerStyle: { backgroundColor: theme.colors.canvas },
+    headerTintColor: theme.colors.primary,
+    headerTitleStyle: {
+      color: theme.colors.primary,
+      fontFamily: theme.fontFamily.displaySemiBold,
+    },
+  } as const;
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
@@ -60,27 +90,15 @@ function RootLayoutNavigation() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen
         name="logs/new"
-        options={{
-          headerShown: true,
-          title: 'Tulis Logbook',
-          headerBackTitle: 'Kembali',
-        }}
+        options={{ ...headerOptions, title: 'Tulis Logbook' }}
       />
       <Stack.Screen
         name="logs/[id]/index"
-        options={{
-          headerShown: true,
-          title: 'Detail Logbook',
-          headerBackTitle: 'Kembali',
-        }}
+        options={{ ...headerOptions, title: 'Detail Logbook' }}
       />
       <Stack.Screen
         name="logs/[id]/edit"
-        options={{
-          headerShown: true,
-          title: 'Ubah Logbook',
-          headerBackTitle: 'Kembali',
-        }}
+        options={{ ...headerOptions, title: 'Ubah Logbook' }}
       />
       <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
     </Stack>
@@ -88,7 +106,16 @@ function RootLayoutNavigation() {
 }
 
 export default function RootLayout() {
+  // Poppins untuk heading/display, Inter untuk body (FigCraft v2.0).
+  // Paket @expo-google-fonts murni JS, jadi tidak perlu rebuild APK.
   const [loaded, error] = useFonts({
+    Poppins_600SemiBold,
+    Poppins_700Bold,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    // Masih dipakai layar sisa template Expo (app/modal.tsx -> MonoText).
     SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
   });
 
@@ -107,11 +134,13 @@ export default function RootLayout() {
   }
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <RootLayoutNavigation />
-      </AuthProvider>
-    </QueryClientProvider>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <RootLayoutNavigation />
+        </AuthProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
   );
 }
 
@@ -120,6 +149,5 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFFFFF",
   },
 });

@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Image,
   KeyboardAvoidingView,
@@ -15,8 +14,16 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { MaterialIcons } from '@expo/vector-icons';
+
+import { DOCK_SCROLL_CLEARANCE } from '@/components/navigation/floating-dock';
+import { BentoCard } from '@/components/ui/bento-card';
+import { DriveBadge } from '@/components/ui/drive-badge';
+import { PillButton } from '@/components/ui/pill-button';
 import { useAuth } from '@/lib/auth-store';
 import { getDriveStatusInfo } from '@/lib/drive-status';
+import { useTheme } from '@/lib/theme-context';
+import type { ThemeMode } from '@/constants/theme';
 import {
   getDeleteAccountErrorMessage,
   getUserInitials,
@@ -24,7 +31,15 @@ import {
   useDeleteAccount,
 } from '@/lib/users-api';
 
+/** Opsi switcher tema, selaras dengan web (Terang / Gelap / Sistem). */
+const THEME_OPTIONS: { mode: ThemeMode; label: string }[] = [
+  { mode: 'light', label: 'Terang' },
+  { mode: 'dark', label: 'Gelap' },
+  { mode: 'system', label: 'Sistem' },
+];
+
 export default function SettingsScreen() {
+  const { theme, mode, systemScheme, setMode } = useTheme();
   const { user, reconnectGoogleDrive, logout } = useAuth();
   const router = useRouter();
   const deleteAccount = useDeleteAccount();
@@ -122,155 +137,332 @@ export default function SettingsScreen() {
     }
   };
 
-  const badgeContainerStyle =
-    driveInfo.tone === 'connected'
-      ? styles.badgeConnected
-      : driveInfo.tone === 'warning'
-        ? styles.badgeWarning
-        : styles.badgeNeutral;
-
-  const badgeTextStyle =
-    driveInfo.tone === 'connected'
-      ? styles.badgeTextConnected
-      : driveInfo.tone === 'warning'
-        ? styles.badgeTextWarning
-        : styles.badgeTextNeutral;
-
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.container}>
-        <View style={styles.header}>
-          <Text style={styles.screenTitle}>Akun & Pengaturan</Text>
-          <Text style={styles.screenSubtitle}>
-            Kelola profil, koneksi Google Drive, sesi, dan akun DayDone Anda.
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: theme.colors.canvas }]}
+      edges={['top']}
+    >
+      <ScrollView
+        contentContainerStyle={[
+          styles.container,
+          { paddingBottom: DOCK_SCROLL_CLEARANCE },
+        ]}
+      >
+        <View>
+          <Text
+            style={[theme.typography.display, { color: theme.colors.primary }]}
+          >
+            Akun
+          </Text>
+          <Text
+            style={[theme.typography.body, { color: theme.colors.muted }]}
+          >
+            Kelola profil, tampilan, koneksi Google Drive, dan akun DayDone-mu.
           </Text>
         </View>
 
-        {/* Kartu Profil Pengguna */}
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Profil Pengguna</Text>
+        {/* Profil — hero periwinkle */}
+        <BentoCard variant="periwinkle" rounded="hero" elevated={2}>
           <View style={styles.profileRow}>
             {user?.avatarUrl && !avatarLoadError ? (
               <Image
                 source={{ uri: user.avatarUrl }}
-                style={styles.avatarImage}
+                style={[styles.avatar, { borderRadius: theme.radius.pill }]}
                 onError={() => setAvatarLoadError(true)}
               />
             ) : (
-              <View style={styles.avatarFallback}>
-                <Text style={styles.avatarInitials}>{initials}</Text>
+              <View
+                style={[
+                  styles.avatar,
+                  styles.avatarFallback,
+                  {
+                    backgroundColor: theme.colors.card,
+                    borderRadius: theme.radius.pill,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    theme.typography.title,
+                    {
+                      color: theme.colors.primary,
+                      fontFamily: theme.fontFamily.displayBold,
+                    },
+                  ]}
+                >
+                  {initials}
+                </Text>
               </View>
             )}
 
             <View style={styles.profileInfo}>
-              <Text style={styles.profileName} numberOfLines={1}>
+              <Text
+                numberOfLines={1}
+                style={[
+                  theme.typography.title,
+                  { color: theme.colors.primary },
+                ]}
+              >
                 {user?.name || 'Mahasiswa Magang'}
               </Text>
-              <Text style={styles.profileEmail} numberOfLines={1}>
+              <Text
+                numberOfLines={1}
+                style={[
+                  theme.typography.caption,
+                  { color: theme.colors.secondary },
+                ]}
+              >
                 {user?.email || '-'}
               </Text>
             </View>
           </View>
-        </View>
+        </BentoCard>
 
-        {/* Kartu Status Google Drive */}
-        <View style={styles.card}>
+        {/* Preferensi tampilan — switcher 3 mode */}
+        <BentoCard variant="white">
+          <Text
+            style={[theme.typography.label, { color: theme.colors.primary }]}
+          >
+            Preferensi Tampilan
+          </Text>
+          <Text
+            style={[
+              theme.typography.caption,
+              { color: theme.colors.muted, marginTop: 4 },
+            ]}
+          >
+            Tema OS saat ini: {systemScheme === 'dark' ? 'Gelap' : 'Terang'}.
+          </Text>
+
+          <View
+            // Satu grup radio supaya screen reader membacanya sebagai pilihan.
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Pilih tema tampilan"
+            style={[
+              styles.segmented,
+              {
+                backgroundColor: theme.colors.surfaceSubtle,
+                borderRadius: theme.radius.pill,
+              },
+            ]}
+          >
+            {THEME_OPTIONS.map((option) => {
+              const isActive = mode === option.mode;
+
+              return (
+                <Pressable
+                  key={option.mode}
+                  onPress={() => setMode(option.mode)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: isActive }}
+                  accessibilityLabel={`Tema ${option.label}`}
+                  style={({ pressed }) => [
+                    styles.segment,
+                    {
+                      backgroundColor: isActive
+                        ? theme.colors.card
+                        : 'transparent',
+                      borderRadius: theme.radius.pill,
+                      opacity: pressed && !isActive ? 0.7 : 1,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      theme.typography.label,
+                      {
+                        color: isActive
+                          ? theme.colors.primary
+                          : theme.colors.muted,
+                      },
+                    ]}
+                  >
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </BentoCard>
+
+        {/* Koneksi Google Drive */}
+        <BentoCard variant="white">
           <View style={styles.cardHeaderRow}>
-            <Text style={styles.sectionTitle}>Koneksi Google Drive</Text>
-            <View style={[styles.statusBadge, badgeContainerStyle]}>
-              <Text style={[styles.statusBadgeText, badgeTextStyle]}>
-                {driveInfo.badgeLabel}
-              </Text>
-            </View>
+            <Text
+              style={[
+                theme.typography.label,
+                { color: theme.colors.primary, flex: 1 },
+              ]}
+            >
+              Koneksi Google Drive
+            </Text>
+            <DriveBadge status={user?.driveStatus} />
           </View>
 
-          <Text style={styles.cardBodyText}>{driveInfo.description}</Text>
-          <Text style={styles.storageNote}>
-            DayDone menyimpan seluruh foto dokumentasi secara privat di folder{' '}
-            <Text style={styles.boldText}>Google Drive/DayDone</Text> milik akun Anda sendiri.
+          <Text
+            style={[
+              theme.typography.body,
+              { color: theme.colors.secondary, marginTop: 10 },
+            ]}
+          >
+            {driveInfo.description}
+          </Text>
+          <Text
+            style={[
+              theme.typography.caption,
+              { color: theme.colors.muted, marginTop: 8 },
+            ]}
+          >
+            Seluruh foto dokumentasi tersimpan privat di folder Google
+            Drive/DayDone milik akunmu sendiri.
           </Text>
 
-          {driveSuccess && (
-            <View style={styles.successBox} accessibilityRole="alert">
-              <Text style={styles.successText}>{driveSuccess}</Text>
-            </View>
-          )}
-
-          {driveError && (
-            <View style={styles.errorBox} accessibilityRole="alert">
-              <Text style={styles.errorText}>{driveError}</Text>
-            </View>
-          )}
-
-          <Pressable
-            style={({ pressed }) => [
-              styles.driveActionButton,
-              driveInfo.tone === 'warning' && styles.driveActionWarning,
-              pressed && !isReconnecting && styles.pressed,
-              isReconnecting && styles.disabled,
-            ]}
-            onPress={() => void handleReconnectDrivePress()}
-            disabled={isReconnecting}
-            accessibilityRole="button"
-            accessibilityLabel="Hubungkan Ulang Google Drive">
-            {isReconnecting ? (
-              <View style={styles.loadingRow}>
-                <ActivityIndicator size="small" color="#FFFFFF" />
-                <Text style={styles.driveActionText}>Menghubungkan...</Text>
-              </View>
-            ) : (
-              <Text style={styles.driveActionText}>
-                Hubungkan Ulang Google Drive
+          {driveSuccess ? (
+            <View
+              accessibilityRole="alert"
+              style={[
+                styles.inlineNote,
+                {
+                  backgroundColor: theme.colors.successBg,
+                  borderRadius: theme.radius.sm,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  theme.typography.caption,
+                  { color: theme.colors.successInk },
+                ]}
+              >
+                {driveSuccess}
               </Text>
-            )}
-          </Pressable>
-        </View>
+            </View>
+          ) : null}
 
-        {/* Kartu Sesi & Keluar */}
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Sesi Perangkat</Text>
-          <Text style={styles.cardBodyText}>
-            Keluar akan mencabut sesi perangkat ini dan membersihkan cache lokal agar aman saat berganti akun.
+          {driveError ? (
+            <View
+              accessibilityRole="alert"
+              style={[
+                styles.inlineNote,
+                {
+                  backgroundColor: theme.colors.dangerBg,
+                  borderRadius: theme.radius.sm,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  theme.typography.caption,
+                  { color: theme.colors.dangerInk },
+                ]}
+              >
+                {driveError}
+              </Text>
+            </View>
+          ) : null}
+
+          <PillButton
+            label={
+              isReconnecting ? 'Menghubungkan...' : 'Hubungkan Ulang Drive'
+            }
+            variant={driveInfo.tone === 'warning' ? 'accent' : 'dark'}
+            loading={isReconnecting}
+            onPress={() => void handleReconnectDrivePress()}
+            accessibilityLabel="Hubungkan Ulang Google Drive"
+            style={styles.cardAction}
+          />
+        </BentoCard>
+
+        {/* Sesi perangkat */}
+        <BentoCard variant="white">
+          <Text
+            style={[theme.typography.label, { color: theme.colors.primary }]}
+          >
+            Sesi Perangkat
           </Text>
-          <Pressable
-            style={({ pressed }) => [
-              styles.logoutButton,
-              pressed && !isLoggingOut && styles.pressed,
-              isLoggingOut && styles.disabled,
+          <Text
+            style={[
+              theme.typography.body,
+              { color: theme.colors.secondary, marginTop: 8 },
             ]}
+          >
+            Keluar akan mencabut sesi perangkat ini dan membersihkan cache lokal
+            agar aman saat berganti akun.
+          </Text>
+          <PillButton
+            label={isLoggingOut ? 'Keluar...' : 'Keluar'}
+            variant="secondary"
+            loading={isLoggingOut}
             onPress={handleLogoutPress}
-            disabled={isLoggingOut}
-            accessibilityRole="button"
-            accessibilityLabel="Keluar dari akun">
-            {isLoggingOut ? (
-              <ActivityIndicator size="small" color="#B91C1C" />
-            ) : (
-              <Text style={styles.logoutButtonText}>Keluar</Text>
-            )}
-          </Pressable>
-        </View>
+            accessibilityLabel="Keluar dari akun"
+            style={styles.cardAction}
+            icon={
+              <MaterialIcons
+                name="logout"
+                size={16}
+                color={theme.colors.primary}
+              />
+            }
+          />
+        </BentoCard>
 
         {/* Danger Zone — Hapus Akun Permanen */}
-        <View style={styles.dangerCard}>
-          <Text style={styles.dangerTitle}>Zona Berbahaya (Danger Zone)</Text>
-          <Text style={styles.dangerDescription}>
-            Menghapus akun akan menghapus permanen seluruh catatan logbook, data lampiran, dan sesi Anda di server DayDone. Tindakan ini tidak dapat dibatalkan.
-          </Text>
-          <Text style={styles.dangerDriveNote}>
-            File foto asli yang tersimpan di folder{' '}
-            <Text style={styles.boldText}>Google Drive/DayDone</Text> Anda tetap aman dan tidak ikut dihapus.
-          </Text>
-          <Pressable
-            style={({ pressed }) => [
-              styles.dangerButton,
-              pressed && styles.pressed,
+        <BentoCard variant="danger">
+          <View style={styles.cardHeaderRow}>
+            <MaterialIcons
+              name="dangerous"
+              size={18}
+              color={theme.colors.dangerInk}
+            />
+            <Text
+              style={[
+                theme.typography.label,
+                { color: theme.colors.dangerInk, flex: 1 },
+              ]}
+            >
+              Zona Berbahaya
+            </Text>
+          </View>
+
+          <Text
+            style={[
+              theme.typography.body,
+              { color: theme.colors.dangerInk, marginTop: 10 },
             ]}
+          >
+            Menghapus akun akan menghapus permanen seluruh catatan logbook, data
+            lampiran, dan sesi kamu di server DayDone. Tindakan ini tidak dapat
+            dibatalkan.
+          </Text>
+
+          <View
+            style={[
+              styles.inlineNote,
+              {
+                backgroundColor: theme.colors.successBg,
+                borderRadius: theme.radius.sm,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                theme.typography.caption,
+                { color: theme.colors.successInk },
+              ]}
+            >
+              File foto asli di folder Google Drive/DayDone tetap aman dan tidak
+              ikut dihapus.
+            </Text>
+          </View>
+
+          <PillButton
+            label="Hapus Akun Permanen"
+            variant="danger"
             onPress={handleOpenDeleteModal}
-            accessibilityRole="button"
-            accessibilityLabel="Hapus akun permanen">
-            <Text style={styles.dangerButtonText}>Hapus Akun Permanen</Text>
-          </Pressable>
-        </View>
+            accessibilityLabel="Hapus akun permanen"
+            style={styles.cardAction}
+          />
+        </BentoCard>
       </ScrollView>
 
       {/* Modal Konfirmasi Ketat Ketik "HAPUS" */}
@@ -278,73 +470,96 @@ export default function SettingsScreen() {
         visible={isDeleteModalOpen}
         transparent
         animationType="fade"
-        onRequestClose={handleCloseDeleteModal}>
+        onRequestClose={handleCloseDeleteModal}
+      >
         <KeyboardAvoidingView
           style={styles.modalOverlay}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Konfirmasi Hapus Akun</Text>
-            <Text style={styles.modalMessage}>
-              Seluruh data logbook dan sesi Anda di DayDone akan dihapus permanen. File foto di Google Drive tetap aman.
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <View
+            style={[
+              styles.modalCard,
+              {
+                backgroundColor: theme.colors.card,
+                borderRadius: theme.radius.hero,
+              },
+            ]}
+          >
+            <Text
+              style={[theme.typography.title, { color: theme.colors.primary }]}
+            >
+              Konfirmasi Hapus Akun
             </Text>
-            <Text style={styles.modalPrompt}>
-              Ketik <Text style={styles.modalKeyword}>HAPUS</Text> (huruf kapital persis) untuk mengonfirmasi:
+            <Text
+              style={[
+                theme.typography.body,
+                { color: theme.colors.secondary, marginTop: 8 },
+              ]}
+            >
+              Seluruh data logbook dan sesi kamu di DayDone akan dihapus
+              permanen. File foto di Google Drive tetap aman.
+            </Text>
+            <Text
+              style={[
+                theme.typography.caption,
+                { color: theme.colors.muted, marginTop: 12 },
+              ]}
+            >
+              Ketik HAPUS (huruf kapital persis) untuk mengonfirmasi:
             </Text>
 
             <TextInput
-              style={styles.modalInput}
+              style={[
+                styles.modalInput,
+                theme.typography.body,
+                {
+                  color: theme.colors.primary,
+                  backgroundColor: theme.colors.canvas,
+                  borderRadius: theme.radius.md,
+                  borderColor: theme.colors.borderSubtle,
+                },
+              ]}
               value={confirmInput}
               onChangeText={(text) => {
                 setConfirmInput(text);
                 if (deleteError) setDeleteError(null);
               }}
               placeholder="Ketik HAPUS"
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={theme.colors.muted}
               autoCapitalize="characters"
               autoCorrect={false}
               editable={!deleteAccount.isPending}
               accessibilityLabel="Konfirmasi ketik HAPUS"
             />
 
-            {deleteError && (
-              <Text style={styles.modalErrorText} accessibilityRole="alert">
+            {deleteError ? (
+              <Text
+                accessibilityRole="alert"
+                style={[
+                  theme.typography.caption,
+                  { color: theme.colors.dangerInk, marginTop: 8 },
+                ]}
+              >
                 {deleteError}
               </Text>
-            )}
+            ) : null}
 
             <View style={styles.modalActionsRow}>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.modalCancelButton,
-                  deleteAccount.isPending && styles.disabled,
-                  pressed && styles.pressed,
-                ]}
-                onPress={handleCloseDeleteModal}
+              <PillButton
+                label="Batal"
+                variant="secondary"
                 disabled={deleteAccount.isPending}
-                accessibilityRole="button"
-                accessibilityLabel="Batalkan hapus akun">
-                <Text style={styles.modalCancelText}>Batal</Text>
-              </Pressable>
-
-              <Pressable
-                style={({ pressed }) => [
-                  styles.modalConfirmButton,
-                  !canConfirmDelete && styles.disabled,
-                  pressed && canConfirmDelete && styles.pressed,
-                ]}
-                onPress={() => void handleExecuteDeleteAccount()}
+                onPress={handleCloseDeleteModal}
+                accessibilityLabel="Batalkan hapus akun"
+              />
+              <PillButton
+                label={deleteAccount.isPending ? 'Menghapus...' : 'Hapus Akun'}
+                variant="danger"
+                loading={deleteAccount.isPending}
                 disabled={!canConfirmDelete}
-                accessibilityRole="button"
-                accessibilityLabel="Konfirmasi hapus akun permanen">
-                {deleteAccount.isPending ? (
-                  <View style={styles.loadingRow}>
-                    <ActivityIndicator size="small" color="#FFFFFF" />
-                    <Text style={styles.modalConfirmText}>Menghapus...</Text>
-                  </View>
-                ) : (
-                  <Text style={styles.modalConfirmText}>Hapus Akun</Text>
-                )}
-              </Pressable>
+                onPress={() => void handleExecuteDeleteAccount()}
+                accessibilityLabel="Konfirmasi hapus akun permanen"
+              />
             </View>
           </View>
         </KeyboardAvoidingView>
@@ -356,310 +571,75 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
   },
   container: {
-    padding: 20,
-    paddingBottom: 36,
-  },
-  header: {
-    marginBottom: 18,
-  },
-  screenTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  screenSubtitle: {
-    fontSize: 13,
-    color: '#64748B',
-    marginTop: 4,
-    lineHeight: 18,
-  },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 18,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  sectionTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#0F172A',
-    marginBottom: 10,
-  },
-  cardHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 10,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    gap: 16,
   },
   profileRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
   },
-  avatarImage: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#E2E8F0',
+  avatar: {
+    width: 60,
+    height: 60,
   },
   avatarFallback: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#E0F2FE',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  avatarInitials: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#0369A1',
   },
   profileInfo: {
     flex: 1,
+    gap: 2,
   },
-  profileName: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  profileEmail: {
-    fontSize: 13,
-    color: '#64748B',
-    marginTop: 2,
-  },
-  statusBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  statusBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  badgeConnected: {
-    backgroundColor: '#DCFCE7',
-  },
-  badgeTextConnected: {
-    color: '#15803D',
-  },
-  badgeWarning: {
-    backgroundColor: '#FEF3C7',
-  },
-  badgeTextWarning: {
-    color: '#B45309',
-  },
-  badgeNeutral: {
-    backgroundColor: '#E2E8F0',
-  },
-  badgeTextNeutral: {
-    color: '#334155',
-  },
-  cardBodyText: {
-    fontSize: 13,
-    color: '#475569',
-    lineHeight: 19,
-    marginBottom: 10,
-  },
-  storageNote: {
-    fontSize: 12,
-    color: '#64748B',
-    lineHeight: 18,
-    marginBottom: 14,
-  },
-  boldText: {
-    fontWeight: '700',
-    color: '#1E293B',
-  },
-  successBox: {
-    backgroundColor: '#F0FDF4',
-    borderWidth: 1,
-    borderColor: '#BBF7D0',
-    borderRadius: 10,
-    padding: 10,
-    marginBottom: 12,
-  },
-  successText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#15803D',
-  },
-  errorBox: {
-    backgroundColor: '#FEF2F2',
-    borderWidth: 1,
-    borderColor: '#FECACA',
-    borderRadius: 10,
-    padding: 10,
-    marginBottom: 12,
-  },
-  errorText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#B91C1C',
-    lineHeight: 17,
-  },
-  driveActionButton: {
-    minHeight: 44,
-    borderRadius: 10,
-    backgroundColor: '#0284C7',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 14,
-  },
-  driveActionWarning: {
-    backgroundColor: '#D97706',
-  },
-  driveActionText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  logoutButton: {
-    minHeight: 44,
-    borderRadius: 10,
-    backgroundColor: '#FEF2F2',
-    borderWidth: 1,
-    borderColor: '#FECACA',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoutButtonText: {
-    color: '#B91C1C',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  dangerCard: {
-    backgroundColor: '#FFF5F5',
-    borderRadius: 14,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: '#FECACA',
-  },
-  dangerTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#991B1B',
-    marginBottom: 8,
-  },
-  dangerDescription: {
-    fontSize: 13,
-    color: '#7F1D1D',
-    lineHeight: 19,
-    marginBottom: 8,
-  },
-  dangerDriveNote: {
-    fontSize: 12,
-    color: '#991B1B',
-    lineHeight: 18,
-    marginBottom: 14,
-  },
-  dangerButton: {
-    minHeight: 46,
-    borderRadius: 10,
-    backgroundColor: '#DC2626',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-  },
-  dangerButtonText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.65)',
-    justifyContent: 'center',
-    padding: 20,
-  },
-  modalCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 20,
-    gap: 10,
-  },
-  modalTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#991B1B',
-  },
-  modalMessage: {
-    fontSize: 13,
-    color: '#475569',
-    lineHeight: 19,
-  },
-  modalPrompt: {
-    fontSize: 13,
-    color: '#0F172A',
-    marginTop: 4,
-  },
-  modalKeyword: {
-    fontWeight: '800',
-    color: '#DC2626',
-  },
-  modalInput: {
-    minHeight: 46,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#0F172A',
-    backgroundColor: '#F8FAFC',
-  },
-  modalErrorText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#B91C1C',
-  },
-  modalActionsRow: {
+  segmented: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 6,
+    padding: 4,
+    marginTop: 14,
+    gap: 4,
   },
-  modalCancelButton: {
+  segment: {
     flex: 1,
-    minHeight: 44,
-    borderRadius: 10,
-    backgroundColor: '#F1F5F9',
+    minHeight: 40,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  modalCancelText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#334155',
-  },
-  modalConfirmButton: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: 10,
-    backgroundColor: '#DC2626',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalConfirmText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  loadingRow: {
+  cardHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  pressed: {
-    opacity: 0.85,
+  inlineNote: {
+    padding: 10,
+    marginTop: 12,
   },
-  disabled: {
-    opacity: 0.5,
+  cardAction: {
+    marginTop: 14,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 420,
+    padding: 20,
+  },
+  modalInput: {
+    minHeight: 46,
+    paddingHorizontal: 14,
+    marginTop: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  modalActionsRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 10,
+    marginTop: 18,
   },
 });

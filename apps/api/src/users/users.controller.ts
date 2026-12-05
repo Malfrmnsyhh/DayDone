@@ -16,6 +16,12 @@ import {
 } from '@nestjs/swagger';
 import type { Response } from 'express';
 import {
+  getClearRefreshCookieOptions,
+  readCookieConfig,
+  REFRESH_COOKIE_NAME,
+  type CookieConfig,
+} from '../common/cookie.js';
+import {
   CurrentUser,
   type CurrentUserData,
 } from '../common/decorators/current-user.decorator.js';
@@ -29,18 +35,13 @@ import { UsersService } from './users.service.js';
 @ApiBearerAuth('bearer')
 @Controller('users')
 export class UsersController {
-  private readonly cookieSecure: boolean;
-  private readonly cookieSameSite: 'lax' | 'strict' | 'none';
+  private readonly cookieConfig: CookieConfig;
 
   constructor(
     private readonly usersService: UsersService,
     private readonly configService: ConfigService,
   ) {
-    this.cookieSecure = this.configService.get<boolean>('COOKIE_SECURE', true);
-    this.cookieSameSite = this.configService.get<'lax' | 'strict' | 'none'>(
-      'COOKIE_SAMESITE',
-      'lax',
-    );
+    this.cookieConfig = readCookieConfig(this.configService);
   }
 
   /**
@@ -82,11 +83,9 @@ export class UsersController {
   ): Promise<void> {
     await this.usersService.deleteMe(user.userId);
 
-    res.clearCookie('daydone_rt', {
-      httpOnly: true,
-      secure: this.cookieSecure,
-      sameSite: this.cookieSameSite,
-      path: '/api/v1/auth',
-    });
+    res.clearCookie(
+      REFRESH_COOKIE_NAME,
+      getClearRefreshCookieOptions(this.cookieConfig),
+    );
   }
 }

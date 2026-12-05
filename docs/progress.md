@@ -2,7 +2,7 @@
 
 > Diperbarui oleh agent atau pemilik setiap selesai task. Kode di repo adalah sumber kebenaran; bila berbeda dengan catatan ini, perbaiki catatan ini.
 
-**Terakhir diperbarui:** 5 Desember 2026 (Integrasi Design System FigCraft **Track 1 Web SELESAI 100% — W1 s.d. W6**: `SettingsPage` Frame `07A`/`07B` + Danger Zone `"HAPUS"`, `ThemeProvider` 3-mode `Light`/`Dark`/`System` + anti-FOUC + sync lintas tab, pembersihan `LoadingScreen` hingga **0 sisa warna hardcoded** di seluruh `apps/web/src`, optimasi chunk `form-vendor` menurunkan main chunk ke `373,42 kB`; seluruh monorepo lint/build/340 test lolos 100%)
+**Terakhir diperbarui:** 6 Desember 2026 (**Integrasi Design System FigCraft Track 2 Mobile SELESAI — M1 s.d. M4** + **3 utang teknis deploy M9 beres & terverifikasi di image Docker nyata**. Riwayat sebelumnya: Track 1 Web selesai 100% — W1 s.d. W6: `SettingsPage` Frame `07A`/`07B` + Danger Zone `"HAPUS"`, `ThemeProvider` 3-mode `Light`/`Dark`/`System` + anti-FOUC + sync lintas tab, pembersihan `LoadingScreen` hingga **0 sisa warna hardcoded** di seluruh `apps/web/src`, optimasi chunk `form-vendor` menurunkan main chunk ke `373,42 kB`; seluruh monorepo lint/build/340 test lolos 100%)
 
 ## Status per milestone
 
@@ -17,8 +17,8 @@
 | M6 Pengerasan backend | Selesai sebagian — M6-1 s.d. M6-5 selesai, M6-6 ditunda ke M9 |
 | M7 Paket shared dan web dashboard | Selesai — Fase A, B, C selesai (M7-11 deploy Vercel ditunda ke M9) |
 | M8 Aplikasi mobile | Logic-First MVP selesai (M8-1 s.d. M8-7 selesai; M8-6 terverifikasi di HP, M8-7 menunggu uji HP fisik; EAS Build & integrasi desain FigCraft menyusul) |
-| Integrasi UI/UX FigCraft (`docs/09-ui-integration-plan.md`) | **Track 1 Web Selesai 100% (W1–W6)** — 0 sisa warna hardcoded, Light/Dark/System aktif; Track 2 Mobile menyusul sesuai prioritas pemilik |
-| M9 Rilis & Deploy produksi | Belum dimulai |
+| Integrasi UI/UX FigCraft (`docs/09-ui-integration-plan.md`) | **Selesai — Track 1 Web (W1–W6) & Track 2 Mobile (M1–M4)**. Web & mobile memakai token yang sama, Light/Dark/System aktif di kedua platform |
+| M9 Rilis & Deploy produksi | Belum dimulai — 3 utang teknis prasyarat (CMD Dockerfile, cookie lintas situs, Swagger produksi) sudah beres |
 
 ## Detail
 
@@ -220,7 +220,11 @@
 - [x] `pnpm audit` bersih (override `minimatch`, `@nestjs/cli` ke 12.0.12).
 - [x] Web: 401 dari `/auth/me` kini memicu refresh (pengecualian hanya `/auth/google`, `/auth/refresh`, `/auth/logout`); status login reaktif lewat `useSyncExternalStore`.
 - [x] Bug test e2e lampiran: tanggal `2026-10-24` bentrok dengan test lain, diganti `2026-10-25`. Seluruh e2e (55) lolos.
-- [ ] Masih ditunda ke M9: `COOKIE_SAMESITE` lintas situs, Swagger di `render.yaml`, perbaikan `CMD` Dockerfile.
+- [x] **Selesai 6 Desember 2026** — ketiga utang yang sebelumnya ditunda ke M9:
+  - `CMD` Dockerfile: `CMD ["pnpm", "run", "start:prod"]` diganti `ENTRYPOINT ["/app/docker-entrypoint.sh"]` yang menjalankan `node dist/main.js` langsung. **Penyebab kegagalan deploy lama akhirnya terbukti** dengan menjalankan image hasil build: `pnpm` sebagai user `node` membuat corepack **mengunduh binary pnpm dari internet saat kontainer menyala**, lalu pnpm melaporkan `/app/node_modules has to be recreated - unexpected store location` dan mulai **menginstal ulang dependency saat boot** sehingga port tidak pernah terbuka sebelum healthcheck platform habis. Migrasi dipisah dari perintah start (opsional lewat `RUN_MIGRATIONS_ON_START=true`) agar migrasi gagal tidak menahan server menyala.
+  - `COOKIE_SAMESITE` lintas situs: `render.yaml` diubah ke `none` (web Vercel dan API Render beda site, `lax` tidak akan terkirim pada `POST /auth/refresh`), dengan catatan batasan cookie pihak ketiga di Safari/Firefox dan custom domain satu induk sebagai solusi sebenarnya (`docs/10` bagian 6.1). Atribut cookie disentralisasi di `apps/api/src/common/cookie.ts` + test yang memastikan opsi `clear` identik dengan opsi `set` kecuali `maxAge`.
+  - Swagger di `render.yaml`: `SWAGGER_ENABLED` diubah ke `"false"` karena `/api/docs` tidak terproteksi. Terverifikasi `/api/docs` membalas 404 di kontainer produksi.
+  - Verifikasi nyata: image `docker build` sukses, kontainer menyala dengan `NODE_ENV=production` + `COOKIE_SAMESITE=none`, `/api/v1/health` membalas `200 {"status":"ok","database":"up"}`, dan Prisma CLI terbukti memuat `prisma.config.ts` di dalam image tanpa loader TS tambahan. Juga terkonfirmasi dari dokumentasi Render bahwa `preDeployCommand` hanya tersedia di instance berbayar, sehingga free plan menjalankan `migrate deploy` manual sebelum deploy.
 
 ### FR-13 Statistik bulanan & M8-1 Scaffold Mobile (14 November 2026)
 
@@ -283,11 +287,45 @@
   - Menambahkan manual chunk `'form-vendor': ['react-hook-form', 'zod']` di `apps/web/vite.config.ts`, menurunkan chunk utama web menjadi `373,42 kB` (CSS menyusut ke `51,27 kB`).
   - Verifikasi penuh monorepo lolos 100%: `pnpm lint` (0 warning, 0 error), `pnpm build` (chunk utama web `373,42 kB`, 0 warning > 500 kB), dan `pnpm test` (**340/340 test lolos**, termasuk 107 test di `apps/web` tanpa warning `act(...)`/stderr).
 
+### Integrasi Design System FigCraft — Track 2 Mobile (`docs/09-ui-integration-plan.md`)
+
+> Catatan: rencana integrasi menunjuk `uiux/tokens/daydone-tokens.json` sebagai sumber token, tetapi direktori `uiux/` tidak pernah ikut di-commit ke repo ini. Nilai token mobile diambil dari `apps/web/src/index.css` — tempat 41 token yang sama sudah diwujudkan dan diverifikasi saat Track 1 — sehingga web dan mobile tidak mungkin berbeda. Seluruh file di `apps/mobile/lib/` yang mengatur kontrak API dan autentikasi tidak diubah, dan semua fase bersifat **Pure-JS (tanpa rebuild APK)**.
+
+- [x] **M1 — Fondasi Token Tema, Font, Ikon & Primitif UI**:
+  - `constants/theme.ts`: 27 warna Light + 27 Dark, 6 radius, 8 spacing, 5 skala tipografi, 4 level elevasi, plus token `onSolid` (tinta tombol solid, selalu putih karena `inverse` menjadi gelap di Dark Mode). Modul ini tidak mengimpor `react-native` sehingga resolver temanya bisa diuji sebagai logika murni di Node.
+  - `lib/theme-context.tsx`: `ThemeProvider`/`useTheme()` mode `light`/`dark`/`system`, preferensi disimpan di SecureStore dalam `try/catch`.
+  - `constants/Colors.ts` kini diturunkan dari `theme.ts` agar komponen sisa template Expo tidak memakai warna berbeda.
+  - `components/ui/`: `BentoCard` (8 varian), `PillButton` (5 varian, target sentuh 44px), `DriveBadge` (label dipakai ulang dari `drive-status.ts`), `WeeklyDateStrip`.
+  - `lib/date.ts`: `getCurrentWeekDates` & `calculateLogStreak` diport dari helper web agar streak dihitung identik di kedua platform.
+  - Font `Poppins` 600/700 + `Inter` 400/500/600/700 via `useFonts()` (`@expo-google-fonts/*`, murni JS).
+- [x] **M2 — Floating Dark Pill Dock, Header Personal & Login**:
+  - `components/navigation/floating-dock.tsx` mengganti tab bar lewat prop `tabBar`: pill gelap melayang, kapsul terang pada tab aktif, target sentuh 52px, `accessibilityRole="tab"` + state `selected`, jarak bawah dari safe-area inset.
+  - **Temuan teknis:** Expo Router 58 di proyek ini tidak memakai `@react-navigation`; `BottomTabBarProps`-nya adalah `{ state, descriptors, emitter, navigateToTab, insets }`. Dock meniru `BottomTabBar` bawaan: emit `tabPress` lewat `emitter` dulu, baru `navigateToTab`.
+  - Tab keempat `stats` didaftarkan, `components/ui/personal-header.tsx` dibuat, dan `(auth)/login.tsx` diredesign ke Frame `01` (hero periwinkle, 2 mini bento, tombol dark pill, box emerald izin `drive.file`) tanpa menyentuh logika Google Sign-In.
+  - `lib/initials.ts` memisahkan `getInitials`/`getFirstName` sebagai helper murni agar bisa diuji (vitest mobile tidak punya renderer React Native).
+- [x] **M3 — Home Bento, Daftar Logbook & Statistik Bulanan**:
+  - Beranda: header personal, weekly date strip, hero yang berubah emerald saat hari ini sudah terisi, 3 KPI pastel asimetris (bulan ini, total, streak), chip amber hari kerja kosong.
+  - Daftar: date pill pastel bergantian, kolom pencarian pill, dan chip filter rentang tanggal. Menekan hari terisi di strip Beranda mengarah ke sini dengan params `from`/`to`; tanggal tidak valid di params diabaikan agar query rusak tidak pernah dikirim ke API.
+  - Statistik: navigasi bulan (bulan mendatang dinonaktifkan), 4 KPI, grid kalender (hari terisi emerald, hari kerja terlewat amber) + legenda, dan chip untuk melengkapi yang terlewat. Angka tetap dari `GET /logs/stats`.
+  - `lib/month.ts` (`shiftLocalMonthString`, `isValidMonthString`) memakai aritmetika indeks bulan, bukan `Date`, sehingga bebas kasus zona waktu dan tanggal 31.
+  - Ketiga layar menyisakan bottom scroll clearance 104px agar Floating Dock tidak menutupi kartu terakhir.
+- [x] **M4 — Form, Detail + Galeri/Upload/Lightbox & Pengaturan**:
+  - Form: pintasan tanggal pill dengan state aktif, stepper chevron, counter karakter yang menguning dekat batas dan memerah bila lewat. Validasi, penanganan `409 LOG_DATE_CONFLICT`, dan guard unsaved changes tidak berubah.
+  - Detail: header sky + pill kuota, kartu deskripsi `selectable`, galeri dengan hapus per thumbnail, baris unggah dengan progress bar + live region `polite`, dan **lightbox kini punya thumbnail strip** sehingga foto mana pun bisa dituju langsung (sebelumnya hanya sebelumnya/berikutnya).
+  - Akun: profil hero periwinkle, kartu Drive, Danger Zone ketik `"HAPUS"` persis, dan **switcher tema 3-mode sebagai `radiogroup`** — pertama kali mobile bisa berganti tema, menyusul W6 di web.
+  - `components/ui/screen-state.tsx` menyatukan state memuat/tidak ditemukan/gagal yang sebelumnya ditulis dua kali dengan gaya berbeda di layar detail dan ubah.
+  - Audit akhir: sisa warna hardcoded di `apps/mobile` hanya putih di lightbox (di atas latar hampir hitam, sudah diberi komentar sebagai keputusan sadar) dan layar sisa template Expo (`modal`, `+not-found`, `+html`).
+- [x] Verifikasi otomatis seluruh fase: `pnpm lint`, `pnpm build`, `pnpm test` (**383 test lolos**: 180 api, 107 web, 83 mobile, 12 shared) dan **Metro berhasil membundel Android** (± 8,2 MB) di setiap fase. _Gerbang verifikasi di HP fisik masih menunggu pemilik._
+
 ## Task berikutnya untuk agent
 
-1. **Integrasi Design System FigCraft Track 1 Web (`apps/web`) telah tuntas 100% (W1–W6).** Menunggu arahan pemilik proyek untuk prioritas berikutnya:
-   - **Milestone M9 — Rilis & Deploy Produksi**: deploy API ke Render / Railway (M6-6 & M9-0), deploy Web Dashboard ke Vercel (M7-11), verifikasi HTTPS & custom domain, monitoring.
-   - **Track 2 Mobile (`apps/mobile`) — Fase M1 s.d. M4**: penerapan Design System FigCraft ke Expo React Native (Pure-JS tanpa rebuild APK).
+1. **Uji di HP fisik (menutup M8-7 & gerbang verifikasi Track 2).** Integrasi FigCraft mobile bersifat Pure-JS, jadi cukup Metro reload tanpa rebuild APK. Jalankan `adb reverse tcp:3000 tcp:3000` dan `adb reverse tcp:8081 tcp:8081`, lalu `pnpm --filter api start:dev` dan `pnpm --filter mobile start`. Yang perlu dilihat:
+   - Font `Poppins`/`Inter` termuat tanpa crash splash screen.
+   - Floating Dock tidak bertabrakan dengan gesture bar Android dan 4 tab berpindah mulus.
+   - Switcher tema Terang/Gelap/Sistem (tab Akun) dan tampilan Dark Mode di semua layar.
+   - Sisa M8-7: banner & rekoneksi Drive, logout, serta Danger Zone ketik `"HAPUS"`.
+2. **Milestone M9 — Rilis & Deploy Produksi**: deploy API ke Render/Railway (M9-0), deploy Web ke Vercel (M7-11), custom domain (M9-1, sekaligus mengembalikan `COOKIE_SAMESITE` ke `lax`), lalu checklist M9-4 & M9-5.
+3. **M8-7 EAS Build** (`preview` APK & `production` AAB) beserta pendaftaran SHA-1 EAS di Google Cloud.
 
 ## Kredensial dan akses yang dibutuhkan dari pemilik
 
@@ -469,3 +507,6 @@ Catat di sini keputusan yang tidak cukup besar untuk ADR (format: tanggal — ke
 26. **Token CSS Reaktif Light/Dark di Tailwind CSS v4 (`apps/web/src/index.css` & `apps/web/src/theme/theme-context.tsx`)**:
     - Pada Tailwind CSS v4, variabel di dalam blok `@theme` otomatis menghasilkan custom property di `:root` sekaligus utility class (`bg-canvas`, `text-primary`). Karena utility merujuk ke `var(--color-canvas)`, mengubah nilai variabel di blok `[data-theme="Dark"]` langsung memperbarui tampilan seluruh komponen secara instan tanpa reload.
     - `ThemeProvider` menyimpan preferensi tema non-sensitif (`daydone_theme`) di `localStorage` di dalam blok `try/catch` agar aplikasi tetap berjalan normal pada browser mode privat atau lingkungan yang memblokir storage, sementara token autentikasi tetap terisolasi 100% di memori RAM.
+- 2026-12-06 — Token tema mobile diturunkan dari `apps/web/src/index.css`, bukan `uiux/tokens/daydone-tokens.json` — direktori `uiux/` tidak ada di repo; memakai file web yang sudah terverifikasi sekaligus mencegah nilai web dan mobile berbeda.
+- 2026-12-06 — Migrasi database tidak lagi ikut di perintah start kontainer (default `RUN_MIGRATIONS_ON_START=false`) — agar migrasi yang gagal tidak membuat server tidak menyala dan healthcheck platform merah tanpa petunjuk; `preDeployCommand` Render hanya untuk instance berbayar sehingga free plan menjalankan `migrate deploy` manual.
+- 2026-12-06 — Preferensi tema mobile disimpan di SecureStore, bukan AsyncStorage — AsyncStorage adalah modul native baru yang akan memaksa rebuild APK, sedangkan `expo-secure-store` sudah terpasang.

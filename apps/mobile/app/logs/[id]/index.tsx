@@ -14,8 +14,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
+import { MaterialIcons } from '@expo/vector-icons';
 import { MAX_ATTACHMENTS } from '@daydone/shared';
+
 import { DriveReconnectBanner } from '@/components/drive-banner';
+import { BentoCard } from '@/components/ui/bento-card';
+import { PillButton } from '@/components/ui/pill-button';
+import { ScreenState } from '@/components/ui/screen-state';
 import { useAuth } from '@/lib/auth-store';
 import {
   runSequentialUploadQueue,
@@ -28,21 +33,17 @@ import {
 import { formatDateIndonesian } from '@/lib/date';
 import { pickImageFromCamera, pickImagesFromGallery } from '@/lib/image-picker';
 import { isNotFoundError, useDeleteLog, useLogDetail } from '@/lib/logs-api';
+import { useTheme } from '@/lib/theme-context';
 
 export default function LogDetailScreen() {
+  const { theme } = useTheme();
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();
   const logId = Array.isArray(id) ? id[0] : id;
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user } = useAuth();
 
-  const {
-    data: log,
-    isLoading,
-    isError,
-    error,
-    refetch,
-  } = useLogDetail(logId);
+  const { data: log, isLoading, isError, error, refetch } = useLogDetail(logId);
   const deleteLog = useDeleteLog();
   const deleteAttachment = useDeleteAttachment();
 
@@ -75,7 +76,7 @@ export default function LogDetailScreen() {
     !deleteLog.isPending;
 
   const selectedAttachment =
-    selectedIndex !== null ? sortedAttachments[selectedIndex] ?? null : null;
+    selectedIndex !== null ? (sortedAttachments[selectedIndex] ?? null) : null;
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -240,168 +241,280 @@ export default function LogDetailScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
-        <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color="#0284C7" />
-          <Text style={styles.stateText}>Memuat detail logbook...</Text>
-        </View>
+      <SafeAreaView
+        style={[styles.safeArea, { backgroundColor: theme.colors.canvas }]}
+        edges={['bottom']}
+      >
+        <ScreenState variant="loading" message="Memuat detail logbook..." />
       </SafeAreaView>
     );
   }
 
   if (isError && isNotFoundError(error)) {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
-        <View style={styles.centerContainer}>
-          <Text style={styles.stateTitle}>Logbook Tidak Ditemukan</Text>
-          <Text style={styles.stateText}>
-            Logbook ini mungkin sudah dihapus atau tautannya tidak valid.
-          </Text>
-          <Pressable
-            style={styles.primaryButton}
-            onPress={() => router.back()}
-            accessibilityRole="button"
-            accessibilityLabel="Kembali ke daftar logbook">
-            <Text style={styles.primaryButtonText}>Kembali</Text>
-          </Pressable>
-        </View>
+      <SafeAreaView
+        style={[styles.safeArea, { backgroundColor: theme.colors.canvas }]}
+        edges={['bottom']}
+      >
+        <ScreenState
+          variant="notFound"
+          title="Logbook Tidak Ditemukan"
+          message="Logbook ini mungkin sudah dihapus atau tautannya tidak valid."
+          actionLabel="Kembali"
+          onAction={() => router.back()}
+        />
       </SafeAreaView>
     );
   }
 
   if (isError || !log) {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
-        <View style={styles.centerContainer}>
-          <Text style={styles.stateTitle}>Gagal Memuat Detail</Text>
-          <Text style={styles.stateText}>
-            {error instanceof Error
+      <SafeAreaView
+        style={[styles.safeArea, { backgroundColor: theme.colors.canvas }]}
+        edges={['bottom']}
+      >
+        <ScreenState
+          variant="error"
+          title="Gagal Memuat Detail"
+          message={
+            error instanceof Error
               ? error.message
-              : 'Terjadi kesalahan saat menghubungi server.'}
-          </Text>
-          <Pressable
-            style={styles.primaryButton}
-            onPress={() => refetch()}
-            accessibilityRole="button"
-            accessibilityLabel="Coba lagi memuat detail">
-            <Text style={styles.primaryButtonText}>Coba Lagi</Text>
-          </Pressable>
-        </View>
+              : 'Terjadi kesalahan saat menghubungi server.'
+          }
+          actionLabel="Coba Lagi"
+          onAction={() => refetch()}
+        />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: theme.colors.canvas }]}
+      edges={['bottom']}
+    >
       <ScrollView
         contentContainerStyle={styles.container}
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={handleRefresh}
-            colors={['#0284C7']}
-            tintColor="#0284C7"
+            colors={[theme.colors.accent]}
+            tintColor={theme.colors.accent}
           />
-        }>
-        {/* Header Tanggal & Info Foto */}
-        <View style={styles.card}>
-          <Text style={styles.dateTitle}>{formatDateIndonesian(log.date)}</Text>
+        }
+      >
+        {/* Header tanggal + kuota foto */}
+        <BentoCard variant="sky" rounded="hero" elevated={2}>
+          <Text
+            style={[theme.typography.display, { color: theme.colors.primary }]}
+          >
+            {formatDateIndonesian(log.date)}
+          </Text>
           <View style={styles.metaRow}>
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>
+            <View
+              style={[
+                styles.quotaPill,
+                {
+                  backgroundColor: theme.colors.card,
+                  borderRadius: theme.radius.pill,
+                },
+              ]}
+            >
+              <MaterialIcons
+                name="photo"
+                size={14}
+                color={theme.colors.secondary}
+              />
+              <Text
+                style={[
+                  theme.typography.caption,
+                  { color: theme.colors.secondary },
+                ]}
+              >
                 {sortedAttachments.length} / {MAX_ATTACHMENTS} Foto
               </Text>
             </View>
-            <Text style={styles.hintText}>Tekan lama teks untuk menyalin</Text>
-          </View>
-
-          <View style={styles.divider} />
-
-          {/* Deskripsi teks murni (selectable agar mudah disalin ke laporan magang) */}
-          <Text style={styles.description} selectable>
-            {log.description}
-          </Text>
-        </View>
-
-        {/* Galeri Foto Dokumentasi & Unggah */}
-        <View style={styles.card}>
-          <View style={styles.galleryHeader}>
-            <Text style={styles.sectionTitle}>Foto Dokumentasi</Text>
-            <Text style={styles.quotaText}>
-              {sortedAttachments.length}/{MAX_ATTACHMENTS} foto tersimpan
-              {remainingQuota > 0
-                ? ` (sisa kuota: ${remainingQuota})`
-                : ' (kuota penuh)'}
+            <Text
+              style={[
+                theme.typography.caption,
+                { color: theme.colors.secondary },
+              ]}
+            >
+              Tekan lama teks untuk menyalin
             </Text>
           </View>
+        </BentoCard>
 
-          <Text style={styles.privacyNote}>
-            Format JPEG, PNG, atau WebP (maks. 10 MB/foto). Metadata EXIF & lokasi GPS otomatis dihapus saat unggah demi privasi.
+        {/* Deskripsi teks murni (selectable agar mudah disalin ke laporan magang) */}
+        <BentoCard variant="white" rounded="hero">
+          <Text
+            style={[theme.typography.body, { color: theme.colors.primary }]}
+            selectable
+          >
+            {log.description}
+          </Text>
+        </BentoCard>
+
+        {/* Galeri Foto Dokumentasi & Unggah */}
+        <BentoCard variant="white" rounded="hero">
+          <View style={styles.galleryHeader}>
+            <Text
+              style={[
+                theme.typography.label,
+                { color: theme.colors.primary, flex: 1 },
+              ]}
+            >
+              Foto Dokumentasi
+            </Text>
+            <View
+              style={[
+                styles.quotaPill,
+                {
+                  backgroundColor:
+                    remainingQuota > 0
+                      ? theme.colors.successBg
+                      : theme.colors.warningBg,
+                  borderRadius: theme.radius.pill,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  theme.typography.caption,
+                  {
+                    color:
+                      remainingQuota > 0
+                        ? theme.colors.successInk
+                        : theme.colors.warningInk,
+                  },
+                ]}
+              >
+                {remainingQuota > 0
+                  ? `Sisa kuota: ${remainingQuota}`
+                  : 'Kuota penuh'}
+              </Text>
+            </View>
+          </View>
+
+          <Text
+            style={[
+              theme.typography.caption,
+              { color: theme.colors.muted, marginTop: 8 },
+            ]}
+          >
+            Format JPEG, PNG, atau WebP (maks. 10 MB/foto). Metadata EXIF dan
+            lokasi GPS otomatis dihapus saat unggah demi privasi.
           </Text>
 
           {/* Banner Rekoneksi Google Drive (langsung bisa rekoneksi dari halaman detail) */}
-          <DriveReconnectBanner />
-
-          {/* Tombol Tambah Foto (Kamera & Galeri) */}
-          <View style={styles.uploadActionsRow}>
-            <Pressable
-              style={({ pressed }) => [
-                styles.uploadActionButton,
-                !canAddPhotos && styles.disabled,
-                pressed && canAddPhotos && styles.pressed,
-              ]}
-              onPress={() => void handleCameraPress()}
-              disabled={!canAddPhotos}
-              accessibilityRole="button"
-              accessibilityLabel="Ambil foto dari kamera">
-              <Text style={styles.uploadActionText}>Ambil Foto (Kamera)</Text>
-            </Pressable>
-
-            <Pressable
-              style={({ pressed }) => [
-                styles.uploadActionButton,
-                !canAddPhotos && styles.disabled,
-                pressed && canAddPhotos && styles.pressed,
-              ]}
-              onPress={() => void handleGalleryPress()}
-              disabled={!canAddPhotos}
-              accessibilityRole="button"
-              accessibilityLabel="Pilih foto dari galeri">
-              <Text style={styles.uploadActionText}>Pilih dari Galeri</Text>
-            </Pressable>
+          <View style={styles.bannerSlot}>
+            <DriveReconnectBanner />
           </View>
 
-          {remainingQuota === 0 && isDriveConnected && (
-            <Text style={styles.quotaFullNote}>
-              Kuota {MAX_ATTACHMENTS}/{MAX_ATTACHMENTS} foto sudah penuh. Hapus foto lama bila ingin menambahkan foto baru.
+          <View style={styles.uploadActionsRow}>
+            <PillButton
+              label="Kamera"
+              variant="dark"
+              disabled={!canAddPhotos}
+              onPress={() => void handleCameraPress()}
+              accessibilityLabel="Ambil foto dari kamera"
+              icon={
+                <MaterialIcons
+                  name="photo-camera"
+                  size={16}
+                  color={theme.colors.dockActive}
+                />
+              }
+            />
+            <PillButton
+              label="Galeri"
+              variant="secondary"
+              disabled={!canAddPhotos}
+              onPress={() => void handleGalleryPress()}
+              accessibilityLabel="Pilih foto dari galeri"
+              icon={
+                <MaterialIcons
+                  name="photo-library"
+                  size={16}
+                  color={theme.colors.primary}
+                />
+              }
+            />
+          </View>
+
+          {remainingQuota === 0 && isDriveConnected ? (
+            <Text
+              style={[
+                theme.typography.caption,
+                { color: theme.colors.warningInk, marginTop: 10 },
+              ]}
+            >
+              Kuota {MAX_ATTACHMENTS}/{MAX_ATTACHMENTS} foto sudah penuh. Hapus
+              foto lama bila ingin menambahkan foto baru.
             </Text>
-          )}
+          ) : null}
 
           {/* Peringatan Validasi Sisi Klien */}
-          {validationWarnings.length > 0 && (
-            <View style={styles.warningListBox} accessibilityRole="alert">
+          {validationWarnings.length > 0 ? (
+            <View
+              accessibilityRole="alert"
+              style={[
+                styles.warningBox,
+                {
+                  backgroundColor: theme.colors.warningBg,
+                  borderRadius: theme.radius.md,
+                },
+              ]}
+            >
               <View style={styles.warningHeaderRow}>
-                <Text style={styles.warningTitle}>Beberapa foto tidak diproses:</Text>
+                <Text
+                  style={[
+                    theme.typography.label,
+                    { color: theme.colors.warningInk, flex: 1 },
+                  ]}
+                >
+                  Beberapa foto tidak diproses:
+                </Text>
                 <Pressable
-                  style={styles.dismissMiniButton}
                   onPress={() => setValidationWarnings([])}
                   accessibilityRole="button"
-                  accessibilityLabel="Tutup pesan peringatan validasi">
-                  <Text style={styles.dismissMiniText}>Tutup</Text>
+                  accessibilityLabel="Tutup pesan peringatan validasi"
+                  style={styles.iconButton}
+                >
+                  <MaterialIcons
+                    name="close"
+                    size={18}
+                    color={theme.colors.warningInk}
+                  />
                 </Pressable>
               </View>
               {validationWarnings.map((warning, idx) => (
-                <Text key={`${warning}-${idx}`} style={styles.warningItemText}>
+                <Text
+                  key={`${warning}-${idx}`}
+                  style={[
+                    theme.typography.caption,
+                    { color: theme.colors.warningInk },
+                  ]}
+                >
                   • {warning}
                 </Text>
               ))}
             </View>
-          )}
+          ) : null}
 
           {/* Antrean Unggah Aktif (Sequential XHR Progress) */}
-          {uploadQueue.length > 0 && (
+          {uploadQueue.length > 0 ? (
             <View style={styles.queueSection}>
-              <Text style={styles.queueSectionTitle}>Status Unggahan</Text>
+              <Text
+                style={[
+                  theme.typography.label,
+                  { color: theme.colors.primary },
+                ]}
+              >
+                Status Unggahan
+              </Text>
+
               {uploadQueue.map((item) => {
                 const statusLabel =
                   item.status === 'pending'
@@ -412,97 +525,168 @@ export default function LogDetailScreen() {
                         ? 'Selesai'
                         : 'Gagal';
 
+                const statusColor =
+                  item.status === 'done'
+                    ? theme.colors.successInk
+                    : item.status === 'error'
+                      ? theme.colors.dangerInk
+                      : theme.colors.muted;
+
+                const fillColor =
+                  item.status === 'done'
+                    ? theme.colors.successSolid
+                    : item.status === 'error'
+                      ? theme.colors.dangerSolid
+                      : theme.colors.accent;
+
                 return (
-                  <View key={item.id} style={styles.queueItem}>
+                  <View
+                    key={item.id}
+                    style={[
+                      styles.queueItem,
+                      {
+                        backgroundColor: theme.colors.surfaceSubtle,
+                        borderRadius: theme.radius.md,
+                      },
+                    ]}
+                  >
                     <View style={styles.queueItemHeader}>
-                      <Text style={styles.queueFileName} numberOfLines={1}>
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          theme.typography.caption,
+                          { color: theme.colors.primary, flex: 1 },
+                        ]}
+                      >
                         {item.fileName}
                       </Text>
                       <Text
+                        // Live region supaya progres terbaca screen reader.
+                        accessibilityLiveRegion="polite"
                         style={[
-                          styles.queueStatusText,
-                          item.status === 'done' && styles.queueStatusDone,
-                          item.status === 'error' && styles.queueStatusError,
-                        ]}>
+                          theme.typography.caption,
+                          { color: statusColor },
+                        ]}
+                      >
                         {statusLabel}
                       </Text>
                     </View>
 
-                    <View style={styles.progressTrack}>
+                    <View
+                      style={[
+                        styles.progressTrack,
+                        { backgroundColor: theme.colors.borderSubtle },
+                      ]}
+                    >
                       <View
                         style={[
                           styles.progressFill,
-                          item.status === 'done' && styles.progressFillDone,
-                          item.status === 'error' && styles.progressFillError,
-                          { width: `${item.progress}%` },
+                          {
+                            backgroundColor: fillColor,
+                            width: `${item.progress}%`,
+                          },
                         ]}
                       />
                     </View>
 
-                    {item.errorMessage && (
-                      <Text style={styles.queueErrorText}>
+                    {item.errorMessage ? (
+                      <Text
+                        style={[
+                          theme.typography.caption,
+                          { color: theme.colors.dangerInk },
+                        ]}
+                      >
                         {item.errorMessage}
                       </Text>
-                    )}
+                    ) : null}
 
-                    {(item.status === 'done' || item.status === 'error') && (
+                    {item.status === 'done' || item.status === 'error' ? (
                       <Pressable
-                        style={styles.dismissQueueButton}
                         onPress={() => handleDismissQueueItem(item.id)}
                         accessibilityRole="button"
-                        accessibilityLabel={`Tutup status unggah ${item.fileName}`}>
-                        <Text style={styles.dismissQueueText}>Tutup</Text>
+                        accessibilityLabel={`Tutup status unggah ${item.fileName}`}
+                        style={styles.queueDismiss}
+                      >
+                        <Text
+                          style={[
+                            theme.typography.caption,
+                            { color: theme.colors.secondary },
+                          ]}
+                        >
+                          Tutup
+                        </Text>
                       </Pressable>
-                    )}
+                    ) : null}
                   </View>
                 );
               })}
             </View>
-          )}
+          ) : null}
 
           {/* Grid Thumbnail Galeri Foto */}
           {sortedAttachments.length === 0 ? (
-            <Text style={styles.emptyGalleryText}>
+            <Text
+              style={[
+                theme.typography.body,
+                { color: theme.colors.muted, marginTop: 14 },
+              ]}
+            >
               Belum ada foto dokumentasi pada logbook ini.
             </Text>
           ) : (
             <View style={styles.galleryGrid}>
               {sortedAttachments.map((attachment, index) => {
                 const isDeletingThis = deletingAttachmentId === attachment.id;
+
                 return (
                   <View key={attachment.id} style={styles.thumbnailCard}>
                     <Pressable
-                      style={({ pressed }) => [
-                        styles.thumbnailWrapper,
-                        pressed && styles.pressed,
-                      ]}
                       onPress={() => setSelectedIndex(index)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Buka foto dokumentasi ke-${index + 1}`}>
+                      accessibilityLabel={`Buka foto dokumentasi ke-${index + 1}`}
+                      style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1 }]}
+                    >
                       <Image
                         source={{ uri: attachment.url }}
-                        style={styles.thumbnail}
+                        style={[
+                          styles.thumbnail,
+                          { borderRadius: theme.radius.md },
+                        ]}
                         resizeMode="cover"
                         onError={() => handleImageError(attachment.id)}
                       />
                     </Pressable>
 
                     <Pressable
-                      style={({ pressed }) => [
-                        styles.thumbnailDeleteButton,
-                        (isDeletingThis || isUploading) && styles.disabled,
-                        pressed && styles.pressed,
-                      ]}
                       disabled={isDeletingThis || isUploading}
                       onPress={() => handleDeleteAttachmentPress(attachment.id)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Hapus foto dokumentasi ke-${index + 1}`}>
+                      accessibilityLabel={`Hapus foto dokumentasi ke-${index + 1}`}
+                      style={({ pressed }) => [
+                        styles.thumbnailDelete,
+                        {
+                          backgroundColor: theme.colors.dangerBg,
+                          borderRadius: theme.radius.pill,
+                          opacity:
+                            isDeletingThis || isUploading
+                              ? 0.5
+                              : pressed
+                                ? 0.8
+                                : 1,
+                        },
+                      ]}
+                    >
                       {isDeletingThis ? (
-                        <ActivityIndicator size="small" color="#B91C1C" />
+                        <ActivityIndicator
+                          size="small"
+                          color={theme.colors.dangerInk}
+                        />
                       ) : (
-                        <Text style={styles.thumbnailDeleteText}>
-                          Hapus Foto
-                        </Text>
+                        <MaterialIcons
+                          name="delete-outline"
+                          size={18}
+                          color={theme.colors.dangerInk}
+                        />
                       )}
                     </Pressable>
                   </View>
@@ -510,39 +694,33 @@ export default function LogDetailScreen() {
               })}
             </View>
           )}
-        </View>
+        </BentoCard>
 
         {/* Tombol Aksi */}
         <View style={styles.actionsRow}>
-          <Pressable
-            style={({ pressed }) => [
-              styles.editButton,
-              (deleteLog.isPending || isUploading) && styles.disabled,
-              pressed && styles.pressed,
-            ]}
+          <PillButton
+            label="Ubah Logbook"
+            variant="dark"
+            disabled={deleteLog.isPending || isUploading}
             onPress={handleEditPress}
+            accessibilityLabel="Ubah logbook"
+            style={styles.actionButton}
+            icon={
+              <MaterialIcons
+                name="edit"
+                size={16}
+                color={theme.colors.dockActive}
+              />
+            }
+          />
+          <PillButton
+            label={deleteLog.isPending ? 'Menghapus...' : 'Hapus'}
+            variant="danger"
+            loading={deleteLog.isPending}
             disabled={deleteLog.isPending || isUploading}
-            accessibilityRole="button"
-            accessibilityLabel="Ubah logbook">
-            <Text style={styles.editButtonText}>Ubah Logbook</Text>
-          </Pressable>
-
-          <Pressable
-            style={({ pressed }) => [
-              styles.deleteButton,
-              pressed && styles.pressed,
-              (deleteLog.isPending || isUploading) && styles.disabled,
-            ]}
             onPress={handleDeletePress}
-            disabled={deleteLog.isPending || isUploading}
-            accessibilityRole="button"
-            accessibilityLabel="Hapus logbook">
-            {deleteLog.isPending ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
-            ) : (
-              <Text style={styles.deleteButtonText}>Hapus</Text>
-            )}
-          </Pressable>
+            accessibilityLabel="Hapus logbook"
+          />
         </View>
       </ScrollView>
 
@@ -551,80 +729,95 @@ export default function LogDetailScreen() {
         visible={selectedAttachment !== null}
         transparent
         animationType="fade"
-        onRequestClose={() => setSelectedIndex(null)}>
+        onRequestClose={() => setSelectedIndex(null)}
+      >
         <SafeAreaView style={styles.modalBackdrop}>
           <View style={styles.modalHeader}>
-            <Text style={styles.modalCounter}>
-              {selectedIndex !== null
-                ? `${selectedIndex + 1} / ${sortedAttachments.length}`
-                : ''}
-            </Text>
+            <View style={styles.modalCounterPill}>
+              <Text style={styles.modalCounterText}>
+                {selectedIndex !== null
+                  ? `${selectedIndex + 1} / ${sortedAttachments.length}`
+                  : ''}
+              </Text>
+            </View>
+
             <View style={styles.modalHeaderActions}>
-              {selectedAttachment && (
+              {selectedAttachment ? (
                 <Pressable
-                  style={[
-                    styles.modalDeleteButton,
-                    deletingAttachmentId === selectedAttachment.id &&
-                      styles.disabled,
-                  ]}
                   disabled={deletingAttachmentId === selectedAttachment.id}
                   onPress={() =>
                     handleDeleteAttachmentPress(selectedAttachment.id)
                   }
                   accessibilityRole="button"
-                  accessibilityLabel="Hapus foto yang sedang ditampilkan">
-                  <Text style={styles.modalDeleteText}>Hapus</Text>
+                  accessibilityLabel="Hapus foto yang sedang ditampilkan"
+                  style={[
+                    styles.modalIconButton,
+                    {
+                      opacity:
+                        deletingAttachmentId === selectedAttachment.id
+                          ? 0.5
+                          : 1,
+                    },
+                  ]}
+                >
+                  <MaterialIcons
+                    name="delete-outline"
+                    size={22}
+                    color={theme.colors.onSolid}
+                  />
                 </Pressable>
-              )}
+              ) : null}
+
               <Pressable
-                style={styles.modalCloseButton}
                 onPress={() => setSelectedIndex(null)}
                 accessibilityRole="button"
-                accessibilityLabel="Tutup tampilan penuh foto">
-                <Text style={styles.modalCloseText}>Tutup</Text>
+                accessibilityLabel="Tutup tampilan penuh foto"
+                style={styles.modalIconButton}
+              >
+                <MaterialIcons name="close" size={22} color={theme.colors.onSolid} />
               </Pressable>
             </View>
           </View>
 
           <View style={styles.modalImageContainer}>
-            {selectedAttachment && (
+            {selectedAttachment ? (
               <Image
                 source={{ uri: selectedAttachment.url }}
                 style={styles.modalImage}
                 resizeMode="contain"
                 onError={() => handleImageError(selectedAttachment.id)}
               />
-            )}
+            ) : null}
           </View>
 
-          {sortedAttachments.length > 1 && selectedIndex !== null && (
-            <View style={styles.modalFooter}>
-              <Pressable
-                style={[
-                  styles.modalNavButton,
-                  selectedIndex === 0 && styles.disabled,
-                ]}
-                disabled={selectedIndex === 0}
-                onPress={() => setSelectedIndex(selectedIndex - 1)}
-                accessibilityRole="button"
-                accessibilityLabel="Foto sebelumnya">
-                <Text style={styles.modalNavText}>← Sebelumnya</Text>
-              </Pressable>
-
-              <Pressable
-                style={[
-                  styles.modalNavButton,
-                  selectedIndex === sortedAttachments.length - 1 &&
-                    styles.disabled,
-                ]}
-                disabled={selectedIndex === sortedAttachments.length - 1}
-                onPress={() => setSelectedIndex(selectedIndex + 1)}
-                accessibilityRole="button"
-                accessibilityLabel="Foto berikutnya">
-                <Text style={styles.modalNavText}>Berikutnya →</Text>
-              </Pressable>
-            </View>
-          )}
+          {/* Strip thumbnail: navigasi langsung ke foto mana pun */}
+          {sortedAttachments.length > 1 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.modalStrip}
+            >
+              {sortedAttachments.map((attachment, index) => (
+                <Pressable
+                  key={attachment.id}
+                  onPress={() => setSelectedIndex(index)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Tampilkan foto ke-${index + 1}`}
+                  accessibilityState={{ selected: index === selectedIndex }}
+                >
+                  <Image
+                    source={{ uri: attachment.url }}
+                    style={[
+                      styles.modalStripThumb,
+                      index === selectedIndex && styles.modalStripThumbActive,
+                    ]}
+                    resizeMode="cover"
+                    onError={() => handleImageError(attachment.id)}
+                  />
+                </Pressable>
+              ))}
+            </ScrollView>
+          ) : null}
         </SafeAreaView>
       </Modal>
     </SafeAreaView>
@@ -634,404 +827,164 @@ export default function LogDetailScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
   },
   container: {
     padding: 16,
     paddingBottom: 32,
-  },
-  centerContainer: {
-    flex: 1,
-    padding: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-  },
-  stateTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#0F172A',
-    textAlign: 'center',
-  },
-  stateText: {
-    fontSize: 14,
-    color: '#64748B',
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 18,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  dateTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#0F172A',
-    marginBottom: 8,
+    gap: 14,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 10,
+    marginTop: 12,
     flexWrap: 'wrap',
-    gap: 8,
   },
-  badge: {
-    backgroundColor: '#E0F2FE',
+  quotaPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 8,
-  },
-  badgeText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#0369A1',
-  },
-  hintText: {
-    fontSize: 12,
-    color: '#94A3B8',
-  },
-  divider: {
-    height: 1,
-    backgroundColor: '#E2E8F0',
-    marginVertical: 14,
-  },
-  description: {
-    fontSize: 15,
-    color: '#1E293B',
-    lineHeight: 23,
   },
   galleryHeader: {
-    marginBottom: 6,
-    gap: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
-  sectionTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#1E293B',
-  },
-  quotaText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#0369A1',
-  },
-  privacyNote: {
-    fontSize: 12,
-    color: '#64748B',
-    lineHeight: 17,
-    marginBottom: 12,
+  bannerSlot: {
+    marginTop: 12,
   },
   uploadActionsRow: {
     flexDirection: 'row',
     gap: 10,
-    marginBottom: 12,
+    marginTop: 14,
   },
-  uploadActionButton: {
-    flex: 1,
-    minHeight: 44,
-    paddingHorizontal: 10,
-    borderRadius: 10,
-    backgroundColor: '#E0F2FE',
-    borderWidth: 1,
-    borderColor: '#BAE6FD',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  uploadActionText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#0369A1',
-    textAlign: 'center',
-  },
-  quotaFullNote: {
-    fontSize: 12,
-    color: '#64748B',
-    marginBottom: 12,
-  },
-  warningListBox: {
-    backgroundColor: '#FEF2F2',
-    borderWidth: 1,
-    borderColor: '#FECACA',
-    borderRadius: 10,
+  warningBox: {
     padding: 12,
-    marginBottom: 12,
+    marginTop: 14,
     gap: 4,
   },
   warningHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 4,
+    gap: 8,
   },
-  warningTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#991B1B',
-  },
-  warningItemText: {
-    fontSize: 12,
-    color: '#B91C1C',
-    lineHeight: 17,
-  },
-  dismissMiniButton: {
-    minHeight: 32,
-    paddingHorizontal: 8,
-    justifyContent: 'center',
-  },
-  dismissMiniText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#991B1B',
+  iconButton: {
+    padding: 4,
   },
   queueSection: {
-    gap: 8,
-    marginBottom: 14,
-  },
-  queueSectionTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#334155',
+    marginTop: 16,
+    gap: 10,
   },
   queueItem: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
     padding: 12,
-    gap: 6,
+    gap: 8,
   },
   queueItemHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  queueFileName: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#0F172A',
-  },
-  queueStatusText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#0284C7',
-  },
-  queueStatusDone: {
-    color: '#15803D',
-  },
-  queueStatusError: {
-    color: '#DC2626',
+    gap: 10,
   },
   progressTrack: {
     height: 6,
-    borderRadius: 999,
-    backgroundColor: '#E2E8F0',
+    borderRadius: 3,
     overflow: 'hidden',
   },
   progressFill: {
-    height: '100%',
-    backgroundColor: '#0284C7',
+    height: 6,
+    borderRadius: 3,
   },
-  progressFillDone: {
-    backgroundColor: '#16A34A',
-  },
-  progressFillError: {
-    backgroundColor: '#DC2626',
-  },
-  queueErrorText: {
-    fontSize: 12,
-    color: '#B91C1C',
-    lineHeight: 17,
-  },
-  dismissQueueButton: {
-    alignSelf: 'flex-end',
-    minHeight: 36,
-    paddingHorizontal: 10,
-    borderRadius: 8,
-    backgroundColor: '#E2E8F0',
-    alignItems: 'center',
+  queueDismiss: {
+    alignSelf: 'flex-start',
+    minHeight: 32,
     justifyContent: 'center',
-  },
-  dismissQueueText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#334155',
-  },
-  emptyGalleryText: {
-    fontSize: 13,
-    color: '#64748B',
   },
   galleryGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
+    marginTop: 16,
   },
   thumbnailCard: {
-    width: '48%',
-    borderRadius: 10,
-    overflow: 'hidden',
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  thumbnailWrapper: {
-    width: '100%',
-    aspectRatio: 1,
-    backgroundColor: '#F1F5F9',
+    position: 'relative',
   },
   thumbnail: {
-    width: '100%',
-    height: '100%',
+    width: 96,
+    height: 96,
   },
-  thumbnailDeleteButton: {
-    minHeight: 44,
-    backgroundColor: '#FEF2F2',
-    borderTopWidth: 1,
-    borderTopColor: '#FECACA',
+  thumbnailDelete: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 32,
+    height: 32,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 8,
-  },
-  thumbnailDeleteText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#B91C1C',
   },
   actionsRow: {
     flexDirection: 'row',
-    gap: 12,
-    marginTop: 4,
+    gap: 10,
   },
-  editButton: {
+  actionButton: {
     flex: 1,
-    minHeight: 48,
-    backgroundColor: '#0284C7',
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
   },
-  editButtonText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  deleteButton: {
-    minWidth: 104,
-    minHeight: 48,
-    backgroundColor: '#DC2626',
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-  },
-  deleteButtonText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  primaryButton: {
-    minHeight: 44,
-    paddingHorizontal: 20,
-    backgroundColor: '#0284C7',
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 4,
-  },
-  primaryButtonText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  pressed: {
-    opacity: 0.85,
-  },
-  disabled: {
-    opacity: 0.5,
-  },
+  // Lightbox selalu memakai latar hampir hitam di kedua tema, jadi warna
+  // putih di bawah ini memang konstan dan bukan sisa warna yang belum ditoken.
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.96)',
-    justifyContent: 'space-between',
+    backgroundColor: 'rgba(0, 0, 0, 0.94)',
   },
   modalHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
+  modalCounterPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+  },
+  modalCounterText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+  },
   modalHeaderActions: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
-  modalCounter: {
-    color: '#F8FAFC',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  modalDeleteButton: {
-    minHeight: 44,
-    minWidth: 64,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-    backgroundColor: 'rgba(220, 38, 38, 0.85)',
+  modalIconButton: {
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  modalDeleteText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  modalCloseButton: {
-    minHeight: 44,
-    minWidth: 64,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalCloseText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
   },
   modalImageContainer: {
     flex: 1,
-    justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 12,
+    justifyContent: 'center',
   },
   modalImage: {
     width: '100%',
     height: '100%',
   },
-  modalFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    padding: 16,
-    gap: 12,
+  modalStrip: {
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
   },
-  modalNavButton: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
-    alignItems: 'center',
-    justifyContent: 'center',
+  modalStripThumb: {
+    width: 56,
+    height: 56,
+    borderRadius: 12,
+    opacity: 0.55,
   },
-  modalNavText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '600',
+  modalStripThumbActive: {
+    opacity: 1,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
   },
 });

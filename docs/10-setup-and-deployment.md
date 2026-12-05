@@ -25,7 +25,7 @@
 | `ATTACHMENT_URL_SECRET` | hasil `openssl rand -base64 48` | |
 | `GOOGLE_WEB_CLIENT_ID` | `xxxx.apps.googleusercontent.com` | |
 | `GOOGLE_WEB_CLIENT_SECRET` | `GOCSPX-...` | |
-| `COOKIE_SAMESITE` | `lax` | `none` bila web dan API beda domain induk |
+| `COOKIE_SAMESITE` | `lax` | `none` bila web dan API beda site (wajib `COOKIE_SECURE=true`). Lihat bagian 6.1 |
 | `DEV_AUTH_ENABLED` | `true` | Hanya development, sampai M4 selesai |
 | Kunci NestJS Observe | (ditulis otomatis oleh `observe link`) | Opsional |
 
@@ -84,10 +84,51 @@ Rekomendasi: Render atau Railway, region Singapura, memakai Dockerfile dari M6-5
 Konfigurasi:
 
 - Build: Dockerfile (`pnpm install --frozen-lockfile`, `prisma generate`, `pnpm build`).
-- Release/pre-deploy command: `pnpm exec prisma migrate deploy`.
-- Start: `node dist/main.js`.
+- Start: `node dist/main.js` (dijalankan oleh `apps/api/docker-entrypoint.sh`, tanpa `pnpm`).
 - Health check path: `/api/v1/health`.
 - Semua env var produksi diisi di dashboard platform, dengan secret yang **berbeda** dari development.
+- `SWAGGER_ENABLED=false` di produksi. `/api/docs` tidak terproteksi, jadi jangan dibiarkan menyala.
+
+### 6.1 Cookie refresh token lintas situs
+
+Cookie `daydone_rt` dipakai web untuk `POST /auth/refresh`. Bila web dan API berada di
+**site yang berbeda** (misal web di `*.vercel.app`, API di `*.onrender.com`), browser
+tidak akan mengirim cookie `SameSite=Lax` pada request refresh tersebut, sehingga sesi
+web putus setiap kali access token kedaluwarsa.
+
+| Kondisi | `COOKIE_SAMESITE` | `COOKIE_SECURE` |
+|---|---|---|
+| Development lokal (`localhost:5173` -> `localhost:3000`) | `lax` | `false` |
+| Web dan API beda site (Vercel + Render) | `none` | `true` (wajib) |
+| Satu domain induk, beda subdomain (`app.` + `api.`) | `lax` | `true` |
+
+`COOKIE_SAMESITE=none` sudah dijaga `env.schema.ts`: nilai itu ditolak bila
+`COOKIE_SECURE=false`.
+
+**Batasan yang perlu diketahui:** `SameSite=None` adalah cookie pihak ketiga. Safari
+(ITP) dan Firefox (Total Cookie Protection) memblokirnya secara default, dan Chrome
+bergerak ke arah yang sama. Jadi konfigurasi beda-site hanya cocok untuk staging;
+solusi sebenarnya untuk produksi adalah custom domain satu induk (bagian 9) agar bisa
+kembali ke `lax`.
+
+### 6.2 Migrasi database saat deploy
+
+`prisma migrate deploy` **tidak lagi** ikut di perintah start kontainer. Alasannya:
+bila migrasi gagal, server tidak pernah menyala dan healthcheck platform merah tanpa
+petunjuk jelas (ini penyebab kegagalan deploy pertama di Railway).
+
+Pilih salah satu:
+
+1. **Manual dari laptop (default, cocok untuk Render free plan).** `preDeployCommand`
+   Render hanya tersedia di instance berbayar, jadi jalankan sebelum deploy:
+   ```bash
+   # pastikan DIRECT_URL di apps/api/.env menunjuk ke database produksi
+   pnpm --filter api exec prisma migrate deploy
+   ```
+2. **Release / pre-deploy command platform** (Render instance berbayar, Railway):
+   `./node_modules/.bin/prisma migrate deploy`.
+3. **Otomatis saat kontainer start.** Set `RUN_MIGRATIONS_ON_START=true`. Praktis, tapi
+   migrasi yang gagal akan menahan server tidak menyala.
 
 ## 7. Deploy web (Vercel)
 
@@ -109,13 +150,13 @@ Konfigurasi:
 
 ## 9. Domain kustom (disarankan)
 
-Contoh: `daydone.app` → web di `app.daydone.app` (Vercel), API di `api.daydone.app` (Render/Railway). Dengan begitu cookie refresh token web bisa `SameSite=Lax` dan tidak terpengaruh pemblokiran cookie pihak ketiga. Set `COOKIE_SAMESITE=lax`, perbarui `CORS_ORIGINS`, `PUBLIC_API_URL`, dan origin di Google Cloud.
+Contoh: `daydone.app` → web di `app.daydone.app` (Vercel), API di `api.daydone.app` (Render/Railway). Dengan begitu cookie refresh token web bisa `SameSite=Lax` dan tidak terpengaruh pemblokiran cookie pihak ketiga (bandingkan bagian 6.1). Set `COOKIE_SAMESITE=lax`, perbarui `CORS_ORIGINS`, `PUBLIC_API_URL`, dan origin di Google Cloud.
 
 ## 10. Runbook singkat
 
 | Kejadian | Langkah |
 |---|---|
-| Migrasi gagal saat deploy | Deploy dibatalkan otomatis bila release command gagal. Periksa log, perbaiki dengan migrasi baru, deploy ulang. Jangan edit migrasi lama |
+| Migrasi gagal saat deploy | Server tetap menyala dengan skema lama (migrasi terpisah dari start, bagian 6.2). Periksa log, perbaiki dengan migrasi baru, jalankan `migrate deploy` lagi. Jangan edit migrasi lama |
 | Banyak pengguna `DRIVE_RECONNECT_REQUIRED` tiba-tiba | Cek apakah aplikasi Google masih berstatus Testing (token 7 hari) atau client secret dirotasi |
 | Kunci enkripsi token bocor | Buat kunci baru, jalankan skrip re-enkripsi (dekripsi dengan kunci lama, enkripsi dengan kunci baru), cabut semua sesi |
 | JWT secret bocor | Ganti `JWT_ACCESS_SECRET`; semua access token langsung tidak berlaku, client otomatis refresh |

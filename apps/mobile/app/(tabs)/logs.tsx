@@ -11,18 +11,49 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { MaterialIcons } from '@expo/vector-icons';
 import type { LogListItem } from '@daydone/shared';
-import { formatDateIndonesian } from '@/lib/date';
+
+import { DOCK_SCROLL_CLEARANCE } from '@/components/navigation/floating-dock';
+import { BentoCard } from '@/components/ui/bento-card';
+import { PillButton } from '@/components/ui/pill-button';
+import {
+  formatDateIndonesian,
+  formatShortDateIndonesian,
+  isValidDateString,
+} from '@/lib/date';
 import { useLogsList } from '@/lib/logs-api';
+import { useTheme } from '@/lib/theme-context';
 
 const SEARCH_DEBOUNCE_MS = 300;
 
+/** Warna date pill bergantian supaya daftar tidak terasa monoton. */
+const DATE_PILL_VARIANTS = ['sky', 'amber', 'lilac'] as const;
+
 export default function LogsScreen() {
+  const { theme } = useTheme();
   const router = useRouter();
+  const params = useLocalSearchParams<{ from?: string; to?: string }>();
+
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [dateRange, setDateRange] = useState<{
+    from?: string;
+    to?: string;
+  }>({});
+
+  // Terima filter tanggal dari Weekly Date Strip di Beranda. Tanggal yang
+  // tidak valid diabaikan supaya query tidak pernah dikirim rusak ke API.
+  useEffect(() => {
+    const from = isValidDateString(params.from ?? '') ? params.from : undefined;
+    const to = isValidDateString(params.to ?? '') ? params.to : undefined;
+
+    if (from || to) {
+      setDateRange({ from, to });
+    }
+  }, [params.from, params.to]);
 
   // Debounce input pencarian 300ms agar tidak memanggil API di setiap ketikan huruf
   useEffect(() => {
@@ -44,6 +75,8 @@ export default function LogsScreen() {
     refetch,
   } = useLogsList({
     search: debouncedSearch || undefined,
+    from: dateRange.from,
+    to: dateRange.to,
   });
 
   const logs = useMemo(
@@ -51,6 +84,7 @@ export default function LogsScreen() {
     [data?.pages],
   );
   const totalCount = data?.pages[0]?.meta.total ?? 0;
+  const hasDateFilter = Boolean(dateRange.from || dateRange.to);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -72,171 +106,361 @@ export default function LogsScreen() {
     setDebouncedSearch('');
   };
 
-  const renderLogItem = ({ item }: { item: LogListItem }) => (
-    <Pressable
-      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
-      onPress={() =>
-        router.push({ pathname: '/logs/[id]', params: { id: item.id } })
-      }
-      accessibilityRole="button"
-      accessibilityLabel={`Buka logbook tanggal ${formatDateIndonesian(item.date)}`}>
-      <View style={styles.cardRow}>
-        <View style={styles.cardBody}>
-          <Text style={styles.cardDate}>{formatDateIndonesian(item.date)}</Text>
-          <Text style={styles.cardSnippet} numberOfLines={3}>
-            {item.descriptionSnippet}
-          </Text>
-          <Text style={styles.cardMeta}>
-            {item.attachmentCount > 0
-              ? `${item.attachmentCount} foto terlampir`
-              : 'Tanpa foto'}
-          </Text>
-        </View>
+  const handleClearDateFilter = () => {
+    setDateRange({});
+    // Bersihkan juga params rute agar efek di atas tidak memasang ulang filter.
+    router.setParams({ from: undefined, to: undefined });
+  };
 
-        {item.firstAttachmentThumbnailUrl && (
-          <Image
-            source={{ uri: item.firstAttachmentThumbnailUrl }}
-            style={styles.cardThumbnail}
-            resizeMode="cover"
-          />
-        )}
-      </View>
-    </Pressable>
-  );
+  const renderLogItem = ({
+    item,
+    index,
+  }: {
+    item: LogListItem;
+    index: number;
+  }) => {
+    const pillVariant = DATE_PILL_VARIANTS[index % DATE_PILL_VARIANTS.length];
+    const pillBackground = {
+      sky: theme.colors.bentoSky,
+      amber: theme.colors.bentoAmber,
+      lilac: theme.colors.bentoLilac,
+    }[pillVariant];
+
+    return (
+      <Pressable
+        onPress={() =>
+          router.push({ pathname: '/logs/[id]', params: { id: item.id } })
+        }
+        accessibilityRole="button"
+        accessibilityLabel={`Buka logbook tanggal ${formatDateIndonesian(item.date)}`}
+        style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}
+      >
+        <BentoCard variant="white">
+          <View style={styles.cardRow}>
+            <View style={styles.cardBody}>
+              <View
+                style={[
+                  styles.datePill,
+                  {
+                    backgroundColor: pillBackground,
+                    borderRadius: theme.radius.pill,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    theme.typography.caption,
+                    { color: theme.colors.primary },
+                  ]}
+                >
+                  {formatShortDateIndonesian(item.date)}
+                </Text>
+              </View>
+
+              <Text
+                numberOfLines={3}
+                style={[
+                  theme.typography.body,
+                  { color: theme.colors.secondary, marginTop: 8 },
+                ]}
+              >
+                {item.descriptionSnippet}
+              </Text>
+
+              <View style={styles.metaRow}>
+                <MaterialIcons
+                  name={
+                    item.attachmentCount > 0 ? 'photo' : 'image-not-supported'
+                  }
+                  size={14}
+                  color={theme.colors.muted}
+                />
+                <Text
+                  style={[
+                    theme.typography.caption,
+                    { color: theme.colors.muted },
+                  ]}
+                >
+                  {item.attachmentCount > 0
+                    ? `${item.attachmentCount} foto terlampir`
+                    : 'Tanpa foto'}
+                </Text>
+              </View>
+            </View>
+
+            {item.firstAttachmentThumbnailUrl ? (
+              <Image
+                source={{ uri: item.firstAttachmentThumbnailUrl }}
+                style={[
+                  styles.cardThumbnail,
+                  { borderRadius: theme.radius.md },
+                ]}
+                resizeMode="cover"
+              />
+            ) : null}
+          </View>
+        </BentoCard>
+      </Pressable>
+    );
+  };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: theme.colors.canvas }]}
+      edges={['top']}
+    >
       <View style={styles.header}>
         <View style={styles.headerTitleRow}>
           <View style={styles.headerLeft}>
-            <Text style={styles.title}>Riwayat Logbook</Text>
-            {!isLoading && !isError && (
-              <View style={styles.countBadge}>
-                <Text style={styles.countBadgeText}>{totalCount} Catatan</Text>
+            <Text
+              style={[
+                theme.typography.title,
+                { color: theme.colors.primary },
+              ]}
+            >
+              Riwayat Logbook
+            </Text>
+            {!isLoading && !isError ? (
+              <View
+                style={[
+                  styles.countBadge,
+                  {
+                    backgroundColor: theme.colors.surfaceSubtle,
+                    borderRadius: theme.radius.pill,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    theme.typography.caption,
+                    { color: theme.colors.secondary },
+                  ]}
+                >
+                  {totalCount} Catatan
+                </Text>
               </View>
-            )}
+            ) : null}
           </View>
-          <Pressable
-            style={({ pressed }) => [
-              styles.createButton,
-              pressed && styles.cardPressed,
-            ]}
+
+          <PillButton
+            label="Buat"
+            variant="dark"
             onPress={() => router.push('/logs/new')}
-            accessibilityRole="button"
-            accessibilityLabel="Buat logbook baru">
-            <Text style={styles.createButtonText}>+ Buat</Text>
-          </Pressable>
+            accessibilityLabel="Buat logbook baru"
+            icon={
+              <MaterialIcons
+                name="add"
+                size={16}
+                color={theme.colors.dockActive}
+              />
+            }
+          />
         </View>
 
-        {/* Input Pencarian + Tombol Reset */}
-        <View style={styles.searchRow}>
+        <View
+          style={[
+            styles.searchRow,
+            {
+              backgroundColor: theme.colors.card,
+              borderRadius: theme.radius.pill,
+              borderColor: theme.colors.borderSubtle,
+            },
+          ]}
+        >
+          <MaterialIcons name="search" size={18} color={theme.colors.muted} />
           <TextInput
-            style={styles.searchInput}
+            style={[
+              styles.searchInput,
+              theme.typography.body,
+              { color: theme.colors.primary },
+            ]}
             value={searchInput}
             onChangeText={setSearchInput}
             placeholder="Cari isi catatan logbook..."
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor={theme.colors.muted}
             returnKeyType="search"
             autoCapitalize="none"
             autoCorrect={false}
             accessibilityLabel="Cari logbook"
           />
-          {searchInput.length > 0 && (
+          {searchInput.length > 0 ? (
             <Pressable
-              style={styles.clearButton}
               onPress={handleClearSearch}
               accessibilityRole="button"
-              accessibilityLabel="Hapus teks pencarian">
-              <Text style={styles.clearButtonText}>Hapus</Text>
+              accessibilityLabel="Hapus teks pencarian"
+              style={styles.inlineClear}
+            >
+              <MaterialIcons
+                name="close"
+                size={18}
+                color={theme.colors.muted}
+              />
             </Pressable>
-          )}
+          ) : null}
         </View>
+
+        {hasDateFilter ? (
+          <Pressable
+            onPress={handleClearDateFilter}
+            accessibilityRole="button"
+            accessibilityLabel="Hapus filter tanggal"
+            style={({ pressed }) => [
+              styles.filterChip,
+              {
+                backgroundColor: theme.colors.bentoSky,
+                borderRadius: theme.radius.pill,
+                opacity: pressed ? 0.8 : 1,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                theme.typography.caption,
+                { color: theme.colors.primary },
+              ]}
+            >
+              {dateRange.from === dateRange.to && dateRange.from
+                ? formatShortDateIndonesian(dateRange.from)
+                : `${dateRange.from ?? '...'} s.d. ${dateRange.to ?? '...'}`}
+            </Text>
+            <MaterialIcons
+              name="close"
+              size={14}
+              color={theme.colors.primary}
+            />
+          </Pressable>
+        ) : null}
       </View>
 
       {isLoading ? (
         <View style={styles.stateContainer}>
-          <ActivityIndicator size="large" color="#0284C7" />
-          <Text style={styles.stateDesc}>Memuat daftar logbook...</Text>
+          <ActivityIndicator size="large" color={theme.colors.accent} />
+          <Text style={[theme.typography.body, { color: theme.colors.muted }]}>
+            Memuat daftar logbook...
+          </Text>
         </View>
       ) : isError ? (
         <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>Gagal Memuat Logbook</Text>
-          <Text style={styles.stateDesc}>
-            {error instanceof Error
-              ? error.message
-              : 'Periksa koneksi ke API backend lalu coba lagi.'}
-          </Text>
-          <Pressable
-            style={styles.retryButton}
-            onPress={() => refetch()}
-            accessibilityRole="button"
-            accessibilityLabel="Coba lagi memuat daftar logbook">
-            <Text style={styles.retryButtonText}>Coba Lagi</Text>
-          </Pressable>
+          <BentoCard variant="danger" elevated={0}>
+            <Text
+              style={[
+                theme.typography.label,
+                { color: theme.colors.dangerInk },
+              ]}
+            >
+              Gagal Memuat Logbook
+            </Text>
+            <Text
+              style={[
+                theme.typography.body,
+                { color: theme.colors.dangerInk, marginTop: 6 },
+              ]}
+            >
+              {error instanceof Error
+                ? error.message
+                : 'Periksa koneksi ke API backend lalu coba lagi.'}
+            </Text>
+            <PillButton
+              label="Coba Lagi"
+              variant="secondary"
+              onPress={() => refetch()}
+              accessibilityLabel="Coba lagi memuat daftar logbook"
+              style={styles.stateButton}
+            />
+          </BentoCard>
         </View>
       ) : (
         <FlatList
           data={logs}
           keyExtractor={(item) => item.id}
           renderItem={renderLogItem}
-          contentContainerStyle={
-            logs.length === 0 ? styles.emptyListContent : styles.listContent
-          }
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingBottom: DOCK_SCROLL_CLEARANCE },
+          ]}
           refreshControl={
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={handleRefresh}
-              colors={['#0284C7']}
-              tintColor="#0284C7"
+              colors={[theme.colors.accent]}
+              tintColor={theme.colors.accent}
             />
           }
           onEndReached={handleEndReached}
           onEndReachedThreshold={0.4}
           ListEmptyComponent={
-            <View style={styles.emptyCard}>
-              <Text style={styles.stateTitle}>
-                {debouncedSearch
+            <BentoCard variant="white">
+              <Text
+                style={[
+                  theme.typography.label,
+                  { color: theme.colors.primary },
+                ]}
+              >
+                {debouncedSearch || hasDateFilter
                   ? 'Catatan Tidak Ditemukan'
                   : 'Belum Ada Logbook'}
               </Text>
-              <Text style={styles.stateDesc}>
+              <Text
+                style={[
+                  theme.typography.body,
+                  { color: theme.colors.muted, marginTop: 6 },
+                ]}
+              >
                 {debouncedSearch
                   ? `Tidak ada logbook yang cocok dengan kata kunci "${debouncedSearch}".`
-                  : 'Logbook yang kamu buat akan muncul di sini berurutan dari tanggal terbaru.'}
+                  : hasDateFilter
+                    ? 'Tidak ada logbook pada rentang tanggal yang dipilih.'
+                    : 'Logbook yang kamu buat akan muncul di sini berurutan dari tanggal terbaru.'}
               </Text>
               {debouncedSearch.length > 0 ? (
-                <Pressable
-                  style={styles.retryButton}
+                <PillButton
+                  label="Reset Pencarian"
+                  variant="secondary"
                   onPress={handleClearSearch}
-                  accessibilityRole="button"
-                  accessibilityLabel="Reset pencarian">
-                  <Text style={styles.retryButtonText}>Reset Pencarian</Text>
-                </Pressable>
+                  accessibilityLabel="Reset pencarian"
+                  style={styles.stateButton}
+                />
+              ) : hasDateFilter ? (
+                <PillButton
+                  label="Hapus Filter Tanggal"
+                  variant="secondary"
+                  onPress={handleClearDateFilter}
+                  accessibilityLabel="Hapus filter tanggal"
+                  style={styles.stateButton}
+                />
               ) : (
-                <Pressable
-                  style={styles.retryButton}
+                <PillButton
+                  label="Buat Logbook"
+                  variant="dark"
                   onPress={() => router.push('/logs/new')}
-                  accessibilityRole="button"
-                  accessibilityLabel="Buat logbook baru">
-                  <Text style={styles.retryButtonText}>+ Buat Logbook</Text>
-                </Pressable>
+                  accessibilityLabel="Buat logbook baru"
+                  style={styles.stateButton}
+                />
               )}
-            </View>
+            </BentoCard>
           }
           ListFooterComponent={
             isFetchingNextPage ? (
               <View style={styles.footerLoader}>
-                <ActivityIndicator size="small" color="#0284C7" />
-                <Text style={styles.footerText}>Memuat lebih banyak...</Text>
+                <ActivityIndicator size="small" color={theme.colors.accent} />
+                <Text
+                  style={[
+                    theme.typography.caption,
+                    { color: theme.colors.muted },
+                  ]}
+                >
+                  Memuat lebih banyak...
+                </Text>
               </View>
             ) : hasNextPage ? (
-              <Pressable
-                style={styles.loadMoreButton}
+              <PillButton
+                label="Muat Lebih Banyak"
+                variant="secondary"
+                fullWidth
                 onPress={handleEndReached}
-                accessibilityRole="button"
-                accessibilityLabel="Muat halaman logbook berikutnya">
-                <Text style={styles.loadMoreText}>Muat Lebih Banyak</Text>
-              </Pressable>
+                accessibilityLabel="Muat halaman logbook berikutnya"
+                style={styles.stateButton}
+              />
             ) : undefined
           }
         />
@@ -248,178 +472,83 @@ export default function LogsScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
   },
   header: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 12,
-    backgroundColor: '#F8FAFC',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    gap: 12,
   },
   headerTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 12,
-    gap: 8,
+    gap: 12,
   },
   headerLeft: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  createButton: {
-    minHeight: 44,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    backgroundColor: '#0284C7',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  createButtonText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#0F172A',
+    gap: 6,
   },
   countBadge: {
-    backgroundColor: '#E0F2FE',
+    alignSelf: 'flex-start',
     paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  countBadgeText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#0369A1',
+    paddingVertical: 3,
   },
   searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    paddingHorizontal: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    minHeight: 46,
   },
   searchInput: {
     flex: 1,
-    minHeight: 44,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    fontSize: 14,
-    color: '#0F172A',
+    paddingVertical: 10,
   },
-  clearButton: {
-    minHeight: 44,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    backgroundColor: '#E2E8F0',
+  inlineClear: {
+    padding: 4,
+  },
+  filterChip: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  clearButtonText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#334155',
+    gap: 6,
+    paddingHorizontal: 12,
+    minHeight: 32,
   },
   listContent: {
     padding: 16,
     gap: 12,
   },
-  emptyListContent: {
-    flexGrow: 1,
-    padding: 20,
-    justifyContent: 'center',
-  },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  cardPressed: {
-    opacity: 0.85,
-  },
   cardRow: {
     flexDirection: 'row',
     gap: 12,
-    alignItems: 'flex-start',
   },
   cardBody: {
     flex: 1,
   },
-  cardDate: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#0284C7',
-    marginBottom: 6,
+  datePill: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    paddingVertical: 3,
   },
-  cardSnippet: {
-    fontSize: 14,
-    color: '#334155',
-    lineHeight: 20,
-    marginBottom: 8,
-  },
-  cardMeta: {
-    fontSize: 12,
-    color: '#64748B',
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 8,
   },
   cardThumbnail: {
-    width: 68,
-    height: 68,
-    borderRadius: 10,
-    backgroundColor: '#F1F5F9',
+    width: 72,
+    height: 72,
   },
   stateContainer: {
-    flex: 1,
-    padding: 24,
+    padding: 16,
     alignItems: 'center',
-    justifyContent: 'center',
     gap: 10,
   },
-  emptyCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 28,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    gap: 8,
-  },
-  stateTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#1E293B',
-    textAlign: 'center',
-  },
-  stateDesc: {
-    fontSize: 13,
-    color: '#64748B',
-    textAlign: 'center',
-    lineHeight: 19,
-  },
-  retryButton: {
-    minHeight: 44,
-    paddingHorizontal: 18,
-    borderRadius: 10,
-    backgroundColor: '#0284C7',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 6,
-  },
-  retryButtonText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
+  stateButton: {
+    marginTop: 12,
   },
   footerLoader: {
     flexDirection: 'row',
@@ -427,23 +556,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     paddingVertical: 16,
-  },
-  footerText: {
-    fontSize: 13,
-    color: '#64748B',
-  },
-  loadMoreButton: {
-    minHeight: 44,
-    marginTop: 4,
-    marginBottom: 12,
-    borderRadius: 10,
-    backgroundColor: '#E2E8F0',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  loadMoreText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#1E293B',
   },
 });

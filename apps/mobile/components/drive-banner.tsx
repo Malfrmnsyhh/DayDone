@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
+
+import { BentoCard } from '@/components/ui/bento-card';
+import { DriveBadge } from '@/components/ui/drive-badge';
+import { PillButton } from '@/components/ui/pill-button';
 import { useAuth } from '@/lib/auth-store';
 import { getDriveStatusInfo, shouldShowDriveBanner } from '@/lib/drive-status';
+import { useTheme } from '@/lib/theme-context';
 
 export interface DriveReconnectBannerProps {
   /** Dipanggil opsional setelah rekoneksi berhasil (mis. menampilkan feedback ringan). */
@@ -21,6 +21,7 @@ export interface DriveReconnectBannerProps {
 export function DriveReconnectBanner({
   onReconnected,
 }: DriveReconnectBannerProps) {
+  const { theme } = useTheme();
   const { user, reconnectGoogleDrive } = useAuth();
   const [isConnecting, setIsConnecting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -31,6 +32,7 @@ export function DriveReconnectBanner({
 
   const driveInfo = getDriveStatusInfo(user.driveStatus);
   const isWarning = driveInfo.tone === 'warning';
+  const ink = isWarning ? theme.colors.warningInk : theme.colors.primary;
 
   const handleReconnectPress = async () => {
     if (isConnecting) return;
@@ -54,126 +56,58 @@ export function DriveReconnectBanner({
   };
 
   return (
-    <View
-      style={[styles.container, isWarning ? styles.warningBox : styles.infoBox]}
-      accessibilityRole="alert">
+    <BentoCard
+      variant={isWarning ? 'warning' : 'sky'}
+      accessibilityRole="alert"
+    >
+      <View style={styles.titleRow}>
+        <MaterialIcons
+          name={isWarning ? 'warning-amber' : 'cloud-off'}
+          size={18}
+          color={ink}
+        />
+        <Text style={[theme.typography.label, { color: ink, flex: 1 }]}>
+          {driveInfo.title}
+        </Text>
+        <DriveBadge status={user.driveStatus} />
+      </View>
+
       <Text
-        style={[
-          styles.title,
-          isWarning ? styles.warningTitle : styles.infoTitle,
-        ]}>
-        {driveInfo.title}
-      </Text>
-      <Text
-        style={[
-          styles.description,
-          isWarning ? styles.warningDesc : styles.infoDesc,
-        ]}>
+        style={[theme.typography.caption, { color: ink, marginTop: 8 }]}
+      >
         {driveInfo.description}
       </Text>
 
-      {errorMessage && (
-        <Text style={styles.errorText}>{errorMessage}</Text>
-      )}
+      {errorMessage ? (
+        <Text
+          style={[
+            theme.typography.caption,
+            { color: theme.colors.dangerInk, marginTop: 8 },
+          ]}
+        >
+          {errorMessage}
+        </Text>
+      ) : null}
 
-      <Pressable
-        style={({ pressed }) => [
-          styles.actionButton,
-          isWarning ? styles.warningButton : styles.infoButton,
-          pressed && !isConnecting && styles.pressed,
-          isConnecting && styles.disabled,
-        ]}
+      <PillButton
+        label={isConnecting ? 'Menghubungkan...' : driveInfo.actionLabel}
+        variant="dark"
+        loading={isConnecting}
         onPress={() => void handleReconnectPress()}
-        disabled={isConnecting}
-        accessibilityRole="button"
-        accessibilityLabel={driveInfo.actionLabel}>
-        {isConnecting ? (
-          <View style={styles.loadingRow}>
-            <ActivityIndicator size="small" color="#FFFFFF" />
-            <Text style={styles.actionButtonText}>Menghubungkan...</Text>
-          </View>
-        ) : (
-          <Text style={styles.actionButtonText}>{driveInfo.actionLabel}</Text>
-        )}
-      </Pressable>
-    </View>
+        accessibilityLabel={driveInfo.actionLabel}
+        style={styles.action}
+      />
+    </BentoCard>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    borderRadius: 12,
-    padding: 16,
-    borderWidth: 1,
-    borderLeftWidth: 4,
-    marginBottom: 14,
-  },
-  warningBox: {
-    backgroundColor: '#FFFBEB',
-    borderColor: '#FDE68A',
-    borderLeftColor: '#D97706',
-  },
-  infoBox: {
-    backgroundColor: '#F0F9FF',
-    borderColor: '#BAE6FD',
-    borderLeftColor: '#0284C7',
-  },
-  title: {
-    fontSize: 14,
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-  warningTitle: {
-    color: '#B45309',
-  },
-  infoTitle: {
-    color: '#0369A1',
-  },
-  description: {
-    fontSize: 12,
-    lineHeight: 18,
-    marginBottom: 12,
-  },
-  warningDesc: {
-    color: '#92400E',
-  },
-  infoDesc: {
-    color: '#0C4A6E',
-  },
-  errorText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#B91C1C',
-    lineHeight: 17,
-    marginBottom: 10,
-  },
-  actionButton: {
-    minHeight: 44,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  warningButton: {
-    backgroundColor: '#D97706',
-  },
-  infoButton: {
-    backgroundColor: '#0284C7',
-  },
-  actionButtonText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  loadingRow: {
+  titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  pressed: {
-    opacity: 0.85,
-  },
-  disabled: {
-    opacity: 0.65,
+  action: {
+    marginTop: 12,
   },
 });

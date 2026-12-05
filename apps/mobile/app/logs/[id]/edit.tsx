@@ -1,15 +1,11 @@
 import React, { useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { CreateLogDto } from '@daydone/shared';
 import { LogForm } from '@/components/log-form';
+import { ScreenState } from '@/components/ui/screen-state';
+import { useTheme } from '@/lib/theme-context';
 import {
   getLogDateConflict,
   isNotFoundError,
@@ -19,6 +15,7 @@ import {
 } from '@/lib/logs-api';
 
 export default function EditLogScreen() {
+  const { theme } = useTheme();
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();
   const logId = Array.isArray(id) ? id[0] : id;
   const router = useRouter();
@@ -77,53 +74,49 @@ export default function EditLogScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
-        <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color="#0284C7" />
-          <Text style={styles.stateText}>Memuat data logbook...</Text>
-        </View>
+      <SafeAreaView
+        style={[styles.safeArea, { backgroundColor: theme.colors.canvas }]}
+        edges={['bottom']}
+      >
+        <ScreenState variant="loading" message="Memuat data logbook..." />
       </SafeAreaView>
     );
   }
 
   if (isError && isNotFoundError(error)) {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
-        <View style={styles.centerContainer}>
-          <Text style={styles.stateTitle}>Logbook Tidak Ditemukan</Text>
-          <Text style={styles.stateText}>
-            Logbook yang ingin kamu ubah mungkin sudah dihapus.
-          </Text>
-          <Pressable
-            style={styles.primaryButton}
-            onPress={() => router.back()}
-            accessibilityRole="button"
-            accessibilityLabel="Kembali">
-            <Text style={styles.primaryButtonText}>Kembali</Text>
-          </Pressable>
-        </View>
+      <SafeAreaView
+        style={[styles.safeArea, { backgroundColor: theme.colors.canvas }]}
+        edges={['bottom']}
+      >
+        <ScreenState
+          variant="notFound"
+          title="Logbook Tidak Ditemukan"
+          message="Logbook yang ingin kamu ubah mungkin sudah dihapus."
+          actionLabel="Kembali"
+          onAction={() => router.back()}
+        />
       </SafeAreaView>
     );
   }
 
   if (isError || !detailLog) {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
-        <View style={styles.centerContainer}>
-          <Text style={styles.stateTitle}>Gagal Memuat Logbook</Text>
-          <Text style={styles.stateText}>
-            {error instanceof Error
+      <SafeAreaView
+        style={[styles.safeArea, { backgroundColor: theme.colors.canvas }]}
+        edges={['bottom']}
+      >
+        <ScreenState
+          variant="error"
+          title="Gagal Memuat Logbook"
+          message={
+            error instanceof Error
               ? error.message
-              : 'Terjadi kesalahan saat menghubungi server.'}
-          </Text>
-          <Pressable
-            style={styles.primaryButton}
-            onPress={() => refetch()}
-            accessibilityRole="button"
-            accessibilityLabel="Coba lagi memuat logbook">
-            <Text style={styles.primaryButtonText}>Coba Lagi</Text>
-          </Pressable>
-        </View>
+              : 'Terjadi kesalahan saat menghubungi server.'
+          }
+          actionLabel="Coba Lagi"
+          onAction={() => refetch()}
+        />
       </SafeAreaView>
     );
   }
@@ -147,39 +140,5 @@ export default function EditLogScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
-  },
-  centerContainer: {
-    flex: 1,
-    padding: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-  },
-  stateTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#0F172A',
-    textAlign: 'center',
-  },
-  stateText: {
-    fontSize: 14,
-    color: '#64748B',
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-  primaryButton: {
-    minHeight: 44,
-    paddingHorizontal: 20,
-    backgroundColor: '#0284C7',
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 4,
-  },
-  primaryButtonText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
   },
 });
