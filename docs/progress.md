@@ -2,7 +2,7 @@
 
 > Diperbarui oleh agent atau pemilik setiap selesai task. Kode di repo adalah sumber kebenaran; bila berbeda dengan catatan ini, perbaiki catatan ini.
 
-**Terakhir diperbarui:** 5 Desember 2026 (Integrasi Design System FigCraft Track 1 Web — Fase W5 selesai: LogFormPage 2-kolom Frame `05` & Komponen `07A`, validasi tanggal lokal `isValidLocalDateString`, perbaikan race condition `useBlocker`/`allowNavigationRef`, `isSubmittingRef` anti double-submit, `initializedLogIdRef` anti wipe draf saat refetch; seluruh monorepo lint/build/336 test lolos, menunggu konfirmasi sebelum Fase W6)
+**Terakhir diperbarui:** 5 Desember 2026 (Integrasi Design System FigCraft **Track 1 Web SELESAI 100% — W1 s.d. W6**: `SettingsPage` Frame `07A`/`07B` + Danger Zone `"HAPUS"`, `ThemeProvider` 3-mode `Light`/`Dark`/`System` + anti-FOUC + sync lintas tab, pembersihan `LoadingScreen` hingga **0 sisa warna hardcoded** di seluruh `apps/web/src`, optimasi chunk `form-vendor` menurunkan main chunk ke `373,42 kB`; seluruh monorepo lint/build/340 test lolos 100%)
 
 ## Status per milestone
 
@@ -17,7 +17,7 @@
 | M6 Pengerasan backend | Selesai sebagian — M6-1 s.d. M6-5 selesai, M6-6 ditunda ke M9 |
 | M7 Paket shared dan web dashboard | Selesai — Fase A, B, C selesai (M7-11 deploy Vercel ditunda ke M9) |
 | M8 Aplikasi mobile | Logic-First MVP selesai (M8-1 s.d. M8-7 selesai; M8-6 terverifikasi di HP, M8-7 menunggu uji HP fisik; EAS Build & integrasi desain FigCraft menyusul) |
-| Integrasi UI/UX FigCraft (`docs/09-ui-integration-plan.md`) | Berjalan — Track 1 Web Fase W1–W5 selesai; Fase W6 (Settings, Switcher Tema & Final Polish) berikutnya |
+| Integrasi UI/UX FigCraft (`docs/09-ui-integration-plan.md`) | **Track 1 Web Selesai 100% (W1–W6)** — 0 sisa warna hardcoded, Light/Dark/System aktif; Track 2 Mobile menyusul sesuai prioritas pemilik |
 | M9 Rilis & Deploy produksi | Belum dimulai |
 
 ## Detail
@@ -275,11 +275,19 @@
   - Penguatan anti-bug: `allowNavigationRef` sinkron agar redirect pasca simpan sukses tidak terblokir `useBlocker`, `isSubmittingRef` + `disabled={isPending}` untuk anti double-submit, `initializedLogIdRef` agar refetch detail pasca unggah/hapus foto di mode edit tidak menghapus ketikan belum tersimpan, serta `isMountedRef` + cleanup `beforeunload`.
   - Penambahan 3 test kasus baru di `log-form-page.spec.tsx` (proteksi unsaved changes `useBlocker` + `beforeunload`, anti double-submit + redirect sukses bebas blocker, serta validasi query `?date=` mustahil/masa depan). Audit warna legacy W5 = **0 temuan**.
   - Verifikasi penuh monorepo lolos 100%: `pnpm lint` (0 warning, 0 error), `pnpm build` (chunk utama web `492,85 kB`, 0 warning > 500 kB), dan `pnpm test` (**336/336 test lolos**, termasuk 103 test di `apps/web` tanpa warning `act(...)`/stderr).
+- [x] **W6 — Pengaturan Akun (`/settings`), Switcher Tema (`Light`/`Dark`/`System`) & Final Polish Audit (`apps/web`)**:
+  - Memperluas `ThemeProvider` (`apps/web/src/theme/theme-context.tsx`) mendukung 3 mode `'light' | 'dark' | 'system'` dengan `resolvedTheme`, `systemTheme`, listener real-time `prefers-color-scheme`, sinkronisasi lintas tab lewat event `storage`, dan sinkronisasi `<meta name="color-scheme">` (+ 2 unit test baru di `theme-context.spec.tsx`).
+  - Menambahkan `<meta name="color-scheme" content="light dark" />` dan skrip inline anti-FOUC (dalam `try/catch`) di `apps/web/index.html`.
+  - Refaktor `SettingsPage` (`apps/web/src/pages/settings-page.tsx`) sesuai FigCraft Frame `07A` & `07B`: kartu Profil Hero Periwinkle + strip keamanan Cookie HttpOnly, kartu **Preferensi Tampilan** dengan segmented `radiogroup` (*Terang* / *Gelap* / *Sistem* + info tema OS saat ini), kartu Integrasi Google Drive dengan rekoneksi `prompt: 'consent'` + `invalidateQueries()` + guard unmount/double-click, dan Zona Berbahaya + Modal Konfirmasi `"HAPUS"` dengan callout jaminan privasi Emerald, global `Escape`, focus trap `Tab`/`Shift+Tab`, serta pengembalian fokus (+ 2 test baru di `settings-page.spec.tsx` dan wrapping `<ThemeProvider>` di `test-utils.tsx`).
+  - Menyapu tuntas sisa warna legacy terakhir di `LoadingScreen` (`apps/web/src/components/loading-screen.tsx`) sehingga audit seluruh `apps/web/src` mencapai **0 sisa class warna hardcoded**, **0 pemakaian `dangerouslySetInnerHTML`**, dan hanya `daydone_theme` yang mengakses `localStorage`.
+  - Menambahkan manual chunk `'form-vendor': ['react-hook-form', 'zod']` di `apps/web/vite.config.ts`, menurunkan chunk utama web menjadi `373,42 kB` (CSS menyusut ke `51,27 kB`).
+  - Verifikasi penuh monorepo lolos 100%: `pnpm lint` (0 warning, 0 error), `pnpm build` (chunk utama web `373,42 kB`, 0 warning > 500 kB), dan `pnpm test` (**340/340 test lolos**, termasuk 107 test di `apps/web` tanpa warning `act(...)`/stderr).
 
 ## Task berikutnya untuk agent
 
-1. Menunggu konfirmasi pemilik proyek untuk melanjutkan **Track 1 — Fase W6** (Pengaturan Akun `/settings`, Switcher Tema Light/Dark/System, Danger Zone `"HAPUS"`, serta audit final menyeluruh seluruh `apps/web`).
-2. **Milestone M9 — Rilis & Deploy Produksi**: deploy API ke Render / Railway (M6-6 & M9-0), deploy Web Dashboard ke Vercel (M7-11), verifikasi HTTPS & custom domain, monitoring.
+1. **Integrasi Design System FigCraft Track 1 Web (`apps/web`) telah tuntas 100% (W1–W6).** Menunggu arahan pemilik proyek untuk prioritas berikutnya:
+   - **Milestone M9 — Rilis & Deploy Produksi**: deploy API ke Render / Railway (M6-6 & M9-0), deploy Web Dashboard ke Vercel (M7-11), verifikasi HTTPS & custom domain, monitoring.
+   - **Track 2 Mobile (`apps/mobile`) — Fase M1 s.d. M4**: penerapan Design System FigCraft ke Expo React Native (Pure-JS tanpa rebuild APK).
 
 ## Kredensial dan akses yang dibutuhkan dari pemilik
 
@@ -347,6 +355,7 @@ Catat di sini keputusan yang tidak cukup besar untuk ADR (format: tanggal — ke
 - 2026-12-05 — Debounce `LogFilterBar` memakai dependensi primitive `urlSearch` (bukan objek `searchParams`) dan `LogCard` memakai state `failedUrl` dibandingkan dengan `firstAttachmentThumbnailUrl` — mencegah re-arm timer pencarian saat filter/halaman lain berubah serta mencegah infinite retry thumbnail tanpa `useEffect` reset manual.
 - 2026-12-05 — Object URL preview di `PhotoUploadDropzone` dilacak melalui `previewUrlsRef` (bukan `useEffect([queue])`) dan `ConfirmModal` memakai backdrop `bg-black/60` — memperbaiki bug preview foto ter-revoke prematur di setiap tick progres XHR dan mencegah backdrop berubah menjadi kabut putih pada Dark Mode saat `--color-primary` berubah ke `#F8FAFC`.
 - 2026-12-05 — Sinkronisasi `allowNavigationRef`, `isSubmittingRef`, dan `initializedLogIdRef` di `LogFormPage` — mencegah race condition `useBlocker` saat redirect pasca simpan sukses, mencegah double-submit, dan mencegah refetch detail (pasca unggah/hapus foto pada mode edit) menimpa teks yang sedang diketik pengguna.
+- 2026-12-05 — Penambahan chunk `'form-vendor': ['react-hook-form', 'zod']` di `apps/web/vite.config.ts` dan skrip inline anti-FOUC di `apps/web/index.html` — menjaga chunk utama Vite jauh di bawah 500 kB (`373,42 kB`) untuk efisiensi caching browser serta mencegah kedipan warna saat reload pada Dark Mode.
 
 ## Catatan untuk pemilik (hal yang perlu dipelajari dari task yang dikerjakan agent)
 
