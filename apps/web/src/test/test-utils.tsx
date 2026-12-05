@@ -4,6 +4,7 @@ import { ReactNode } from 'react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { vi } from 'vitest';
 import { AuthContext, type AuthContextValue } from '../auth/auth-context.js';
+import { ThemeProvider } from '../theme/theme-context.js';
 
 export function createTestQueryClient() {
   return new QueryClient({
@@ -70,10 +71,12 @@ export function TestWrapper({
   );
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthContext.Provider value={mergedAuthValue}>
-        <RouterProvider router={router} />
-      </AuthContext.Provider>
-    </QueryClientProvider>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthContext.Provider value={mergedAuthValue}>
+          <RouterProvider router={router} />
+        </AuthContext.Provider>
+      </QueryClientProvider>
+    </ThemeProvider>
   );
 }
