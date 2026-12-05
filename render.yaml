@@ -7,6 +7,12 @@ services:
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /api/v1/health
+    # Catatan migrasi database:
+    # `preDeployCommand` hanya tersedia di instance berbayar Render. Pada plan
+    # free, jalankan migrasi manual dari laptop sebelum deploy:
+    #   pnpm --filter api exec prisma migrate deploy   (DIRECT_URL = DB produksi)
+    # Alternatif: set RUN_MIGRATIONS_ON_START=true di bawah, dengan konsekuensi
+    # server tidak menyala bila migrasi gagal.
     envVars:
       - key: NODE_ENV
         value: production
@@ -14,12 +20,20 @@ services:
         value: 3000
       - key: TRUST_PROXY
         value: "1"
+      - key: RUN_MIGRATIONS_ON_START
+        value: "false"
+      # Swagger dimatikan di produksi: /api/docs memaparkan seluruh permukaan
+      # API tanpa autentikasi. Nyalakan hanya sementara saat debugging staging.
       - key: SWAGGER_ENABLED
-        value: "true"
+        value: "false"
       - key: COOKIE_SECURE
         value: "true"
+      # Web (Vercel) dan API (Render) berada di site yang berbeda, sehingga
+      # cookie refresh `SameSite=Lax` TIDAK akan terkirim pada request refresh
+      # lintas situs. `none` wajib dipasangkan dengan COOKIE_SECURE=true.
+      # Setelah custom domain satu induk aktif (M9-1), ubah kembali ke `lax`.
       - key: COOKIE_SAMESITE
-        value: lax
+        value: none
       - key: DATABASE_URL
         sync: false
       - key: DIRECT_URL
@@ -38,4 +52,3 @@ services:
         sync: false
       - key: PUBLIC_API_URL
         sync: false
-
