@@ -2,7 +2,7 @@
 
 > Diperbarui oleh agent atau pemilik setiap selesai task. Kode di repo adalah sumber kebenaran; bila berbeda dengan catatan ini, perbaiki catatan ini.
 
-**Terakhir diperbarui:** 5 Desember 2026 (Integrasi Design System FigCraft Track 1 Web — Fase W4 selesai: LogDetailPage 2-kolom Frame `06A`, PhotoLightbox thumbnail strip & focus trap Frame `06B`, PhotoGallery fail-safe 1x retry, PhotoUploadDropzone perbaikan bug `URL.revokeObjectURL` prematur + `<progress>` semantik, ConfirmModal focus trap & dark backdrop; seluruh monorepo lint/build/332 test lolos, menunggu uji visual sebelum Fase W5)
+**Terakhir diperbarui:** 5 Desember 2026 (Integrasi Design System FigCraft Track 1 Web — Fase W5 selesai: LogFormPage 2-kolom Frame `05` & Komponen `07A`, validasi tanggal lokal `isValidLocalDateString`, perbaikan race condition `useBlocker`/`allowNavigationRef`, `isSubmittingRef` anti double-submit, `initializedLogIdRef` anti wipe draf saat refetch; seluruh monorepo lint/build/336 test lolos, menunggu konfirmasi sebelum Fase W6)
 
 ## Status per milestone
 
@@ -17,7 +17,7 @@
 | M6 Pengerasan backend | Selesai sebagian — M6-1 s.d. M6-5 selesai, M6-6 ditunda ke M9 |
 | M7 Paket shared dan web dashboard | Selesai — Fase A, B, C selesai (M7-11 deploy Vercel ditunda ke M9) |
 | M8 Aplikasi mobile | Logic-First MVP selesai (M8-1 s.d. M8-7 selesai; M8-6 terverifikasi di HP, M8-7 menunggu uji HP fisik; EAS Build & integrasi desain FigCraft menyusul) |
-| Integrasi UI/UX FigCraft (`docs/09-ui-integration-plan.md`) | Berjalan — Track 1 Web Fase W1–W4 selesai; Fase W5–W6 menunggu bertahap |
+| Integrasi UI/UX FigCraft (`docs/09-ui-integration-plan.md`) | Berjalan — Track 1 Web Fase W1–W5 selesai; Fase W6 (Settings, Switcher Tema & Final Polish) berikutnya |
 | M9 Rilis & Deploy produksi | Belum dimulai |
 
 ## Detail
@@ -269,12 +269,17 @@
   - Refaktor `LogDetailPage` (`apps/web/src/pages/log-detail-page.tsx`) ke layout 2-kolom desktop (`7:5`) sesuai Frame `06A`: header tanggal `bento-sky` + badge Drive + deskripsi teks murni (`whitespace-pre-wrap`), tombol pill *Salin Teks* dengan `copyTimerRef` cleanup anti-leak, alert error mutasi hapus, dan panel kanan Galeri + Dropzone berbadge sisa kuota.
   - Penambahan 4 unit/component test baru pada `photo-gallery.spec.tsx`, `photo-upload-dropzone.spec.tsx`, dan `log-detail-page.spec.tsx`. Audit warna legacy W4 = **0 temuan**.
   - Verifikasi penuh monorepo lolos 100%: `pnpm lint` (0 warning, 0 error), `pnpm build` (chunk utama web `487,05 kB`, 0 warning > 500 kB), dan `pnpm test` (**332/332 test lolos**, termasuk 99 test di `apps/web` tanpa warning `act(...)`/stderr).
+- [x] **W5 — Form Buat & Ubah Logbook (`/logs/new` & `/logs/:id/edit`, `apps/web`)**:
+  - Menambahkan helper `isValidLocalDateString` di `apps/web/src/lib/date.ts` (+ unit test di `date.spec.ts`) untuk memvalidasi tanggal kalender lokal nyata pada query `?date=YYYY-MM-DD` dan menolak tanggal mustahil (`2026-02-31`) maupun masa depan (`> today`).
+  - Refaktor `LogFormPage` (`apps/web/src/pages/log-form-page.tsx`) ke layout 2-kolom desktop (`7:5`) sesuai FigCraft Frame `05` & Komponen `07A`: pintasan pill *Hari Ini* / *Kemarin*, input tanggal tetap aktif di mode edit (US-07) dengan highlight error/konflik, validasi Zod v4 `@daydone/shared`, live counter pill `X / 5000 karakter`, callout `409 LOG_DATE_CONFLICT` + tautan `Buka logbook tanggal itu`, atribut `aria-invalid` & `aria-describedby` dinamis, serta panel kanan Lampiran Foto (`PhotoGallery` + `PhotoUploadDropzone` pada mode edit; kartu panduan pastel pada mode buat).
+  - Penguatan anti-bug: `allowNavigationRef` sinkron agar redirect pasca simpan sukses tidak terblokir `useBlocker`, `isSubmittingRef` + `disabled={isPending}` untuk anti double-submit, `initializedLogIdRef` agar refetch detail pasca unggah/hapus foto di mode edit tidak menghapus ketikan belum tersimpan, serta `isMountedRef` + cleanup `beforeunload`.
+  - Penambahan 3 test kasus baru di `log-form-page.spec.tsx` (proteksi unsaved changes `useBlocker` + `beforeunload`, anti double-submit + redirect sukses bebas blocker, serta validasi query `?date=` mustahil/masa depan). Audit warna legacy W5 = **0 temuan**.
+  - Verifikasi penuh monorepo lolos 100%: `pnpm lint` (0 warning, 0 error), `pnpm build` (chunk utama web `492,85 kB`, 0 warning > 500 kB), dan `pnpm test` (**336/336 test lolos**, termasuk 103 test di `apps/web` tanpa warning `act(...)`/stderr).
 
 ## Task berikutnya untuk agent
 
-1. Menunggu konfirmasi uji visual pemilik proyek pada `http://localhost:5173/logs/:id` (Desktop `1440×900`, Mobile Web `390×844`, Light & Dark mode) untuk **Track 1 — Fase W4**.
-2. Setelah W4 disetujui, lanjutkan **Track 1 — Fase W5** (Form Buat & Ubah Logbook pada `/logs/new` & `/logs/:id/edit`).
-3. **Milestone M9 — Rilis & Deploy Produksi**: deploy API ke Render / Railway (M6-6 & M9-0), deploy Web Dashboard ke Vercel (M7-11), verifikasi HTTPS & custom domain, monitoring.
+1. Menunggu konfirmasi pemilik proyek untuk melanjutkan **Track 1 — Fase W6** (Pengaturan Akun `/settings`, Switcher Tema Light/Dark/System, Danger Zone `"HAPUS"`, serta audit final menyeluruh seluruh `apps/web`).
+2. **Milestone M9 — Rilis & Deploy Produksi**: deploy API ke Render / Railway (M6-6 & M9-0), deploy Web Dashboard ke Vercel (M7-11), verifikasi HTTPS & custom domain, monitoring.
 
 ## Kredensial dan akses yang dibutuhkan dari pemilik
 
@@ -341,6 +346,7 @@ Catat di sini keputusan yang tidak cukup besar untuk ADR (format: tanggal — ke
 - 2026-11-28 — Drawer mobile `AppLayout` dirender sebagai sibling di luar kontainer utama yang diberi atribut `inert` saat drawer terbuka — mencegah interaksi keyboard/screen-reader bocor ke latar belakang tanpa membuat drawer sendiri ikut `inert`, serta memastikan fokus berpindah ke tombol tutup saat dibuka dan kembali ke tombol menu saat ditutup.
 - 2026-12-05 — Debounce `LogFilterBar` memakai dependensi primitive `urlSearch` (bukan objek `searchParams`) dan `LogCard` memakai state `failedUrl` dibandingkan dengan `firstAttachmentThumbnailUrl` — mencegah re-arm timer pencarian saat filter/halaman lain berubah serta mencegah infinite retry thumbnail tanpa `useEffect` reset manual.
 - 2026-12-05 — Object URL preview di `PhotoUploadDropzone` dilacak melalui `previewUrlsRef` (bukan `useEffect([queue])`) dan `ConfirmModal` memakai backdrop `bg-black/60` — memperbaiki bug preview foto ter-revoke prematur di setiap tick progres XHR dan mencegah backdrop berubah menjadi kabut putih pada Dark Mode saat `--color-primary` berubah ke `#F8FAFC`.
+- 2026-12-05 — Sinkronisasi `allowNavigationRef`, `isSubmittingRef`, dan `initializedLogIdRef` di `LogFormPage` — mencegah race condition `useBlocker` saat redirect pasca simpan sukses, mencegah double-submit, dan mencegah refetch detail (pasca unggah/hapus foto pada mode edit) menimpa teks yang sedang diketik pengguna.
 
 ## Catatan untuk pemilik (hal yang perlu dipelajari dari task yang dikerjakan agent)
 
