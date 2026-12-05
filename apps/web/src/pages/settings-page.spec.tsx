@@ -6,6 +6,8 @@ import { SettingsPage } from './settings-page.js';
 describe('SettingsPage Component', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    window.localStorage.clear();
+    document.documentElement.removeAttribute('data-theme');
   });
 
   it('menampilkan informasi pengguna dan kartu status Google Drive', () => {
@@ -95,6 +97,68 @@ describe('SettingsPage Component', () => {
     fireEvent.keyDown(confirmInput, { key: 'Escape' });
 
     expect(screen.queryByText('Konfirmasi Hapus Akun')).not.toBeInTheDocument();
+  });
+
+  it('switcher tema Light / Dark / System memperbarui radio aktif dan atribut data-theme', () => {
+    render(
+      <TestWrapper>
+        <SettingsPage />
+      </TestWrapper>,
+    );
+
+    const lightRadio = screen.getByRole('radio', { name: 'Terang' });
+    const darkRadio = screen.getByRole('radio', { name: 'Gelap' });
+    const systemRadio = screen.getByRole('radio', { name: 'Sistem' });
+
+    expect(lightRadio).toHaveAttribute('aria-checked', 'true');
+    expect(document.documentElement.getAttribute('data-theme')).toBeNull();
+
+    fireEvent.click(darkRadio);
+    expect(darkRadio).toHaveAttribute('aria-checked', 'true');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('Dark');
+
+    fireEvent.click(systemRadio);
+    expect(systemRadio).toHaveAttribute('aria-checked', 'true');
+
+    fireEvent.click(lightRadio);
+    expect(lightRadio).toHaveAttribute('aria-checked', 'true');
+    expect(document.documentElement.getAttribute('data-theme')).toBeNull();
+  });
+
+  it('tombol rekoneksi Google Drive memanggil GIS initCodeClient dengan prompt: "consent"', () => {
+    vi.stubEnv('VITE_GOOGLE_WEB_CLIENT_ID', 'test-client-id');
+    const requestCodeMock = vi.fn();
+    const initCodeClientMock = vi
+      .fn()
+      .mockReturnValue({ requestCode: requestCodeMock });
+
+    (window as unknown as { google: unknown }).google = {
+      accounts: {
+        oauth2: {
+          initCodeClient: initCodeClientMock,
+        },
+      },
+    };
+
+    render(
+      <TestWrapper
+        authValue={{
+          user: { ...defaultMockUser, driveStatus: 'NEEDS_RECONNECT' },
+        }}
+      >
+        <SettingsPage />
+      </TestWrapper>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Hubungkan Ulang/i }));
+
+    expect(initCodeClientMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        prompt: 'consent',
+        scope: expect.stringContaining('https://www.googleapis.com/auth/drive.file'),
+      }),
+    );
+    expect(requestCodeMock).toHaveBeenCalledTimes(1);
   });
 });
 
