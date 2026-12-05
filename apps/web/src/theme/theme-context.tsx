@@ -8,12 +8,15 @@ import {
   type ReactNode,
 } from 'react';
 
-export type ThemeMode = 'light' | 'dark';
+export type ThemeMode = 'light' | 'dark' | 'system';
+export type ResolvedTheme = 'light' | 'dark';
 
 export const THEME_STORAGE_KEY = 'daydone_theme';
 
 export interface ThemeContextValue {
   theme: ThemeMode;
+  resolvedTheme: ResolvedTheme;
+  systemTheme: ResolvedTheme;
   isDark: boolean;
   setTheme: (next: ThemeMode) => void;
   toggleTheme: () => void;
@@ -21,10 +24,21 @@ export interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
+function getSystemTheme(): ResolvedTheme {
+  if (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches
+  ) {
+    return 'dark';
+  }
+  return 'light';
+}
+
 function readStoredTheme(): ThemeMode {
   try {
     const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (raw === 'dark' || raw === 'light') {
+    if (raw === 'dark' || raw === 'light' || raw === 'system') {
       return raw;
     }
   } catch {
@@ -41,22 +55,69 @@ function persistTheme(theme: ThemeMode): void {
   }
 }
 
-function applyThemeToDocument(theme: ThemeMode): void {
+function applyThemeToDocument(
+  theme: ThemeMode,
+  resolvedTheme: ResolvedTheme,
+): void {
   const root = document.documentElement;
-  if (theme === 'dark') {
+  if (resolvedTheme === 'dark') {
     root.setAttribute('data-theme', 'Dark');
   } else {
     root.removeAttribute('data-theme');
   }
-  root.style.colorScheme = theme;
+  root.style.colorScheme = resolvedTheme;
+
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (meta) {
+    meta.setAttribute(
+      'content',
+      theme === 'system' ? 'light dark' : resolvedTheme,
+    );
+  }
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>(() => readStoredTheme());
+  const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(() =>
+    getSystemTheme(),
+  );
 
+  const resolvedTheme: ResolvedTheme =
+    theme === 'system' ? systemTheme : theme;
+
+  // Terapkan tema ke DOM setiap kali preferensi atau tema sistem berubah
   useEffect(() => {
-    applyThemeToDocument(theme);
-  }, [theme]);
+    applyThemeToDocument(theme, resolvedTheme);
+  }, [theme, resolvedTheme]);
+
+  // Dengarkan perubahan preferensi OS (prefers-color-scheme) secara real-time tanpa menghapus preferensi tersimpan
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleMediaChange = (event: MediaQueryListEvent) => {
+      setSystemTheme(event.matches ? 'dark' : 'light');
+    };
+
+    mediaQuery.addEventListener('change', handleMediaChange);
+    return () => mediaQuery.removeEventListener('change', handleMediaChange);
+  }, []);
+
+  // Sinkronisasi tema lintas tab browser melalui event storage
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== THEME_STORAGE_KEY) return;
+      const next = event.newValue;
+      if (next === 'light' || next === 'dark' || next === 'system') {
+        setThemeState(next);
+      } else if (next === null) {
+        setThemeState('light');
+      }
+    };
+
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
 
   const setTheme = useCallback((next: ThemeMode) => {
     setThemeState(next);
@@ -65,7 +126,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const toggleTheme = useCallback(() => {
     setThemeState((prev) => {
-      const next: ThemeMode = prev === 'dark' ? 'light' : 'dark';
+      const currentResolved: ResolvedTheme =
+        prev === 'system' ? getSystemTheme() : prev;
+      const next: ThemeMode = currentResolved === 'dark' ? 'light' : 'dark';
       persistTheme(next);
       return next;
     });
@@ -74,11 +137,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const value = useMemo<ThemeContextValue>(
     () => ({
       theme,
-      isDark: theme === 'dark',
+      resolvedTheme,
+      systemTheme,
+      isDark: resolvedTheme === 'dark',
       setTheme,
       toggleTheme,
     }),
-    [theme, setTheme, toggleTheme],
+    [theme, resolvedTheme, systemTheme, setTheme, toggleTheme],
   );
 
   return (
