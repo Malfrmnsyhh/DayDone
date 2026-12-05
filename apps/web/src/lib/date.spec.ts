@@ -7,6 +7,7 @@ import {
   getCurrentWeekDates,
   getMissingWeekdays,
   getTodayLocalDateString,
+  isValidLocalDateString,
   parseLocalDate,
   shiftLocalDateString,
 } from './date.js';
@@ -100,6 +101,15 @@ describe('getMissingWeekdays (FR-13)', () => {
 });
 
 describe('Weekly Date Strip & Streak Helpers (W3)', () => {
+  it('isValidLocalDateString menerima tanggal kalender nyata dan menolak tanggal mustahil', () => {
+    expect(isValidLocalDateString('2026-11-05')).toBe(true);
+    expect(isValidLocalDateString('2024-02-29')).toBe(true);
+    expect(isValidLocalDateString('2026-02-29')).toBe(false);
+    expect(isValidLocalDateString('2026-02-31')).toBe(false);
+    expect(isValidLocalDateString('2026-13-01')).toBe(false);
+    expect(isValidLocalDateString('bukan-tanggal')).toBe(false);
+  });
+
   it('shiftLocalDateString menggeser tanggal melewati batas bulan dan tahun kabisat', () => {
     expect(shiftLocalDateString('2026-11-01', -1)).toBe('2026-10-31');
     expect(shiftLocalDateString('2026-12-31', 1)).toBe('2027-01-01');
