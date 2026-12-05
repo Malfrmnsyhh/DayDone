@@ -1,0 +1,2 @@
+# Script shell wajib LF supaya bisa dieksekusi di dalam kontainer Linux
+*.sh text eol=lf

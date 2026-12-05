@@ -48,6 +48,11 @@ COPY --from=deployer /prod/api /app
 COPY --from=builder /workspace/apps/api/dist /app/dist
 COPY --from=builder /workspace/apps/api/prisma /app/prisma
 COPY --from=builder /workspace/apps/api/prisma.config.ts /app/prisma.config.ts
+COPY --from=builder /workspace/apps/api/docker-entrypoint.sh /app/docker-entrypoint.sh
+
+# Normalize CRLF (checkout dari Windows) agar shebang entrypoint tetap valid
+RUN sed -i 's/\r$//' /app/docker-entrypoint.sh && \
+    chmod +x /app/docker-entrypoint.sh
 
 # Run container as unprivileged non-root user 'node'
 RUN chown -R node:node /app
@@ -56,5 +61,8 @@ USER node
 
 EXPOSE 3000
 
-CMD ["pnpm", "run", "start:prod"]
+# Entrypoint menjalankan `node dist/main.js` langsung (tanpa pnpm/corepack,
+# yang butuh akses tulis ke /pnpm dan tidak tersedia bagi user `node`).
+# Migrasi database dijalankan terpisah; lihat apps/api/docker-entrypoint.sh.
+ENTRYPOINT ["/app/docker-entrypoint.sh"]
 
