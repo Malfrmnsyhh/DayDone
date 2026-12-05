@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   THEME_STORAGE_KEY,
@@ -7,10 +7,11 @@ import {
 } from './theme-context.js';
 
 function ThemeConsumer() {
-  const { theme, isDark, setTheme, toggleTheme } = useTheme();
+  const { theme, resolvedTheme, isDark, setTheme, toggleTheme } = useTheme();
   return (
     <div>
       <span data-testid="theme-value">{theme}</span>
+      <span data-testid="resolved-value">{resolvedTheme}</span>
       <span data-testid="is-dark">{String(isDark)}</span>
       <button type="button" onClick={toggleTheme}>
         Toggle Theme
@@ -20,6 +21,9 @@ function ThemeConsumer() {
       </button>
       <button type="button" onClick={() => setTheme('light')}>
         Set Light
+      </button>
+      <button type="button" onClick={() => setTheme('system')}>
+        Set System
       </button>
     </div>
   );
@@ -112,5 +116,68 @@ describe('ThemeProvider & useTheme', () => {
     );
 
     consoleSpy.mockRestore();
+  });
+
+  it('mendukung mode system dan bereaksi real-time terhadap prefers-color-scheme', () => {
+    let mediaListener: ((e: MediaQueryListEvent) => void) | null = null;
+    let matchesDark = true;
+
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockImplementation(() => ({
+        get matches() {
+          return matchesDark;
+        },
+        media: '(prefers-color-scheme: dark)',
+        addEventListener: (_event: string, cb: (e: MediaQueryListEvent) => void) => {
+          mediaListener = cb;
+        },
+        removeEventListener: vi.fn(),
+      })),
+    );
+
+    render(
+      <ThemeProvider>
+        <ThemeConsumer />
+      </ThemeProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Set System' }));
+    expect(screen.getByTestId('theme-value')).toHaveTextContent('system');
+    expect(screen.getByTestId('resolved-value')).toHaveTextContent('dark');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('Dark');
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('system');
+
+    // OS berpindah ke light -> UI otomatis ikut light saat mode = system
+    matchesDark = false;
+    act(() => {
+      mediaListener?.({ matches: false } as MediaQueryListEvent);
+    });
+    expect(screen.getByTestId('resolved-value')).toHaveTextContent('light');
+    expect(document.documentElement.getAttribute('data-theme')).toBeNull();
+
+    vi.unstubAllGlobals();
+  });
+
+  it('menyinkronkan perubahan tema lintas tab melalui event storage', () => {
+    render(
+      <ThemeProvider>
+        <ThemeConsumer />
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByTestId('theme-value')).toHaveTextContent('light');
+
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: THEME_STORAGE_KEY,
+          newValue: 'dark',
+        }),
+      );
+    });
+
+    expect(screen.getByTestId('theme-value')).toHaveTextContent('dark');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('Dark');
   });
 });
