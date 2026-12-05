@@ -5,7 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>DayDone — Logbook Magang Harian</title>
     <meta name="description" content="Aplikasi pencatatan logbook harian magang praktis dengan integrasi Google Drive pribadi." />
+    <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#5B4AD6" />
+    <script>
+      try {
+        var t = window.localStorage.getItem('daydone_theme');
+        var isDark =
+          t === 'dark' ||
+          (t === 'system' &&
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (isDark) {
+          document.documentElement.setAttribute('data-theme', 'Dark');
+          document.documentElement.style.colorScheme = 'dark';
+        } else {
+          document.documentElement.removeAttribute('data-theme');
+          document.documentElement.style.colorScheme = 'light';
+        }
+      } catch (_e) {}
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <!-- DayDone Typography: Poppins (Display/Heading) + Inter (UI/Body) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
