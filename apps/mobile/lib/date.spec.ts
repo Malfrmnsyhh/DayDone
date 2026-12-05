@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  calculateLogStreak,
   formatDateIndonesian,
   formatMonthYearIndonesian,
   formatShortDateIndonesian,
   getCurrentLocalMonthString,
+  getCurrentWeekDates,
   getMissingWeekdays,
   getTodayLocalDateString,
   isValidDateString,
@@ -80,5 +82,88 @@ describe('mobile date helpers', () => {
       '2026-11-06',
     );
     expect(missing).toEqual(['2026-11-03', '2026-11-05', '2026-11-06']);
+  });
+});
+
+describe('getCurrentWeekDates', () => {
+  it('selalu mulai Senin dan berisi 7 tanggal', () => {
+    // 2026-12-03 adalah hari Kamis
+    const week = getCurrentWeekDates('2026-12-03');
+
+    expect(week).toHaveLength(7);
+    expect(week[0]).toBe('2026-11-30'); // Senin
+    expect(week[6]).toBe('2026-12-06'); // Minggu
+  });
+
+  it('memperlakukan Minggu sebagai hari terakhir pekan yang sama', () => {
+    // 2026-12-06 adalah hari Minggu, bukan awal pekan baru
+    const week = getCurrentWeekDates('2026-12-06');
+
+    expect(week[0]).toBe('2026-11-30');
+    expect(week[6]).toBe('2026-12-06');
+  });
+
+  it('benar saat pekan melintasi batas bulan dan tahun', () => {
+    // 2027-01-01 adalah hari Jumat
+    const week = getCurrentWeekDates('2027-01-01');
+
+    expect(week[0]).toBe('2026-12-28');
+    expect(week).toContain('2026-12-31');
+    expect(week).toContain('2027-01-01');
+    expect(week[6]).toBe('2027-01-03');
+  });
+});
+
+describe('calculateLogStreak', () => {
+  it('mengembalikan 0 bila belum ada logbook', () => {
+    expect(calculateLogStreak([], '2026-12-04')).toBe(0);
+  });
+
+  it('menghitung hari berurutan mundur dari hari ini', () => {
+    const streak = calculateLogStreak(
+      ['2026-12-02', '2026-12-03', '2026-12-04'],
+      '2026-12-04',
+    );
+
+    expect(streak).toBe(3);
+  });
+
+  it('belum memutus streak bila hari ini belum diisi', () => {
+    // 2026-12-04 (Jumat) belum diisi, hitung mulai dari Kamis
+    const streak = calculateLogStreak(
+      ['2026-12-02', '2026-12-03'],
+      '2026-12-04',
+    );
+
+    expect(streak).toBe(2);
+  });
+
+  it('melewati akhir pekan tanpa logbook', () => {
+    // 2026-12-05 Sabtu & 2026-12-06 Minggu kosong, streak Jumat ke Senin utuh
+    const streak = calculateLogStreak(
+      ['2026-12-04', '2026-12-07'],
+      '2026-12-07',
+    );
+
+    expect(streak).toBe(2);
+  });
+
+  it('memutus streak pada hari kerja yang kosong', () => {
+    // 2026-12-03 (Kamis) kosong
+    const streak = calculateLogStreak(
+      ['2026-12-02', '2026-12-04'],
+      '2026-12-04',
+    );
+
+    expect(streak).toBe(1);
+  });
+
+  it('ikut menghitung logbook yang diisi di akhir pekan', () => {
+    const streak = calculateLogStreak(
+      ['2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07'],
+      '2026-12-07',
+    );
+
+    expect(streak).toBe(4);
   });
 });

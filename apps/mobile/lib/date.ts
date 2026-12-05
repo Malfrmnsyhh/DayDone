@@ -132,3 +132,58 @@ export function getMissingWeekdays(
 
   return missing;
 }
+
+/**
+ * Mengembalikan 7 tanggal YYYY-MM-DD minggu berjalan, selalu dimulai Senin
+ * dan diakhiri Minggu, berdasarkan kalender lokal. Dipakai Weekly Date Strip.
+ */
+export function getCurrentWeekDates(
+  today: string = getTodayLocalDateString(),
+): string[] {
+  const date = parseLocalDate(today);
+  const dayOfWeek = date.getDay(); // 0 = Minggu, 1 = Senin, ..., 6 = Sabtu
+  const offsetToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+  const monday = shiftLocalDateString(today, offsetToMonday);
+
+  return Array.from({ length: 7 }, (_, index) =>
+    shiftLocalDateString(monday, index),
+  );
+}
+
+/**
+ * Menghitung streak hari magang berurutan mundur dari `today`.
+ * - Bila `today` belum diisi, perhitungan mulai dari kemarin supaya streak
+ *   belum dianggap patah sebelum pengguna pulang.
+ * - Akhir pekan tanpa logbook dilewati agar streak hari kerja tetap terjaga;
+ *   bila pengguna tetap mengisi di akhir pekan, hari itu ikut dihitung.
+ */
+export function calculateLogStreak(
+  loggedDates: readonly string[],
+  today: string = getTodayLocalDateString(),
+): number {
+  if (loggedDates.length === 0) return 0;
+
+  const logged = new Set(loggedDates);
+  let cursor = logged.has(today) ? today : shiftLocalDateString(today, -1);
+  let streak = 0;
+
+  // Batas aman 366 iterasi untuk mencegah loop tak terbatas
+  for (let i = 0; i < 366; i++) {
+    if (logged.has(cursor)) {
+      streak += 1;
+      cursor = shiftLocalDateString(cursor, -1);
+      continue;
+    }
+
+    const weekday = parseLocalDate(cursor).getDay();
+    const isWeekend = weekday === 0 || weekday === 6;
+    if (isWeekend) {
+      cursor = shiftLocalDateString(cursor, -1);
+      continue;
+    }
+
+    break;
+  }
+
+  return streak;
+}
