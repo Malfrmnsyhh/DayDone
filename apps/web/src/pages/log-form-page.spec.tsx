@@ -205,4 +205,133 @@ describe('LogFormPage Component', () => {
       expect(link).toHaveAttribute('href', '/logs/conflict-target-id');
     });
   });
+
+  it('proteksi unsaved changes: memblokir navigasi SPA via ConfirmModal dan mengaktifkan beforeunload', async () => {
+    render(
+      <TestWrapper initialEntries={['/logs/new']} routePath="/logs/new">
+        <LogFormPage />
+      </TestWrapper>,
+    );
+
+    const descInput = screen.getByLabelText(/Deskripsi Kegiatan Magang/i);
+    fireEvent.change(descInput, { target: { value: 'Draf belum disimpan' } });
+
+    expect(screen.getByText('Perubahan Belum Tersimpan')).toBeInTheDocument();
+
+    // Verifikasi event beforeunload diblokir saat form kotor
+    const beforeUnloadEvent = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(beforeUnloadEvent);
+    expect(beforeUnloadEvent.defaultPrevented).toBe(true);
+
+    // Klik Batal -> useBlocker memunculkan modal konfirmasi
+    fireEvent.click(screen.getByRole('link', { name: 'Batal' }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: /Tinggalkan Halaman\?/i }),
+      ).toBeInTheDocument();
+    });
+
+    // Klik Lanjut Menulis -> tetap di halaman form dan draf tetap utuh
+    fireEvent.click(screen.getByRole('button', { name: 'Lanjut Menulis' }));
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('heading', { name: /Tinggalkan Halaman\?/i }),
+      ).not.toBeInTheDocument();
+    });
+    expect(descInput).toHaveValue('Draf belum disimpan');
+
+    // Klik Batal lagi lalu Ya, Tinggalkan -> navigasi lolos ke fallback route
+    fireEvent.click(screen.getByRole('link', { name: 'Batal' }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: 'Ya, Tinggalkan' }),
+      ).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Ya, Tinggalkan' }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('fallback-route')).toBeInTheDocument();
+    });
+  });
+
+  it('anti double-submit dan redirect sukses melewati useBlocker tanpa memunculkan modal konfirmasi', async () => {
+    let resolvePost: ((value: unknown) => void) | undefined;
+    const fetchMock = vi.fn().mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolvePost = resolve;
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <TestWrapper initialEntries={['/logs/new']} routePath="/logs/new">
+        <LogFormPage />
+      </TestWrapper>,
+    );
+
+    const descInput = screen.getByLabelText(/Deskripsi Kegiatan Magang/i);
+    fireEvent.change(descInput, { target: { value: 'Aktivitas magang selesai' } });
+
+    const submitBtn = screen.getByRole('button', { name: /Simpan Logbook/i });
+    fireEvent.click(submitBtn);
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('button', { name: /Menyimpan/i })).toBeDisabled();
+    });
+
+    resolvePost!({
+      ok: true,
+      status: 201,
+      json: async () => ({
+        id: 'created-log-1',
+        date: '2026-11-05',
+        description: 'Aktivitas magang selesai',
+        attachmentCount: 0,
+        attachments: [],
+        createdAt: '2026-11-05T00:00:00.000Z',
+        updatedAt: '2026-11-05T00:00:00.000Z',
+      }),
+    });
+
+    // Redirect langsung lolos ke rute detail (fallback-route di TestWrapper) tanpa diblokir ConfirmModal
+    await waitFor(() => {
+      expect(screen.getByTestId('fallback-route')).toBeInTheDocument();
+    });
+    expect(
+      screen.queryByRole('heading', { name: /Tinggalkan Halaman\?/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('query ?date= tanggal kalender mustahil (2026-02-31) atau masa depan (2099-01-01) diabaikan', () => {
+    const { unmount } = render(
+      <TestWrapper
+        initialEntries={['/logs/new?date=2026-02-31']}
+        routePath="/logs/new"
+      >
+        <LogFormPage />
+      </TestWrapper>,
+    );
+
+    expect(screen.getByLabelText(/Tanggal Logbook/i)).not.toHaveValue(
+      '2026-02-31',
+    );
+    unmount();
+
+    render(
+      <TestWrapper
+        initialEntries={['/logs/new?date=2099-01-01']}
+        routePath="/logs/new"
+      >
+        <LogFormPage />
+      </TestWrapper>,
+    );
+
+    expect(screen.getByLabelText(/Tanggal Logbook/i)).not.toHaveValue(
+      '2099-01-01',
+    );
+  });
 });
