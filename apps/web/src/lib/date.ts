@@ -86,6 +86,21 @@ export function getMissingWeekdays(
 }
 
 /**
+ * Memvalidasi bahwa string berformat YYYY-MM-DD dan merupakan tanggal kalender lokal nyata
+ * (menolak tanggal tidak valid seperti 2026-02-31 atau bulan 13).
+ */
+export function isValidLocalDateString(dateStr: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const parsed = new Date(year, month - 1, day);
+  return (
+    parsed.getFullYear() === year &&
+    parsed.getMonth() === month - 1 &&
+    parsed.getDate() === day
+  );
+}
+
+/**
  * Menggeser tanggal YYYY-MM-DD sebanyak `offsetDays` hari pada kalender lokal perangkat.
  */
 export function shiftLocalDateString(dateStr: string, offsetDays: number): string {
