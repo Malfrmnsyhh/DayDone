@@ -23,6 +23,13 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { CookieOptions, Request, Response } from 'express';
 import {
+  getClearRefreshCookieOptions,
+  getRefreshCookieOptions,
+  readCookieConfig,
+  REFRESH_COOKIE_NAME,
+  type CookieConfig,
+} from '../common/cookie.js';
+import {
   CurrentUser,
   type CurrentUserData,
 } from '../common/decorators/current-user.decorator.js';
@@ -48,19 +55,14 @@ import type {
 @Throttle({ default: { limit: 10, ttl: 60000 } })
 @Controller('auth')
 export class AuthController {
-  private readonly cookieSameSite: 'lax' | 'strict' | 'none';
-  private readonly cookieSecure: boolean;
+  private readonly cookieConfig: CookieConfig;
   private readonly refreshTtlDays: number;
 
   constructor(
     private readonly authService: AuthService,
     private readonly configService: ConfigService,
   ) {
-    this.cookieSameSite = this.configService.get<'lax' | 'strict' | 'none'>(
-      'COOKIE_SAMESITE',
-      'lax',
-    );
-    this.cookieSecure = this.configService.get<boolean>('COOKIE_SECURE', true);
+    this.cookieConfig = readCookieConfig(this.configService);
     this.refreshTtlDays = this.configService.get<number>(
       'REFRESH_TOKEN_TTL_DAYS',
       30,
@@ -68,22 +70,11 @@ export class AuthController {
   }
 
   private getCookieOptions(): CookieOptions {
-    return {
-      httpOnly: true,
-      secure: this.cookieSecure,
-      sameSite: this.cookieSameSite,
-      path: '/api/v1/auth',
-      maxAge: this.refreshTtlDays * 24 * 60 * 60 * 1000,
-    };
+    return getRefreshCookieOptions(this.cookieConfig, this.refreshTtlDays);
   }
 
   private getClearCookieOptions(): CookieOptions {
-    return {
-      httpOnly: true,
-      secure: this.cookieSecure,
-      sameSite: this.cookieSameSite,
-      path: '/api/v1/auth',
-    };
+    return getClearRefreshCookieOptions(this.cookieConfig);
   }
 
   @Public()
@@ -150,7 +141,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthResponse> {
     const oldRefreshToken =
-      dto.platform === 'WEB' ? req.cookies?.daydone_rt : undefined;
+      dto.platform === 'WEB' ? req.cookies?.[REFRESH_COOKIE_NAME] : undefined;
 
     const result = await this.authService.googleLogin(
       dto,
@@ -160,7 +151,7 @@ export class AuthController {
 
     if (dto.platform === 'WEB') {
       res.cookie(
-        'daydone_rt',
+        REFRESH_COOKIE_NAME,
         result.rawSessionRefreshToken,
         this.getCookieOptions(),
       );
@@ -235,7 +226,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<RefreshResponse> {
-    const cookieToken = req.cookies?.daydone_rt;
+    const cookieToken = req.cookies?.[REFRESH_COOKIE_NAME];
 
     // Bila refresh token ada di cookie atau request web
     if (cookieToken || (!dto.refreshToken && xRequestedWith)) {
@@ -257,7 +248,7 @@ export class AuthController {
 
       // Rotasi cookie refresh token dengan opsi yang persis sama
       res.cookie(
-        'daydone_rt',
+        REFRESH_COOKIE_NAME,
         result.rawSessionRefreshToken,
         this.getCookieOptions(),
       );
@@ -319,7 +310,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
-    const cookieToken = req.cookies?.daydone_rt;
+    const cookieToken = req.cookies?.[REFRESH_COOKIE_NAME];
 
     if (cookieToken || xRequestedWith) {
       if (xRequestedWith !== 'daydone-web') {
@@ -328,7 +319,7 @@ export class AuthController {
         );
       }
 
-      res.clearCookie('daydone_rt', this.getClearCookieOptions());
+      res.clearCookie(REFRESH_COOKIE_NAME, this.getClearCookieOptions());
 
       if (cookieToken) {
         await this.authService.logout(cookieToken);
