@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 
+import { MonthlyExportCard } from '@/components/monthly-export-card';
 import { DOCK_SCROLL_CLEARANCE } from '@/components/navigation/floating-dock';
 import { BentoCard } from '@/components/ui/bento-card';
 import { PersonalHeader } from '@/components/ui/personal-header';
@@ -362,6 +363,9 @@ export default function StatsScreen() {
             />
           </View>
         </BentoCard>
+
+        {/* Ekspor rekap bulan aktif (PDF/DOCX), sinkron dengan `month` di atas */}
+        <MonthlyExportCard month={month} />
 
         {/* Daftar hari kerja kosong, langsung bisa diisi */}
         {missingWeekdays.length > 0 ? (
