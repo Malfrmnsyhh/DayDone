@@ -235,6 +235,21 @@ describe('Logs & Auth Isolation (e2e)', () => {
       expect(res.body.meta.totalPages).toBe(1);
     });
 
+    it('GET /api/v1/logs: item daftar memuat descriptionSnippet & firstAttachmentThumbnailUrl', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/logs')
+        .set('Authorization', `Bearer ${tokenA}`);
+
+      expect(res.status).toBe(200);
+      for (const item of res.body.data) {
+        expect(typeof item.descriptionSnippet).toBe('string');
+        expect(item.descriptionSnippet.length).toBeGreaterThan(0);
+        expect(item.descriptionSnippet).toBe(item.description);
+        expect(item.attachmentCount).toBe(0);
+        expect(item.firstAttachmentThumbnailUrl).toBeNull();
+      }
+    });
+
     it('GET /api/v1/logs: filter search case-insensitive', async () => {
       const res = await request(app.getHttpServer())
         .get('/api/v1/logs?search=prisma')

@@ -23,6 +23,19 @@ export interface LogResponse {
 
 export interface LogListItemResponse extends LogResponse {
   attachmentCount: number;
+  /** Cuplikan deskripsi (maks. 200 karakter) untuk kartu daftar. */
+  descriptionSnippet: string;
+  /** URL bertanda tangan lampiran pertama; null bila tidak ada / Drive perlu dihubungkan ulang. */
+  firstAttachmentThumbnailUrl: string | null;
+}
+
+export const DESCRIPTION_SNIPPET_MAX_LENGTH = 200;
+
+export function toDescriptionSnippet(description: string): string {
+  const text = description.trim();
+  return text.length > DESCRIPTION_SNIPPET_MAX_LENGTH
+    ? `${text.slice(0, DESCRIPTION_SNIPPET_MAX_LENGTH).trimEnd()}…`
+    : text;
 }
 
 export interface PaginatedLogsResponse {
@@ -105,25 +118,29 @@ export function toLogListItemResponse(
   const attachmentCount =
     log._count?.attachments ?? log.attachments?.length ?? 0;
 
+  const attachments = (log.attachments ?? []).map((att, index) => {
+    const urlInfo = index === 0 && buildUrl ? buildUrl(att.id) : null;
+    return {
+      id: att.id,
+      fileName: att.fileName,
+      mimeType: att.mimeType,
+      sizeBytes: att.sizeBytes,
+      width: att.width,
+      height: att.height,
+      position: att.position,
+      url: urlInfo?.url ?? null,
+      urlExpiresAt: urlInfo?.urlExpiresAt ?? null,
+    };
+  });
+
   return {
     id: log.id,
     date: fromDbDate(log.date),
     description: log.description,
-    attachments: (log.attachments ?? []).map((att, index) => {
-      const urlInfo = index === 0 && buildUrl ? buildUrl(att.id) : null;
-      return {
-        id: att.id,
-        fileName: att.fileName,
-        mimeType: att.mimeType,
-        sizeBytes: att.sizeBytes,
-        width: att.width,
-        height: att.height,
-        position: att.position,
-        url: urlInfo?.url ?? null,
-        urlExpiresAt: urlInfo?.urlExpiresAt ?? null,
-      };
-    }),
+    descriptionSnippet: toDescriptionSnippet(log.description),
+    attachments,
     attachmentCount,
+    firstAttachmentThumbnailUrl: attachments[0]?.url ?? null,
     createdAt: log.createdAt.toISOString(),
     updatedAt: log.updatedAt.toISOString(),
   };

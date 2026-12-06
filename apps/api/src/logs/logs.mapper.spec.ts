@@ -96,4 +96,51 @@ describe('Logs Mapper', () => {
     );
     expect(res.attachments[1]?.url).toBeNull();
   });
-});
+
+  describe('descriptionSnippet & firstAttachmentThumbnailUrl (daftar)', () => {
+    const mockBuildUrl = (id: string) => ({
+      url: `https://api.daydone.local/attachments/${id}/content?token=abc`,
+      urlExpiresAt: '2026-11-03T10:05:00.000Z',
+    });
+
+    it('descriptionSnippet = deskripsi pendek apa adanya (di-trim)', () => {
+      const res = toLogListItemResponse({
+        ...dummyLog,
+        description: '  Rapat harian  ',
+      });
+      expect(res.descriptionSnippet).toBe('Rapat harian');
+      expect(res.description).toBe('  Rapat harian  ');
+    });
+
+    it('descriptionSnippet dipotong 200 karakter + elipsis untuk deskripsi panjang', () => {
+      const res = toLogListItemResponse({
+        ...dummyLog,
+        description: 'a'.repeat(5000),
+      });
+      expect(res.descriptionSnippet).toBe(`${'a'.repeat(200)}…`);
+      expect(res.description).toHaveLength(5000);
+    });
+
+    it('descriptionSnippet tepat 200 karakter tidak dipotong', () => {
+      const res = toLogListItemResponse({
+        ...dummyLog,
+        description: 'b'.repeat(200),
+      });
+      expect(res.descriptionSnippet).toBe('b'.repeat(200));
+    });
+
+    it('firstAttachmentThumbnailUrl = URL lampiran pertama', () => {
+      const res = toLogListItemResponse(dummyLog, mockBuildUrl);
+      expect(res.firstAttachmentThumbnailUrl).toBe(
+        'https://api.daydone.local/attachments/att-uuid-1/content?token=abc',
+      );
+    });
+
+    it('firstAttachmentThumbnailUrl null bila tanpa lampiran atau tanpa buildUrl', () => {
+      expect(
+        toLogListItemResponse({ ...dummyLog, attachments: [] }, mockBuildUrl)
+          .firstAttachmentThumbnailUrl,
+      ).toBeNull();
+      expect(toLogListItemResponse(dummyLog).firstAttachmentThumbnailUrl).toBeNull();
+    });
+  });});
