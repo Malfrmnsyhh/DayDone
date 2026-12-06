@@ -2,7 +2,7 @@
 
 > Diperbarui oleh agent atau pemilik setiap selesai task. Kode di repo adalah sumber kebenaran; bila berbeda dengan catatan ini, perbaiki catatan ini.
 
-**Terakhir diperbarui:** 6 Desember 2026 (**Export Engine Rekap Logbook Bulanan (PDF & DOCX) Fase E1 — backend SELESAI**; UI web/mobile menyusul di E2/E3. **Integrasi Design System FigCraft Track 2 Mobile SELESAI — M1 s.d. M4** + **3 utang teknis deploy M9 beres & terverifikasi di image Docker nyata** + **Track 2 Mobile & M8-7 terverifikasi langsung di perangkat Android fisik**. Riwayat sebelumnya: Track 1 Web selesai 100% — W1 s.d. W6: `SettingsPage` Frame `07A`/`07B` + Danger Zone `"HAPUS"`, `ThemeProvider` 3-mode `Light`/`Dark`/`System` + anti-FOUC + sync lintas tab, pembersihan `LoadingScreen` hingga **0 sisa warna hardcoded** di seluruh `apps/web/src`, optimasi chunk `form-vendor` menurunkan main chunk ke `373,42 kB`; seluruh monorepo lint/build/340 test lolos 100%)
+**Terakhir diperbarui:** 6 Desember 2026 (**Export Rekap Logbook Bulanan (PDF & DOCX): Fase E1 backend + Fase E2 web SELESAI**; UI mobile menyusul di E3. **Integrasi Design System FigCraft Track 2 Mobile SELESAI — M1 s.d. M4** + **3 utang teknis deploy M9 beres & terverifikasi di image Docker nyata** + **Track 2 Mobile & M8-7 terverifikasi langsung di perangkat Android fisik**. Riwayat sebelumnya: Track 1 Web selesai 100% — W1 s.d. W6: `SettingsPage` Frame `07A`/`07B` + Danger Zone `"HAPUS"`, `ThemeProvider` 3-mode `Light`/`Dark`/`System` + anti-FOUC + sync lintas tab, pembersihan `LoadingScreen` hingga **0 sisa warna hardcoded** di seluruh `apps/web/src`, optimasi chunk `form-vendor` menurunkan main chunk ke `373,42 kB`; seluruh monorepo lint/build/340 test lolos 100%)
 
 ## Status per milestone
 
@@ -18,7 +18,7 @@
 | M7 Paket shared dan web dashboard | Selesai — Fase A, B, C selesai (M7-11 deploy Vercel ditunda ke M9) |
 | M8 Aplikasi mobile | Logic-First MVP selesai (M8-1 s.d. M8-7 selesai & seluruhnya terverifikasi di HP Android fisik; EAS Build menyusul) |
 | Integrasi UI/UX FigCraft (`docs/09-ui-integration-plan.md`) | **Selesai — Track 1 Web (W1–W6) & Track 2 Mobile (M1–M4)**. Web & mobile memakai token yang sama, Light/Dark/System aktif di kedua platform. Track 2 Mobile **terverifikasi langsung di perangkat Android fisik** (6 Desember 2026) |
-| Export Rekap Logbook Bulanan (PDF & DOCX) | **Fase E1 (`packages/shared` + `apps/api`) selesai** — `GET /logs/export`. Fase E2 (web) & E3 (mobile) belum dimulai |
+| Export Rekap Logbook Bulanan (PDF & DOCX) | **Fase E1 (`packages/shared` + `apps/api`) & Fase E2 (`apps/web`) selesai** — `GET /logs/export` + kartu "Ekspor Rekap Bulanan" di dashboard web. Fase E3 (mobile) belum dimulai |
 | M9 Rilis & Deploy produksi | Belum dimulai — 3 utang teknis prasyarat (CMD Dockerfile, cookie lintas situs, Swagger produksi) sudah beres |
 
 ## Detail
@@ -344,10 +344,21 @@ Fitur lokal jalur cepat: **tanpa perubahan `schema.prisma`** (kolom `Jam` memaka
 - [x] Verifikasi: `pnpm lint` (0/0), `pnpm build`, `pnpm test` (**426 test lolos**: 18 shared, 85 mobile, 216 api, 107 web), `pnpm --filter api test:e2e` (**69 test lolos**). Pure-JS, tanpa rebuild APK.
 - [ ] Menunggu cek visual pemilik di HP fisik (kartu Riwayat Light/Dark, StatusBar, label hari) dan review berkas stress-test E1 (`%TEMP%\daydone-stress-2026-11.pdf` / `.docx`).
 
+### Export Rekap Logbook — Fase E2 Web (6 Desember 2026)
+
+Hanya `apps/web` (+ `docs/progress.md`); **0 dependensi baru**; `apps/api`, `apps/mobile`, `packages/shared`, `uiux/` tidak disentuh.
+
+- [x] **`apps/web/src/api/client.ts`:** logika request + 401 single-flight refresh diekstrak menjadi `apiFetchResponse(path, options): Promise<Response>` (mengembalikan `Response` mentah 2xx, `ApiError` untuk non-2xx); `apiFetch` kini pembungkus tipis yang mem-parse JSON. Perilaku `apiFetch` tidak berubah (14 test `client.spec.ts` tetap lolos); unduhan biner memakai jalur refresh yang sama persis tanpa menyalin logika 401.
+- [x] **`apps/web/src/api/exports.ts`:** `downloadMonthlyExport(month, format)` → `GET /logs/export?month&format&tz`, `tz` dari `Intl.DateTimeFormat().resolvedOptions().timeZone` (`getExportTimeZone`, fallback `DEFAULT_EXPORT_TIMEZONE`); nama berkas dari `Content-Disposition` (`parseContentDispositionFileName`: `filename*` UTF-8 > `filename`, komponen path dibuang) dengan fallback `buildExportFileName`; unduhan lewat anchor sementara dan `URL.revokeObjectURL` selalu dipanggil di `finally` (ditunda satu tick agar unduhan tidak dibatalkan browser). 12 test (`exports.spec.ts` + `exports-helpers.spec.ts`): sukses PDF/DOCX, fallback nama berkas, 401 → refresh → retry, refresh gagal (`SESSION_EXPIRED`), 400 → `ApiError`, `click()` melempar error, path traversal, fallback zona waktu.
+- [x] **`apps/web/src/lib/date.ts`:** `shiftLocalMonthString` (aritmetika indeks bulan, bebas zona waktu/tanggal 31) dan `formatMonthYearIndonesian` + 3 test.
+- [x] **`components/dashboard/monthly-export-card.tsx`:** kartu "Ekspor Rekap Bulanan" di Dashboard (di bawah `MonthStatsCard`): stepper `← Bulan Tahun →` (mundur bebas, `→` nonaktif di bulan lokal berjalan), tombol pill **Unduh PDF** (`dark`) dan **Unduh DOCX** (`secondary`) dari primitif `Button`/`Card`; 100% token FigCraft. Guard: `isExportingRef` (klik ganda sinkron) + state `exportingFormat` yang menonaktifkan seluruh kontrol dan menampilkan spinner "Menyiapkan PDF...", `aria-busy`, `isMountedRef` (tanpa `setState` setelah unmount), error `role="alert"` yang dapat ditutup dan otomatis hilang saat ganti bulan/unduhan baru, pesan jaringan berbahasa Indonesia. 8 component test (`monthly-export-card.spec.tsx` + `.guards.spec.tsx`) + 1 assertion di `dashboard-page.spec.tsx`; 0 warning `act(...)`.
+- [x] Verifikasi: `pnpm lint` (0 warning, 0 error), `pnpm build` (chunk utama web **379,19 kB**, naik 5,8 kB dari 373,42 kB, tetap < 500 kB), `pnpm test` (**449 test lolos**: 18 shared, 85 mobile, 216 api, 130 web).
+- [ ] Menunggu cek visual pemilik di browser (tata letak kartu Light & Dark, unduhan PDF & DOCX bulan November 2026) sebelum Fase E3.
+
 ## Task berikutnya untuk agent
 
 1. ~~Uji di HP fisik (menutup M8-7 & gerbang verifikasi Track 2).~~ **Selesai 6 Desember 2026** — dikonfirmasi pemilik di perangkat Android fisik.
-2. **Export Rekap Logbook — Fase E2 (web) & E3 (mobile)**: tombol/menu unduh PDF & DOCX per bulan yang memanggil `GET /logs/export` (kirim `tz` dari `Intl.DateTimeFormat().resolvedOptions().timeZone`). Di web unduh lewat `fetch` + Bearer (bukan `<a href>`) lalu `Blob`; di mobile lewat `expo-file-system` + `expo-sharing` (modul native, perlu rebuild APK). Verifikasi visual berkas oleh pemilik.
+2. **Export Rekap Logbook — Fase E3 (mobile)**: ~~E2 web~~ **selesai 6 Desember 2026**. E3: tombol unduh/bagikan PDF & DOCX per bulan di HP yang memanggil `GET /logs/export` (kirim `tz` dari `Intl.DateTimeFormat().resolvedOptions().timeZone`), memakai `expo-file-system` + `expo-sharing` (modul native, **perlu rebuild APK**). Verifikasi visual berkas oleh pemilik.
 3. **Milestone M9 — Rilis & Deploy Produksi**: deploy API ke Render/Railway (M9-0), deploy Web ke Vercel (M7-11), custom domain (M9-1, sekaligus mengembalikan `COOKIE_SAMESITE` ke `lax`), lalu checklist M9-4 & M9-5.
 4. **M8-7 EAS Build** (`preview` APK & `production` AAB) beserta pendaftaran SHA-1 EAS di Google Cloud.
 
