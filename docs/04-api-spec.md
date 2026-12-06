@@ -225,6 +225,38 @@ Response `200`:
 
 Error: `400` bila parameter `month` tidak disertakan atau formatnya bukan `YYYY-MM` (misal `2026-13` atau string acak). `401` bila tanpa token atau token kedaluwarsa.
 
+### `GET /logs/export`
+
+Mengunduh rekap logbook satu bulan milik pengguna sebagai berkas PDF atau DOCX. Dokumen dibuat di server (pdfkit / docx, murni JS) dan tidak mengunduh foto dari Drive.
+
+Query:
+
+| Param | Tipe | Keterangan |
+|---|---|---|
+| `month` | string, wajib | Format `YYYY-MM` (contoh: `2026-11`) |
+| `format` | enum, wajib | `pdf` atau `docx` |
+| `tz` | string, opsional | Zona waktu IANA untuk kolom `Jam` (default `Asia/Jakarta`; maks. 64 karakter). Offset seperti `+07:00` ditolak |
+
+Response `200` (berkas biner):
+
+| Format | `Content-Type` | `Content-Disposition` |
+|---|---|---|
+| `pdf` | `application/pdf` | `attachment; filename="daydone-logbook-YYYY-MM.pdf"` |
+| `docx` | `application/vnd.openxmlformats-officedocument.wordprocessingml.document` | `attachment; filename="daydone-logbook-YYYY-MM.docx"` |
+
+Header tambahan: `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`.
+
+Isi dokumen:
+
+- Judul `Log Kegiatan — <Bulan Tahun>` (Bahasa Indonesia), sub-baris `<nama pengguna> · <n> entri logbook`.
+- Tabel kronologis (`date` naik): `No` | `Hari` | `Tanggal` | `Jam` | `Uraian Kegiatan` | `Foto`. `Jam` = `HH:mm` dari `createdAt` (waktu entri **dibuat**, bukan waktu kegiatan) pada zona waktu `tz`. `Foto` = `"{n} foto"` atau `"-"`.
+- Header tabel diulang di setiap halaman; footer `Halaman X dari Y`. Uraian panjang (hingga 5.000 karakter) dibungkus dan, bila melebihi satu halaman PDF, dilanjutkan di halaman berikutnya.
+- **Bulan tanpa logbook tetap `200`** (bukan `404`), berisi satu baris `Belum ada catatan logbook pada bulan ini.` Alasan: ini endpoint koleksi, sama seperti `GET /logs` (`data: []`) dan `GET /logs/stats` (`totalThisMonth: 0`); `404` dipakai untuk satu resource yang tidak ada.
+
+Hanya logbook milik pengguna terautentikasi yang disertakan. Rate limit: default 100 request/menit per IP.
+
+Error: `400` bila `month`/`format`/`tz` tidak valid atau hilang, `401` bila tanpa token atau token kedaluwarsa.
+
 ### `POST /logs`
 
 Request:

@@ -2,7 +2,7 @@
 
 > Diperbarui oleh agent atau pemilik setiap selesai task. Kode di repo adalah sumber kebenaran; bila berbeda dengan catatan ini, perbaiki catatan ini.
 
-**Terakhir diperbarui:** 6 Desember 2026 (**Integrasi Design System FigCraft Track 2 Mobile SELESAI — M1 s.d. M4** + **3 utang teknis deploy M9 beres & terverifikasi di image Docker nyata** + **Track 2 Mobile & M8-7 terverifikasi langsung di perangkat Android fisik**. Riwayat sebelumnya: Track 1 Web selesai 100% — W1 s.d. W6: `SettingsPage` Frame `07A`/`07B` + Danger Zone `"HAPUS"`, `ThemeProvider` 3-mode `Light`/`Dark`/`System` + anti-FOUC + sync lintas tab, pembersihan `LoadingScreen` hingga **0 sisa warna hardcoded** di seluruh `apps/web/src`, optimasi chunk `form-vendor` menurunkan main chunk ke `373,42 kB`; seluruh monorepo lint/build/340 test lolos 100%)
+**Terakhir diperbarui:** 6 Desember 2026 (**Export Engine Rekap Logbook Bulanan (PDF & DOCX) Fase E1 — backend SELESAI**; UI web/mobile menyusul di E2/E3. **Integrasi Design System FigCraft Track 2 Mobile SELESAI — M1 s.d. M4** + **3 utang teknis deploy M9 beres & terverifikasi di image Docker nyata** + **Track 2 Mobile & M8-7 terverifikasi langsung di perangkat Android fisik**. Riwayat sebelumnya: Track 1 Web selesai 100% — W1 s.d. W6: `SettingsPage` Frame `07A`/`07B` + Danger Zone `"HAPUS"`, `ThemeProvider` 3-mode `Light`/`Dark`/`System` + anti-FOUC + sync lintas tab, pembersihan `LoadingScreen` hingga **0 sisa warna hardcoded** di seluruh `apps/web/src`, optimasi chunk `form-vendor` menurunkan main chunk ke `373,42 kB`; seluruh monorepo lint/build/340 test lolos 100%)
 
 ## Status per milestone
 
@@ -18,6 +18,7 @@
 | M7 Paket shared dan web dashboard | Selesai — Fase A, B, C selesai (M7-11 deploy Vercel ditunda ke M9) |
 | M8 Aplikasi mobile | Logic-First MVP selesai (M8-1 s.d. M8-7 selesai & seluruhnya terverifikasi di HP Android fisik; EAS Build menyusul) |
 | Integrasi UI/UX FigCraft (`docs/09-ui-integration-plan.md`) | **Selesai — Track 1 Web (W1–W6) & Track 2 Mobile (M1–M4)**. Web & mobile memakai token yang sama, Light/Dark/System aktif di kedua platform. Track 2 Mobile **terverifikasi langsung di perangkat Android fisik** (6 Desember 2026) |
+| Export Rekap Logbook Bulanan (PDF & DOCX) | **Fase E1 (`packages/shared` + `apps/api`) selesai** — `GET /logs/export`. Fase E2 (web) & E3 (mobile) belum dimulai |
 | M9 Rilis & Deploy produksi | Belum dimulai — 3 utang teknis prasyarat (CMD Dockerfile, cookie lintas situs, Swagger produksi) sudah beres |
 
 ## Detail
@@ -320,11 +321,24 @@
 - [x] Pembersihan: branch cadangan `backup/m1-atomic-before-rebase` dihapus (lokal & remote `origin`).
 - **Aturan sesi:** dilarang `adb exec-out screencap -p > file.png` di Windows PowerShell (operator `>` merusak biner PNG menjadi UTF-16 dan memicu `400 invalid_request_error` pada API). Bila perlu tangkapan layar, pakai `adb shell screencap -p /sdcard/screen.png` lalu `adb pull`, atau minta pemilik mengecek langsung di layar HP.
 
+### Export Rekap Logbook Bulanan — Fase E1 Backend (6 Desember 2026)
+
+Fitur lokal jalur cepat: **tanpa perubahan `schema.prisma`** (kolom `Jam` memakai `createdAt`), tanpa menyentuh `apps/web` maupun `apps/mobile`.
+
+- [x] **`packages/shared`**: `EXPORT_FORMATS`, `DEFAULT_EXPORT_TIMEZONE`, `EXPORT_CONTENT_TYPES`, dan `exportLogsQuerySchema` (`month` `YYYY-MM` dibagi dengan `logStatsQuerySchema`; `format` `pdf|docx`; `tz` nama IANA divalidasi `Intl.DateTimeFormat`, default `Asia/Jakarta`, offset seperti `+07:00` ditolak) + 5 test.
+- [x] **`GET /api/v1/logs/export?month=&format=&tz=`** (`apps/api/src/exports/`): `export-formatter.ts` (fungsi murni: nama bulan/hari Indonesia UTC-safe, jam lokal `HH:mm` via `Intl` `hourCycle: 'h23'`, label foto, pembersihan karakter kontrol), `pdf-export.service.ts` (`pdfkit`), `docx-export.service.ts` (`docx`), `exports.service.ts` (query Prisma ter-scope `userId`, `orderBy date asc`, `_count attachments`), `exports.controller.ts` (Swagger lengkap, `Cache-Control: no-store`, `nosniff`), `exports.module.ts`. Helper `getMonthDateRange` ditambahkan ke `common/date.ts`.
+- [x] **Keputusan bulan kosong:** `200` berisi dokumen dengan satu baris *"Belum ada catatan logbook pada bulan ini."* (bukan `404`) — endpoint koleksi, konsisten dengan `GET /logs` dan `GET /logs/stats`.
+- [x] **PDF**: A4, tinggi baris dinamis, header tabel diulang di tiap halaman, footer `Halaman X dari Y`, dan baris yang lebih tinggi dari satu halaman (deskripsi 5.000 karakter) dipecah lintas halaman (`(lanjutan)`). **DOCX**: header tabel diulang oleh Word (`tblHeader`), tiap `\n` menjadi paragraf, footer field `PAGE`/`NUMPAGES`. Keduanya murni JS: tidak ada Puppeteer/Chromium/biner, `Dockerfile` tidak berubah.
+- [x] `ExportsModule` **harus** didaftarkan sebelum `LogsModule` di `app.module.ts` agar `/logs/export` tidak tertangkap `GET /logs/:id` (`ParseUUIDPipe`); komentar penjaga ada di kode dan jalur `200` e2e akan gagal bila urutan tertukar.
+- [x] Verifikasi: `pnpm lint` (0 warning, 0 error), `pnpm build`, `pnpm test` (**418 test lolos**: 17 shared, 83 mobile, 211 api, 107 web), `pnpm --filter api test:e2e` (**68 test lolos**, termasuk 8 test baru: 401, 400 `month`/`format`/`tz`, 200 PDF & DOCX dengan header + magic bytes, bulan kosong, isolasi lintas user). Build `dist/` ESM terbukti menghasilkan `%PDF-` dan `PK` dari Node langsung.
+- **Batasan yang diketahui:** (1) PDF memakai font standar Helvetica (Latin/WinAnsi) — emoji atau aksara non-Latin tidak tercetak benar, tetapi tidak membuat generator gagal; upgrade: sematkan font TTF. (2) Kolom `Jam` adalah waktu entri **dibuat**, bukan waktu kegiatan. (3) Belum ada verifikasi visual manual berkas di Word/PDF viewer oleh pemilik; dokumen hasil uji otomatis hanya memeriksa struktur.
+
 ## Task berikutnya untuk agent
 
 1. ~~Uji di HP fisik (menutup M8-7 & gerbang verifikasi Track 2).~~ **Selesai 6 Desember 2026** — dikonfirmasi pemilik di perangkat Android fisik.
-2. **Milestone M9 — Rilis & Deploy Produksi**: deploy API ke Render/Railway (M9-0), deploy Web ke Vercel (M7-11), custom domain (M9-1, sekaligus mengembalikan `COOKIE_SAMESITE` ke `lax`), lalu checklist M9-4 & M9-5.
-3. **M8-7 EAS Build** (`preview` APK & `production` AAB) beserta pendaftaran SHA-1 EAS di Google Cloud.
+2. **Export Rekap Logbook — Fase E2 (web) & E3 (mobile)**: tombol/menu unduh PDF & DOCX per bulan yang memanggil `GET /logs/export` (kirim `tz` dari `Intl.DateTimeFormat().resolvedOptions().timeZone`). Di web unduh lewat `fetch` + Bearer (bukan `<a href>`) lalu `Blob`; di mobile lewat `expo-file-system` + `expo-sharing` (modul native, perlu rebuild APK). Verifikasi visual berkas oleh pemilik.
+3. **Milestone M9 — Rilis & Deploy Produksi**: deploy API ke Render/Railway (M9-0), deploy Web ke Vercel (M7-11), custom domain (M9-1, sekaligus mengembalikan `COOKIE_SAMESITE` ke `lax`), lalu checklist M9-4 & M9-5.
+4. **M8-7 EAS Build** (`preview` APK & `production` AAB) beserta pendaftaran SHA-1 EAS di Google Cloud.
 
 ## Kredensial dan akses yang dibutuhkan dari pemilik
 
