@@ -90,6 +90,21 @@ describe('DashboardPage Component', () => {
     expect(
       screen.getByRole('link', { name: /Buka logbook tanggal/i }),
     ).toBeInTheDocument();
+
+    // Kartu Ekspor Rekap Bulanan (E2) hadir dan tidak memicu request saat dimuat
+    expect(
+      screen.getByRole('heading', { name: 'Ekspor Rekap Bulanan' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /sebagai PDF/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /sebagai DOCX/ }),
+    ).toBeInTheDocument();
+    const exportCalls = fetchMock.mock.calls.filter(([url]) =>
+      String(url).includes('/logs/export'),
+    );
+    expect(exportCalls).toHaveLength(0);
   });
 
   it('pencarian dan filter tanggal mereset page ke 1 di URL search params', async () => {

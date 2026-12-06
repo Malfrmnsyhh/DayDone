@@ -9,6 +9,7 @@ import { EmptyState } from '../components/dashboard/empty-state.js';
 import { LogCard } from '../components/dashboard/log-card.js';
 import { LogFilterBar } from '../components/dashboard/log-filter-bar.js';
 import { MonthStatsCard } from '../components/dashboard/month-stats-card.js';
+import { MonthlyExportCard } from '../components/dashboard/monthly-export-card.js';
 import { Pagination } from '../components/dashboard/pagination.js';
 import { TodayCard } from '../components/dashboard/today-card.js';
 import { WeeklyDateStrip } from '../components/dashboard/weekly-date-strip.js';
@@ -156,6 +157,9 @@ export function DashboardPage() {
 
       {/* Row 2: 3 Kartu Pastel Bento Ringkasan Bulanan (FR-13) */}
       <MonthStatsCard />
+
+      {/* Ekspor Rekap Bulanan PDF/DOCX (Fase E2) */}
+      <MonthlyExportCard />
 
       {/* Row 3: Daftar Logbook & Filter (target anchor #daftar-logbook dari Sidebar) */}
       <section
