@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fromDbDate, toDbDate } from './date.js';
+import { fromDbDate, getMonthDateRange, toDbDate } from './date.js';
 
 describe('Date Helper (toDbDate & fromDbDate)', () => {
   describe('toDbDate', () => {
@@ -62,5 +62,24 @@ describe('Date Helper (toDbDate & fromDbDate)', () => {
         expect(fromDbDate(toDbDate(iso))).toBe(iso);
       }
     });
+  });
+});
+describe('getMonthDateRange', () => {
+  it('mengembalikan rentang setengah terbuka [awal bulan, awal bulan berikutnya)', () => {
+    const { start, end } = getMonthDateRange('2026-11');
+    expect(start.toISOString()).toBe('2026-11-01T00:00:00.000Z');
+    expect(end.toISOString()).toBe('2026-12-01T00:00:00.000Z');
+  });
+
+  it('Desember berganti ke Januari tahun berikutnya', () => {
+    const { start, end } = getMonthDateRange('2026-12');
+    expect(start.toISOString()).toBe('2026-12-01T00:00:00.000Z');
+    expect(end.toISOString()).toBe('2027-01-01T00:00:00.000Z');
+  });
+
+  it('Februari kabisat', () => {
+    const { start, end } = getMonthDateRange('2028-02');
+    expect(start.toISOString()).toBe('2028-02-01T00:00:00.000Z');
+    expect(end.toISOString()).toBe('2028-03-01T00:00:00.000Z');
   });
 });
