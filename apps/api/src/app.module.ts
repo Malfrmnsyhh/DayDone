@@ -11,6 +11,7 @@ import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter.
 import { AppThrottlerGuard } from './common/guards/app-throttler.guard.js';
 import { validateEnv } from './config/env.schema.js';
 import { createPinoHttpConfig } from './config/logger.config.js';
+import { ExportsModule } from './exports/exports.module.js';
 import { HealthModule } from './health/health.module.js';
 import { LogsModule } from './logs/logs.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -59,6 +60,9 @@ const observeImports = hasObserveKeys
     AuthModule,
     ...observeImports,
     HealthModule,
+    // WAJIB sebelum LogsModule: `GET /logs/export` harus terdaftar sebelum
+    // `GET /logs/:id` (ParseUUIDPipe) agar "export" tidak tertangkap sebagai :id.
+    ExportsModule,
     LogsModule,
     StorageModule,
     AttachmentsModule,
