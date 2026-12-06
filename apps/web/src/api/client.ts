@@ -171,14 +171,17 @@ function isNonRefreshableAuthEndpoint(path: string): boolean {
 }
 
 /**
- * Fetch wrapper utama DayDone API.
+ * Fetch wrapper tingkat rendah DayDone API yang mengembalikan `Response` mentah
+ * (2xx) tanpa mem-parse body. Dipakai langsung untuk unduhan biner (PDF/DOCX);
+ * `apiFetch` membungkusnya untuk respons JSON.
+ *
  * Menangani injeksi token otomatis, proteksi CSRF, credentials cookie,
- * penanganan 401 auto-retry single flight, dan parsing ApiError.
+ * penanganan 401 auto-retry single flight, dan parsing ApiError untuk non-2xx.
  */
-export async function apiFetch<T>(
+export async function apiFetchResponse(
   path: string,
   options: ApiFetchOptions = {},
-): Promise<T> {
+): Promise<Response> {
   const { headers = {}, skipAuth = false, isRetry = false, ...restOptions } = options;
 
   const url = path.startsWith('http')
@@ -232,7 +235,7 @@ export async function apiFetch<T>(
     const newToken = await refreshSession();
     if (newToken) {
       // Ulangi request tepat sekali dengan token baru
-      return apiFetch<T>(path, { ...options, isRetry: true });
+      return apiFetchResponse(path, { ...options, isRetry: true });
     }
 
     // Refresh gagal -> buang sesi dan lempar error
@@ -251,6 +254,18 @@ export async function apiFetch<T>(
     const errData = await parseErrorPayload(res);
     throw new ApiError({ ...errData, statusCode: res.status });
   }
+
+  return res;
+}
+
+/**
+ * Fetch wrapper utama DayDone API untuk respons JSON.
+ */
+export async function apiFetch<T>(
+  path: string,
+  options: ApiFetchOptions = {},
+): Promise<T> {
+  const res = await apiFetchResponse(path, options);
 
   // Response kosong (204 No Content)
   if (res.status === 204) {
