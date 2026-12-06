@@ -11,10 +11,10 @@ import {
   getCurrentWeekDates,
   getTodayLocalDateString,
   parseLocalDate,
+  WEEKDAY_SHORT_LABELS,
 } from '@/lib/date';
 import { useTheme } from '@/lib/theme-context';
 
-const WEEKDAY_INITIALS = ['S', 'S', 'R', 'K', 'J', 'S', 'M'] as const;
 const WEEKDAY_NAMES = [
   'Senin',
   'Selasa',
@@ -117,7 +117,7 @@ export function WeeklyDateStrip({
             ]}
           >
             <Text style={[theme.typography.caption, { color: ink }]}>
-              {WEEKDAY_INITIALS[index]}
+              {WEEKDAY_SHORT_LABELS[index]}
             </Text>
             <Text
               style={[

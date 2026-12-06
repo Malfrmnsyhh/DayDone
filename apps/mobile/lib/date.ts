@@ -1,3 +1,14 @@
+/** Label hari 3 huruf, urutan Senin–Minggu (indeks 0 = Senin). */
+export const WEEKDAY_SHORT_LABELS = [
+  'Sen',
+  'Sel',
+  'Rab',
+  'Kam',
+  'Jum',
+  'Sab',
+  'Min',
+] as const;
+
 /**
  * Mengembalikan string tanggal hari ini dalam format YYYY-MM-DD
  * berdasarkan zona waktu lokal perangkat pengguna (BUKAN UTC / toISOString).

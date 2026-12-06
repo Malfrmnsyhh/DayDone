@@ -23,12 +23,11 @@ import {
   getMissingWeekdays,
   getTodayLocalDateString,
   parseLocalDate,
+  WEEKDAY_SHORT_LABELS,
 } from '@/lib/date';
 import { shiftLocalMonthString } from '@/lib/month';
 import { useLogStats } from '@/lib/logs-api';
 import { useTheme } from '@/lib/theme-context';
-
-const WEEKDAY_INITIALS = ['S', 'S', 'R', 'K', 'J', 'S', 'M'] as const;
 
 /**
  * Tab Statistik: rekap bulanan dengan grid kalender, KPI, dan navigasi bulan.
@@ -270,16 +269,17 @@ export default function StatsScreen() {
           </Text>
 
           <View style={styles.weekdayRow}>
-            {WEEKDAY_INITIALS.map((initial, index) => (
+            {WEEKDAY_SHORT_LABELS.map((label) => (
               <Text
-                key={`${initial}-${index}`}
+                key={label}
+                numberOfLines={1}
                 style={[
                   theme.typography.caption,
                   { color: theme.colors.muted, width: `${100 / 7}%` },
                   styles.weekdayLabel,
                 ]}
               >
-                {initial}
+                {label}
               </Text>
             ))}
           </View>

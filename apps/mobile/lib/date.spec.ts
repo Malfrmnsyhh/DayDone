@@ -10,6 +10,7 @@ import {
   getTodayLocalDateString,
   isValidDateString,
   parseLocalDate,
+  WEEKDAY_SHORT_LABELS,
   shiftLocalDateString,
 } from './date';
 
@@ -165,5 +166,28 @@ describe('calculateLogStreak', () => {
     );
 
     expect(streak).toBe(4);
+  });
+});
+
+describe('WEEKDAY_SHORT_LABELS', () => {
+  it('3 huruf, urut Senin-Minggu, dan unik (tidak rancu Sen/Sel/Sab)', () => {
+    expect([...WEEKDAY_SHORT_LABELS]).toEqual([
+      'Sen',
+      'Sel',
+      'Rab',
+      'Kam',
+      'Jum',
+      'Sab',
+      'Min',
+    ]);
+    expect(new Set(WEEKDAY_SHORT_LABELS).size).toBe(7);
+  });
+
+  it('cocok dengan getCurrentWeekDates: indeks 0 = Senin, 6 = Minggu', () => {
+    const week = getCurrentWeekDates('2026-11-04'); // Rabu
+    expect(parseLocalDate(week[0]).getDay()).toBe(1);
+    expect(WEEKDAY_SHORT_LABELS[0]).toBe('Sen');
+    expect(parseLocalDate(week[6]).getDay()).toBe(0);
+    expect(WEEKDAY_SHORT_LABELS[6]).toBe('Min');
   });
 });
