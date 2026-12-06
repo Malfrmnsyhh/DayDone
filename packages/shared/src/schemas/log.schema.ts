@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import {
+  DEFAULT_EXPORT_TIMEZONE,
+  EXPORT_FORMATS,
   MAX_DESCRIPTION_LENGTH,
   MIN_DESCRIPTION_LENGTH,
 } from '../constants.js';
@@ -81,15 +83,42 @@ export const dateParamSchema = z.object({
   date: z.iso.date(),
 });
 
+const monthStringSchema = z
+  .string({
+    error: 'Parameter month wajib diisi',
+  })
+  .regex(
+    /^\d{4}-(?:0[1-9]|1[0-2])$/,
+    'Format month harus YYYY-MM (contoh: 2026-11)',
+  );
+
 export const logStatsQuerySchema = z.object({
-  month: z
-    .string({
-      error: 'Parameter month wajib diisi',
-    })
-    .regex(
-      /^\d{4}-(?:0[1-9]|1[0-2])$/,
-      'Format month harus YYYY-MM (contoh: 2026-11)',
-    ),
+  month: monthStringSchema,
+});
+
+function isValidIanaTimeZone(value: string): boolean {
+  // Regex menolak offset ("+07:00") yang diterima Intl pada Node baru.
+  if (!/^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+)*$/.test(value)) {
+    return false;
+  }
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const exportLogsQuerySchema = z.object({
+  month: monthStringSchema,
+  format: z.enum(EXPORT_FORMATS, {
+    error: 'Parameter format wajib diisi: pdf atau docx',
+  }),
+  tz: z
+    .string()
+    .max(64, 'Zona waktu maksimal 64 karakter')
+    .refine(isValidIanaTimeZone, 'Zona waktu harus berupa nama IANA valid')
+    .default(DEFAULT_EXPORT_TIMEZONE),
 });
 
 export type CreateLogDto = z.infer<typeof createLogSchema>;
@@ -97,5 +126,6 @@ export type UpdateLogDto = z.infer<typeof updateLogSchema>;
 export type ListLogsQuery = z.infer<typeof listLogsQuerySchema>;
 export type DateParam = z.infer<typeof dateParamSchema>;
 export type LogStatsQuery = z.infer<typeof logStatsQuerySchema>;
+export type ExportLogsQuery = z.infer<typeof exportLogsQuerySchema>;
 
 

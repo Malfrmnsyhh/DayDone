@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createLogSchema,
+  exportLogsQuerySchema,
   getMaxAllowedDate,
   listLogsQuerySchema,
   logStatsQuerySchema,
@@ -108,5 +109,50 @@ describe('Log Schemas (@daydone/shared)', () => {
       expect(logStatsQuerySchema.safeParse({}).success).toBe(false);
     });
   });
-});
 
+  describe('exportLogsQuerySchema', () => {
+    it('menerima month, format, dan memakai tz default Asia/Jakarta', () => {
+      const result = exportLogsQuerySchema.safeParse({
+        month: '2026-11',
+        format: 'pdf',
+      });
+      expect(result.success).toBe(true);
+      if (result.success) expect(result.data.tz).toBe('Asia/Jakarta');
+    });
+
+    it('menerima format docx dan tz IANA lain', () => {
+      for (const tz of ['UTC', 'Asia/Makassar', 'America/Argentina/Buenos_Aires']) {
+        const result = exportLogsQuerySchema.safeParse({
+          month: '2026-12',
+          format: 'docx',
+          tz,
+        });
+        expect(result.success).toBe(true);
+      }
+    });
+
+    it('menolak month tidak valid atau hilang', () => {
+      for (const month of ['2026-13', '2026-1', 'abc', undefined]) {
+        expect(
+          exportLogsQuerySchema.safeParse({ month, format: 'pdf' }).success,
+        ).toBe(false);
+      }
+    });
+
+    it('menolak format selain pdf/docx atau hilang', () => {
+      for (const format of ['xlsx', 'PDF', '', undefined]) {
+        expect(
+          exportLogsQuerySchema.safeParse({ month: '2026-11', format }).success,
+        ).toBe(false);
+      }
+    });
+
+    it('menolak tz yang bukan nama IANA valid', () => {
+      for (const tz of ['Mars/Base', '+07:00', '', 'Asia/Jakarta; DROP', 'x'.repeat(65)]) {
+        expect(
+          exportLogsQuerySchema.safeParse({ month: '2026-11', format: 'pdf', tz })
+            .success,
+        ).toBe(false);
+      }
+    });
+  });});

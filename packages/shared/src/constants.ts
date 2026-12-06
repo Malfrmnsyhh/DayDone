@@ -21,3 +21,11 @@ export const REFRESH_COOKIE_NAME = 'daydone_rt';
 
 export const SIGNED_URL_TTL_SECONDS = 5 * 60; // 5 menit
 
+export const EXPORT_FORMATS = ['pdf', 'docx'] as const;
+export type ExportFormat = (typeof EXPORT_FORMATS)[number];
+export const DEFAULT_EXPORT_TIMEZONE = 'Asia/Jakarta';
+export const EXPORT_CONTENT_TYPES: Record<ExportFormat, string> = {
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+};
+
