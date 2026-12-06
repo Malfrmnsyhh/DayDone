@@ -3,6 +3,7 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useFonts } from "expo-font";
 import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
 
 import {
   Inter_400Regular,
@@ -40,7 +41,7 @@ const queryClient = new QueryClient({
 });
 
 function RootLayoutNavigation() {
-  const { theme } = useTheme();
+  const { theme, scheme } = useTheme();
   const { isAuthenticated, isLoading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
@@ -67,6 +68,7 @@ function RootLayoutNavigation() {
           { backgroundColor: theme.colors.canvas },
         ]}
       >
+        <StatusBar style={scheme === "dark" ? "light" : "dark"} />
         <ActivityIndicator size="large" color={theme.colors.accent} />
       </View>
     );
@@ -84,24 +86,30 @@ function RootLayoutNavigation() {
     },
   } as const;
 
+  // Ikon status bar Android (jam/baterai) mengikuti tema aktif: gelap di atas
+  // kanvas terang, terang di atas kanvas gelap. Android edge-to-edge
+  // mengabaikan backgroundColor, jadi latarnya tetap `canvas` dari layar.
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen
-        name="logs/new"
-        options={{ ...headerOptions, title: 'Tulis Logbook' }}
-      />
-      <Stack.Screen
-        name="logs/[id]/index"
-        options={{ ...headerOptions, title: 'Detail Logbook' }}
-      />
-      <Stack.Screen
-        name="logs/[id]/edit"
-        options={{ ...headerOptions, title: 'Ubah Logbook' }}
-      />
-      <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
-    </Stack>
+    <>
+      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="logs/new"
+          options={{ ...headerOptions, title: 'Tulis Logbook' }}
+        />
+        <Stack.Screen
+          name="logs/[id]/index"
+          options={{ ...headerOptions, title: 'Detail Logbook' }}
+        />
+        <Stack.Screen
+          name="logs/[id]/edit"
+          options={{ ...headerOptions, title: 'Ubah Logbook' }}
+        />
+        <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
+      </Stack>
+    </>
   );
 }
 
