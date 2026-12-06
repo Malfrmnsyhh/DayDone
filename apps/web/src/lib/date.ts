@@ -57,6 +57,26 @@ export function getCurrentLocalMonthString(today: string = getTodayLocalDateStri
 }
 
 /**
+ * Menggeser bulan YYYY-MM sebanyak `deltaMonths` (boleh negatif) memakai
+ * aritmetika indeks bulan, bukan `Date`, sehingga bebas pergeseran zona waktu
+ * dan kasus tanggal 31. Contoh: ("2026-01", -1) -> "2025-12".
+ */
+export function shiftLocalMonthString(month: string, deltaMonths: number): string {
+  const [year, monthNumber] = month.split('-').map(Number);
+  const index = year * 12 + (monthNumber - 1) + deltaMonths;
+  const nextYear = Math.floor(index / 12);
+  const nextMonth = (index % 12 + 12) % 12 + 1;
+  return `${String(nextYear).padStart(4, '0')}-${String(nextMonth).padStart(2, '0')}`;
+}
+
+/**
+ * Memformat bulan YYYY-MM menjadi "November 2026" (bahasa Indonesia).
+ */
+export function formatMonthYearIndonesian(month: string): string {
+  return formatDateIndonesian(`${month}-01`, { month: 'long', year: 'numeric' });
+}
+
+/**
  * Menghitung hari kerja (Senin–Jumat) dalam `month` (YYYY-MM) yang belum punya logbook,
  * mulai tanggal 1 sampai `today` (inklusif). Bulan lampau dihitung penuh, bulan mendatang kosong.
  * Semua perhitungan memakai tanggal kalender lokal, bukan UTC.

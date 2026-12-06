@@ -9,7 +9,9 @@ import {
   getTodayLocalDateString,
   isValidLocalDateString,
   parseLocalDate,
+  formatMonthYearIndonesian,
   shiftLocalDateString,
+  shiftLocalMonthString,
 } from './date.js';
 
 describe('Date Utilities (apps/web)', () => {
@@ -161,5 +163,28 @@ describe('Weekly Date Strip & Streak Helpers (W3)', () => {
 
     // Kosong -> 0
     expect(calculateLogStreak([], '2026-11-09')).toBe(0);
+  });
+});
+
+describe('shiftLocalMonthString & formatMonthYearIndonesian', () => {
+  it('menggeser bulan maju/mundur termasuk lintas tahun', () => {
+    expect(shiftLocalMonthString('2026-11', -1)).toBe('2026-10');
+    expect(shiftLocalMonthString('2026-11', 1)).toBe('2026-12');
+    expect(shiftLocalMonthString('2026-12', 1)).toBe('2027-01');
+    expect(shiftLocalMonthString('2026-01', -1)).toBe('2025-12');
+    expect(shiftLocalMonthString('2026-03', -15)).toBe('2024-12');
+    expect(shiftLocalMonthString('2026-05', 0)).toBe('2026-05');
+  });
+
+  it('aman untuk bulan 31 hari (tanpa limpahan Date)', () => {
+    expect(shiftLocalMonthString('2026-03', -1)).toBe('2026-02');
+    expect(shiftLocalMonthString('2026-01', 1)).toBe('2026-02');
+    expect(shiftLocalMonthString('2026-10', 1)).toBe('2026-11');
+  });
+
+  it('formatMonthYearIndonesian: nama bulan bahasa Indonesia', () => {
+    expect(formatMonthYearIndonesian('2026-11')).toBe('November 2026');
+    expect(formatMonthYearIndonesian('2026-12')).toBe('Desember 2026');
+    expect(formatMonthYearIndonesian('2026-01')).toBe('Januari 2026');
   });
 });
