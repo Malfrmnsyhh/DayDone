@@ -31,6 +31,145 @@ const SEARCH_DEBOUNCE_MS = 300;
 /** Warna date pill bergantian supaya daftar tidak terasa monoton. */
 const DATE_PILL_VARIANTS = ['sky', 'amber', 'lilac'] as const;
 
+/**
+ * Kartu satu logbook di daftar. Komponen terpisah agar tiap kartu punya state
+ * `failedUrl` sendiri: URL thumbnail yang gagal dimuat tidak dicoba ulang tanpa
+ * henti, dan otomatis dicoba lagi bila signed URL baru datang dari refetch.
+ */
+function LogHistoryCard({
+  item,
+  index,
+  onPress,
+}: {
+  item: LogListItem;
+  index: number;
+  onPress: () => void;
+}) {
+  const { theme } = useTheme();
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+
+  const pillVariant = DATE_PILL_VARIANTS[index % DATE_PILL_VARIANTS.length];
+  const pillBackground = {
+    sky: theme.colors.bentoSky,
+    amber: theme.colors.bentoAmber,
+    lilac: theme.colors.bentoLilac,
+  }[pillVariant];
+
+  const thumbnailUrl = item.firstAttachmentThumbnailUrl;
+  const hasPhotos = item.attachmentCount > 0;
+  const canShowImage = Boolean(thumbnailUrl) && failedUrl !== thumbnailUrl;
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Buka logbook tanggal ${formatDateIndonesian(item.date)}`}
+      style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}
+    >
+      <BentoCard variant="white">
+        <View style={styles.cardRow}>
+          <View style={styles.cardBody}>
+            <View
+              style={[
+                styles.datePill,
+                {
+                  backgroundColor: pillBackground,
+                  borderRadius: theme.radius.pill,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  theme.typography.caption,
+                  { color: theme.colors.primary },
+                ]}
+              >
+                {formatShortDateIndonesian(item.date)}
+              </Text>
+            </View>
+
+            <Text
+              numberOfLines={2}
+              style={[
+                theme.typography.body,
+                { color: theme.colors.primary, marginTop: 8 },
+              ]}
+            >
+              {item.descriptionSnippet}
+            </Text>
+
+            <View style={styles.metaRow}>
+              <MaterialIcons
+                name={hasPhotos ? 'photo' : 'image-not-supported'}
+                size={14}
+                color={theme.colors.muted}
+              />
+              <Text
+                style={[
+                  theme.typography.caption,
+                  { color: theme.colors.muted },
+                ]}
+              >
+                {hasPhotos
+                  ? `${item.attachmentCount} foto terlampir`
+                  : 'Tanpa foto'}
+              </Text>
+            </View>
+          </View>
+
+          {hasPhotos ? (
+            <View
+              style={[
+                styles.cardThumbnail,
+                {
+                  borderRadius: theme.radius.md,
+                  backgroundColor: theme.colors.surfaceSubtle,
+                },
+              ]}
+            >
+              {canShowImage ? (
+                <Image
+                  source={{ uri: thumbnailUrl ?? undefined }}
+                  style={styles.thumbnailImage}
+                  resizeMode="cover"
+                  accessibilityIgnoresInvertColors
+                  onError={() => setFailedUrl(thumbnailUrl)}
+                />
+              ) : (
+                <MaterialIcons
+                  name="photo"
+                  size={24}
+                  color={theme.colors.muted}
+                />
+              )}
+              {item.attachmentCount > 1 ? (
+                <View
+                  style={[
+                    styles.thumbnailBadge,
+                    {
+                      backgroundColor: theme.colors.dock,
+                      borderRadius: theme.radius.pill,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      theme.typography.caption,
+                      { color: theme.colors.dockActive },
+                    ]}
+                  >
+                    +{item.attachmentCount - 1}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+      </BentoCard>
+    </Pressable>
+  );
+}
+
 export default function LogsScreen() {
   const { theme } = useTheme();
   const router = useRouter();
@@ -118,91 +257,15 @@ export default function LogsScreen() {
   }: {
     item: LogListItem;
     index: number;
-  }) => {
-    const pillVariant = DATE_PILL_VARIANTS[index % DATE_PILL_VARIANTS.length];
-    const pillBackground = {
-      sky: theme.colors.bentoSky,
-      amber: theme.colors.bentoAmber,
-      lilac: theme.colors.bentoLilac,
-    }[pillVariant];
-
-    return (
-      <Pressable
-        onPress={() =>
-          router.push({ pathname: '/logs/[id]', params: { id: item.id } })
-        }
-        accessibilityRole="button"
-        accessibilityLabel={`Buka logbook tanggal ${formatDateIndonesian(item.date)}`}
-        style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}
-      >
-        <BentoCard variant="white">
-          <View style={styles.cardRow}>
-            <View style={styles.cardBody}>
-              <View
-                style={[
-                  styles.datePill,
-                  {
-                    backgroundColor: pillBackground,
-                    borderRadius: theme.radius.pill,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    theme.typography.caption,
-                    { color: theme.colors.primary },
-                  ]}
-                >
-                  {formatShortDateIndonesian(item.date)}
-                </Text>
-              </View>
-
-              <Text
-                numberOfLines={3}
-                style={[
-                  theme.typography.body,
-                  { color: theme.colors.secondary, marginTop: 8 },
-                ]}
-              >
-                {item.descriptionSnippet}
-              </Text>
-
-              <View style={styles.metaRow}>
-                <MaterialIcons
-                  name={
-                    item.attachmentCount > 0 ? 'photo' : 'image-not-supported'
-                  }
-                  size={14}
-                  color={theme.colors.muted}
-                />
-                <Text
-                  style={[
-                    theme.typography.caption,
-                    { color: theme.colors.muted },
-                  ]}
-                >
-                  {item.attachmentCount > 0
-                    ? `${item.attachmentCount} foto terlampir`
-                    : 'Tanpa foto'}
-                </Text>
-              </View>
-            </View>
-
-            {item.firstAttachmentThumbnailUrl ? (
-              <Image
-                source={{ uri: item.firstAttachmentThumbnailUrl }}
-                style={[
-                  styles.cardThumbnail,
-                  { borderRadius: theme.radius.md },
-                ]}
-                resizeMode="cover"
-              />
-            ) : null}
-          </View>
-        </BentoCard>
-      </Pressable>
-    );
-  };
+  }) => (
+    <LogHistoryCard
+      item={item}
+      index={index}
+      onPress={() =>
+        router.push({ pathname: '/logs/[id]', params: { id: item.id } })
+      }
+    />
+  );
 
   return (
     <SafeAreaView
@@ -541,6 +604,20 @@ const styles = StyleSheet.create({
   cardThumbnail: {
     width: 72,
     height: 72,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  thumbnailImage: {
+    width: '100%',
+    height: '100%',
+  },
+  thumbnailBadge: {
+    position: 'absolute',
+    right: 4,
+    bottom: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
   },
   stateContainer: {
     padding: 16,
