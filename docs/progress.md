@@ -335,6 +335,15 @@ Fitur lokal jalur cepat: **tanpa perubahan `schema.prisma`** (kolom `Jam` memaka
 - **Keputusan pemilik:** font PDF tetap Helvetica bawaan (tanpa aset `.ttf`); label kolom tetap `Jam` tanpa catatan kaki di dokumen (makna didokumentasikan di `docs/04-api-spec.md`).
 - **Batasan yang diketahui:** (1) PDF memakai font standar Helvetica (Latin/WinAnsi) — emoji atau aksara non-Latin tidak tercetak benar, tetapi tidak membuat generator gagal; upgrade: sematkan font TTF. (2) Kolom `Jam` adalah waktu entri **dibuat**, bukan waktu kegiatan. (3) Menunggu review visual berkas PDF & DOCX oleh pemilik sebelum Fase E2; uji otomatis hanya memeriksa struktur.
 
+### Perbaikan temuan visual HP fisik (6 Desember 2026)
+
+- [x] **Kartu Riwayat Logbook kosong (bug kontrak API, memengaruhi web & mobile):** tipe `LogListItem` di `@daydone/shared` mendeklarasikan `descriptionSnippet` dan `firstAttachmentThumbnailUrl`, tetapi `toLogListItemResponse` tidak pernah mengirimnya (hanya `description` dan `attachments[0].url`) — sejak `a3c6772`. Akibatnya cuplikan tidak tampil dan thumbnail tidak pernah dirender. Test web tidak menangkapnya karena mock memakai bentuk data yang keliru. Perbaikan aditif di `apps/api/src/logs/logs.mapper.ts` (cuplikan 200 karakter + `…`, thumbnail = URL lampiran pertama atau `null`) + test mapper & e2e + `docs/04-api-spec.md`. API lokal perlu di-restart agar field baru terkirim; client web & mobile tidak perlu perubahan pembacaan data.
+- [x] **Mobile `app/(tabs)/logs.tsx`:** kartu diekstrak menjadi `LogHistoryCard` (state `failedUrl` per kartu: tanpa infinite retry dan otomatis pulih bila signed URL baru datang), cuplikan 2 baris berwarna `primary`, thumbnail 72px dengan fallback ikon di latar `surfaceSubtle` serta lencana `+N`. Semua warna dari token tema (Light & Dark).
+- [x] **StatusBar Android:** `<StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />` (`expo-status-bar`) di `RootLayoutNavigation` mengikuti tema aktif. Android edge-to-edge mengabaikan `backgroundColor` StatusBar, jadi latarnya tetap `canvas` dari layar.
+- [x] **Label hari 3 huruf:** `WEEKDAY_SHORT_LABELS` (`Sen Sel Rab Kam Jum Sab Min`) di `apps/mobile/lib/date.ts` menggantikan dua salinan inisial 1 huruf di `WeeklyDateStrip` dan kalender Statistik (+ 2 test).
+- [x] Verifikasi: `pnpm lint` (0/0), `pnpm build`, `pnpm test` (**426 test lolos**: 18 shared, 85 mobile, 216 api, 107 web), `pnpm --filter api test:e2e` (**69 test lolos**). Pure-JS, tanpa rebuild APK.
+- [ ] Menunggu cek visual pemilik di HP fisik (kartu Riwayat Light/Dark, StatusBar, label hari) dan review berkas stress-test E1 (`%TEMP%\daydone-stress-2026-11.pdf` / `.docx`).
+
 ## Task berikutnya untuk agent
 
 1. ~~Uji di HP fisik (menutup M8-7 & gerbang verifikasi Track 2).~~ **Selesai 6 Desember 2026** — dikonfirmasi pemilik di perangkat Android fisik.

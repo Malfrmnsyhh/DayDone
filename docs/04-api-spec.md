@@ -194,6 +194,13 @@ Query:
 
 Urutan: `date` menurun. Response `200` berbentuk daftar terpaginasi berisi objek `Log` dengan `attachments` diringkas: hanya lampiran pertama yang punya `url` (sebagai thumbnail), sisanya `url: null`, ditambah `attachmentCount`.
 
+Setiap item daftar juga memuat dua field ringkas untuk kartu di client:
+
+| Field | Keterangan |
+|---|---|
+| `descriptionSnippet` | `description` yang di-trim, dipotong 200 karakter + `…` bila lebih panjang |
+| `firstAttachmentThumbnailUrl` | `url` lampiran pertama (signed URL), atau `null` bila tanpa lampiran / Drive `NEEDS_RECONNECT` |
+
 ### `GET /logs/:id`
 
 Response `200`: objek `Log` lengkap. `404` bila tidak ada atau bukan milik pengguna.
