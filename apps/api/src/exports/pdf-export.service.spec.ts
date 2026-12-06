@@ -79,6 +79,12 @@ describe('PdfExportService', () => {
     expect(pageCount(buffer)).toBeGreaterThan(31);
   }, 30_000);
 
+  it('kegagalan generator me-reject Promise, tidak menggantung', async () => {
+    await expect(
+      service.generate({ title: 'x', subtitle: 'y' } as ExportDocumentModel),
+    ).rejects.toBeInstanceOf(Error);
+  });
+
   it('karakter di luar Latin (emoji/CJK) tidak membuat generator error', async () => {
     const buffer = await service.generate(
       model([row(1, 'Selesai 🎉 日本語 — “kutip” café')]),
