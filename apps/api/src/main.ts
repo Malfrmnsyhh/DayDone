@@ -38,6 +38,8 @@ async function bootstrap() {
   app.enableCors({
     origin: corsOrigins.split(',').map((o) => o.trim()),
     credentials: true,
+    // Agar client web (lintas origin) bisa membaca nama berkas dari GET /logs/export.
+    exposedHeaders: ['Content-Disposition'],
   });
 
   app.use(cookieParser());
