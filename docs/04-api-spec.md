@@ -244,7 +244,7 @@ Response `200` (berkas biner):
 | `pdf` | `application/pdf` | `attachment; filename="daydone-logbook-YYYY-MM.pdf"` |
 | `docx` | `application/vnd.openxmlformats-officedocument.wordprocessingml.document` | `attachment; filename="daydone-logbook-YYYY-MM.docx"` |
 
-Header tambahan: `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`.
+Header tambahan: `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`. `Content-Disposition` terdaftar di CORS `exposedHeaders` agar client web lintas origin bisa membaca nama berkas. Nama berkas dibangun oleh `buildExportFileName(month, format)` di `@daydone/shared` supaya API, Web, dan Mobile memakai nama yang sama.
 
 Isi dokumen:
 
