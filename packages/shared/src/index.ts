@@ -1,5 +1,6 @@
 export * from './constants.js';
 export * from './errors.js';
+export * from './export.js';
 export * from './types/user.types.js';
 export * from './types/attachment.types.js';
 export * from './types/log.types.js';

@@ -1,4 +1,3 @@
-import type { ExportFormat } from '@daydone/shared';
 import { fromDbDate } from '../common/date.js';
 import type {
   ExportDocumentModel,
@@ -77,13 +76,6 @@ export function sanitizeDescription(text: string): string {
     .replace(/\t/g, ' ')
     // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, '');
-}
-
-export function buildExportFileName(
-  month: string,
-  format: ExportFormat,
-): string {
-  return `daydone-logbook-${month}.${format}`;
 }
 
 export function toExportRow(

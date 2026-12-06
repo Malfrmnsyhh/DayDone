@@ -3,7 +3,6 @@ import { toDbDate } from '../common/date.js';
 import {
   EMPTY_MONTH_MESSAGE,
   buildExportDocumentModel,
-  buildExportFileName,
   formatDateLabel,
   formatDayName,
   formatMonthLabel,
@@ -69,15 +68,6 @@ describe('export-formatter', () => {
     expect(sanitizeDescription('a\tb')).toBe('a b');
     expect(sanitizeDescription('a\u0000b\u001Fc\u007Fd')).toBe('abcd');
     expect(sanitizeDescription('baris 1\n\nbaris 3')).toBe('baris 1\n\nbaris 3');
-  });
-
-  it('buildExportFileName', () => {
-    expect(buildExportFileName('2026-11', 'pdf')).toBe(
-      'daydone-logbook-2026-11.pdf',
-    );
-    expect(buildExportFileName('2026-11', 'docx')).toBe(
-      'daydone-logbook-2026-11.docx',
-    );
   });
 
   it('buildExportDocumentModel: baris, judul, dan subjudul', () => {
