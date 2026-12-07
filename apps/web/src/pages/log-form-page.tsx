@@ -25,6 +25,7 @@ import {
 } from 'react-router-dom';
 import { ApiError } from '../api/api-error.js';
 import { useCreateLog, useLogDetail, useUpdateLog } from '../api/logs.js';
+import { useTags } from '../api/tags.js';
 import { useAuth } from '../auth/auth-context.js';
 import { PhotoGallery } from '../components/attachments/photo-gallery.js';
 import { PhotoUploadDropzone } from '../components/attachments/photo-upload-dropzone.js';
@@ -32,6 +33,7 @@ import { ConfirmModal } from '../components/common/confirm-modal.js';
 import { DetailSkeleton } from '../components/common/loading-skeleton.js';
 import { NotFoundState } from '../components/common/not-found-state.js';
 import { DriveBanner } from '../components/drive/drive-banner.js';
+import { TagPicker } from '../components/tags/tag-picker.js';
 import { Badge } from '../components/ui/badge.js';
 import { Button, buttonVariants } from '../components/ui/button.js';
 import { Card } from '../components/ui/card.js';
@@ -42,6 +44,10 @@ import {
   shiftLocalDateString,
 } from '../lib/date.js';
 import { zodResolver } from '../lib/zod-resolver.js';
+
+function sameTagIds(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((id, i) => id === b[i]);
+}
 
 export function LogFormPage() {
   const { id } = useParams<{ id: string }>();
@@ -93,11 +99,23 @@ export function LogFormPage() {
   const createMutation = useCreateLog();
   const updateMutation = useUpdateLog(id || '');
 
+  // Daftar tag milik user untuk TagPicker dan pre-select ?tagId=
+  const { data: tagsData, isLoading: isTagsLoading } = useTags();
+  const userTags = Array.isArray(tagsData) ? tagsData : [];
+
+  // Pre-select awal dari ?tagId= (hanya mode buat, hanya bila ID ada di daftar tag user)
+  const requestedTagId = searchParams.get('tagId');
+  const preselectedTagId =
+    !isEdit && requestedTagId && userTags.some((tag) => tag.id === requestedTagId)
+      ? requestedTagId
+      : null;
+
   const {
     register,
     handleSubmit,
     watch,
     reset,
+    resetField,
     setValue,
     formState: { errors, isDirty },
   } = useForm<CreateLogDto>({
@@ -105,22 +123,44 @@ export function LogFormPage() {
     defaultValues: {
       date: initialDate,
       description: '',
+      tagIds: [],
     },
   });
 
   const dateValue = watch('date') || '';
   const descriptionValue = watch('description') || '';
+  const tagIdsValue = watch('tagIds') ?? [];
+  // Nilai awal tag (mode ubah: dari log; mode buat: [] atau ?tagId=) sebagai pembanding "kotor".
+  const defaultTagIdsRef = useRef<string[]>([]);
 
   // Isi form SEKALI per ID logbook agar refetch background (mis. habis unggah/hapus foto) tidak menghapus ketikan belum disimpan
   useEffect(() => {
     if (isEdit && detailLog && initializedLogIdRef.current !== detailLog.id) {
       initializedLogIdRef.current = detailLog.id;
+      // Tag awal dari logbook, tanpa auto-tag: tag lama tidak ditimpa saat form dibuka
+      const initialTagIds = (detailLog.tags ?? []).map((tag) => tag.id);
+      defaultTagIdsRef.current = initialTagIds;
       reset({
         date: detailLog.date,
         description: detailLog.description,
+        tagIds: initialTagIds,
       });
     }
   }, [isEdit, detailLog, reset]);
+
+  // Pre-select ?tagId= sebagai nilai AWAL (bukan perubahan) agar form tidak langsung kotor
+  const preselectAppliedRef = useRef(false);
+  // Dicatat saat render (bukan di efek): efek anak (TagPicker) berjalan lebih dulu daripada
+  // efek induk, sehingga nilai awal harus sudah siap sebelum sinkronisasi pertamanya.
+  if (preselectedTagId && !preselectAppliedRef.current) {
+    defaultTagIdsRef.current = [preselectedTagId];
+  }
+  useEffect(() => {
+    if (preselectedTagId && !preselectAppliedRef.current) {
+      preselectAppliedRef.current = true;
+      resetField('tagIds', { defaultValue: [preselectedTagId] });
+    }
+  }, [preselectedTagId, resetField]);
 
   // Cegah navigasi SPA jika ada perubahan belum tersimpan (memakai ref sinkron agar sukses simpan langsung lolos)
   const blocker = useBlocker(
@@ -169,14 +209,19 @@ export function LogFormPage() {
     setGeneralError(null);
 
     try {
+      // tagIds SELALU dikirim eksplisit (termasuk []) agar server menyimpan persis
+      // sesuai tampilan form dan tidak menjalankan auto-tag tersembunyi.
+      const tagIds = values.tagIds ?? [];
       const res = isEdit
         ? await updateMutation.mutateAsync({
             date: values.date,
             description: values.description,
+            tagIds,
           })
         : await createMutation.mutateAsync({
             date: values.date,
             description: values.description,
+            tagIds,
           });
 
       if (!isMountedRef.current) return;
@@ -425,6 +470,29 @@ export function LogFormPage() {
                 (aman dari XSS).
               </p>
             </div>
+
+            {/* Tag logbook: auto-tag real-time (mode buat) / tag awal tidak ditimpa (mode ubah) */}
+            {isTagsLoading ? (
+              <p role="status" className="text-xs text-muted">
+                Memuat tag...
+              </p>
+            ) : (
+              <TagPicker
+                tags={userTags}
+                value={tagIdsValue}
+                mode={isEdit ? 'manual' : 'auto'}
+                description={descriptionValue}
+                initialManualIds={preselectedTagId ? [preselectedTagId] : []}
+                onChange={(ids) =>
+                  // shouldDirty hanya bila berbeda dari nilai awal: sinkronisasi awal
+                  // TagPicker (pre-select ?tagId=) bukan perubahan dari pengguna.
+                  setValue('tagIds', ids, {
+                    shouldDirty: !sameTagIds(ids, defaultTagIdsRef.current),
+                    shouldValidate: false,
+                  })
+                }
+              />
+            )}
 
             {/* Tombol Aksi */}
             <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border-subtle pt-5">
