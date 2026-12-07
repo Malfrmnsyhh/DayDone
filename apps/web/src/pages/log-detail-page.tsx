@@ -19,6 +19,7 @@ import { ErrorState } from '../components/common/error-state.js';
 import { DetailSkeleton } from '../components/common/loading-skeleton.js';
 import { NotFoundState } from '../components/common/not-found-state.js';
 import { DriveBanner } from '../components/drive/drive-banner.js';
+import { TagBadge } from '../components/tags/tag-badge.js';
 import { Badge } from '../components/ui/badge.js';
 import { Button, buttonVariants } from '../components/ui/button.js';
 import { Card } from '../components/ui/card.js';
@@ -114,6 +115,7 @@ export function LogDetailPage() {
   };
 
   const attachments = log.attachments || [];
+  const tags = log.tags ?? [];
   const remainingSlots = Math.max(0, MAX_ATTACHMENTS - attachments.length);
   const formattedDate = formatDateIndonesian(log.date);
 
@@ -236,6 +238,17 @@ export function LogDetailPage() {
             <p className="mt-2.5 text-xs font-medium text-primary/80 tabular-nums">
               {attachments.length}/{MAX_ATTACHMENTS} lampiran foto tersimpan
             </p>
+
+            {/* Tag logbook: tautan ke koleksi tag (halaman ini bukan tautan, jadi aman) */}
+            {tags.length > 0 && (
+              <ul aria-label="Tag logbook" className="mt-3 flex flex-wrap gap-1.5">
+                {tags.map((tag) => (
+                  <li key={tag.id} className="max-w-full">
+                    <TagBadge tag={tag} size="md" to={`/tags/${tag.id}`} />
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           {/* Deskripsi Kegiatan (Teks murni dengan whitespace-pre-wrap, TANPA dangerouslySetInnerHTML) */}
