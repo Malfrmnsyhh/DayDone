@@ -15,6 +15,8 @@ export interface LogsListParams {
   from?: string;
   to?: string;
   search?: string;
+  /** Hanya logbook yang bertag ini (UUID tag milik pengguna). */
+  tagId?: string;
 }
 
 /**
@@ -28,6 +30,7 @@ export function useLogsList(params: LogsListParams = {}) {
   if (params.from) queryParams.set('from', params.from);
   if (params.to) queryParams.set('to', params.to);
   if (params.search?.trim()) queryParams.set('search', params.search.trim());
+  if (params.tagId) queryParams.set('tagId', params.tagId);
 
   const queryStr = queryParams.toString();
   const endpoint = queryStr ? `/logs?${queryStr}` : '/logs';
