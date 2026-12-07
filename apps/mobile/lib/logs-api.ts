@@ -30,6 +30,7 @@ export interface LogsListParams {
   from?: string;
   to?: string;
   search?: string;
+  tagId?: string;
 }
 
 /**
@@ -52,6 +53,9 @@ export const buildLogsListEndpoint = (params: LogsListParams = {}): string => {
   }
   if (params.search?.trim()) {
     queryParams.set("search", params.search.trim());
+  }
+  if (params.tagId) {
+    queryParams.set("tagId", params.tagId);
   }
 
   const queryStr = queryParams.toString();
@@ -257,6 +261,28 @@ export const useLogDetail = (id?: string) => {
     });
 }
 
+/** POST /logs. `tagIds` (termasuk []) dan `autoTag` diteruskan apa adanya. */
+export const createLogRequest = (dto: CreateLogDto): Promise<Log> =>
+  apiFetch<Log>("/logs", {
+    method: "POST",
+    body: JSON.stringify(dto),
+  });
+
+export interface UpdateLogVariables {
+  id: string;
+  dto: UpdateLogDto;
+}
+
+/** PATCH /logs/:id. `tagIds` dan `autoTag` diteruskan apa adanya. */
+export const updateLogRequest = ({
+  id,
+  dto,
+}: UpdateLogVariables): Promise<Log> =>
+  apiFetch<Log>(`/logs/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(dto),
+  });
+
 /**
  * Membuat logbook baru (POST /logs) dan menginvalidasi seluruh cache ['logs']
  * agar Beranda, Statistik bulanan, dan Daftar otomatis sinkron.
@@ -265,21 +291,12 @@ export const useCreateLog = () => {
   const queryClient = useQueryClient();
 
   return useMutation<Log, Error, CreateLogDto>({
-    mutationFn: (dto) =>
-      apiFetch<Log>("/logs", {
-        method: "POST",
-        body: JSON.stringify(dto),
-      }),
+    mutationFn: createLogRequest,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["logs"] });
     },
   });
 };
-
-export interface UpdateLogVariables {
-  id: string;
-  dto: UpdateLogDto;
-}
 
 /**
  * Memperbarui tanggal dan/atau deskripsi logbook (PATCH /logs/:id)
@@ -289,11 +306,7 @@ export const useUpdateLog = () => {
   const queryClient = useQueryClient();
 
   return useMutation<Log, Error, UpdateLogVariables>({
-    mutationFn: ({ id, dto }) =>
-      apiFetch<Log>(`/logs/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify(dto),
-      }),
+    mutationFn: updateLogRequest,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["logs"] });
     },
