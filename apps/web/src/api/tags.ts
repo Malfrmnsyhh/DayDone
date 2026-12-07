@@ -12,10 +12,11 @@ export const TAGS_QUERY_KEY = ['tags'] as const;
 /**
  * Hook daftar tag milik pengguna (urut nama, beserta logCount).
  */
-export function useTags() {
+export function useTags(options?: { enabled?: boolean }) {
   return useQuery<TagItem[]>({
     queryKey: TAGS_QUERY_KEY,
     queryFn: () => apiFetch<TagItem[]>('/tags'),
+    enabled: options?.enabled ?? true,
   });
 }
 

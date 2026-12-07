@@ -1,13 +1,22 @@
-import { Calendar, Search, X } from 'lucide-react';
+import { Calendar, Search, Tag, X } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useTags } from '../../api/tags.js';
 import { cn } from '../../lib/cn.js';
 import {
   getCurrentLocalMonthString,
   getTodayLocalDateString,
 } from '../../lib/date.js';
 
-export function LogFilterBar() {
+interface LogFilterBarProps {
+  /**
+   * Tampilkan pemilih tag (?tagId=). Dimatikan di halaman koleksi tag
+   * (/tags/:id) karena tag-nya sudah ditentukan oleh rute.
+   */
+  showTagFilter?: boolean;
+}
+
+export function LogFilterBar({ showTagFilter = true }: LogFilterBarProps = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
   const today = getTodayLocalDateString();
   const currentMonthStart = `${getCurrentLocalMonthString(today)}-01`;
@@ -15,10 +24,16 @@ export function LogFilterBar() {
   const searchInputId = useId();
   const fromInputId = useId();
   const toInputId = useId();
+  const tagSelectId = useId();
 
   const urlSearch = searchParams.get('search') || '';
   const urlFrom = searchParams.get('from') || '';
   const urlTo = searchParams.get('to') || '';
+  const urlTagId = searchParams.get('tagId') || '';
+
+  // Hanya diambil bila filter tag ditampilkan, agar halaman lain tidak meminta /tags.
+  const { data: tagsData } = useTags({ enabled: showTagFilter });
+  const tags = Array.isArray(tagsData) ? tagsData : [];
 
   // State lokal input pencarian untuk debounce 300ms
   const [searchInput, setSearchInput] = useState(urlSearch);
@@ -104,6 +119,19 @@ export function LogFilterBar() {
     });
   };
 
+  const handleTagChange = (tagId: string) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (tagId) {
+        next.set('tagId', tagId);
+      } else {
+        next.delete('tagId');
+      }
+      next.set('page', '1');
+      return next;
+    });
+  };
+
   const handleReset = () => {
     setSearchInput('');
     setSearchParams((prev) => {
@@ -111,12 +139,15 @@ export function LogFilterBar() {
       next.delete('search');
       next.delete('from');
       next.delete('to');
+      next.delete('tagId');
       next.set('page', '1');
       return next;
     });
   };
 
-  const hasActiveFilters = Boolean(urlSearch || urlFrom || urlTo);
+  const hasActiveFilters = Boolean(
+    urlSearch || urlFrom || urlTo || (showTagFilter && urlTagId),
+  );
   const maxFrom = urlTo && urlTo < today ? urlTo : today;
 
   return (
@@ -148,6 +179,30 @@ export function LogFilterBar() {
             className="min-h-[44px] w-full rounded-pill border border-border-default bg-surface-subtle py-2.5 pl-10 pr-4 text-sm text-primary placeholder:text-muted transition focus:border-accent focus:bg-card focus:outline-hidden focus:ring-2 focus:ring-accent/25"
           />
         </div>
+
+        {/* Pemilih Tag (?tagId=) */}
+        {showTagFilter && (
+          <div className="flex min-h-[44px] items-center gap-2 rounded-pill border border-border-default bg-surface-subtle px-3.5 transition focus-within:border-accent focus-within:bg-card focus-within:ring-2 focus-within:ring-accent/25">
+            <Tag className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+            <label htmlFor={tagSelectId} className="sr-only">
+              Filter tag
+            </label>
+            <select
+              id={tagSelectId}
+              name="tagId"
+              value={tags.some((tag) => tag.id === urlTagId) ? urlTagId : ''}
+              onChange={(e) => handleTagChange(e.target.value)}
+              className="max-w-[10rem] cursor-pointer bg-transparent text-xs font-medium text-primary outline-hidden"
+            >
+              <option value="">Semua tag</option>
+              {tags.map((tag) => (
+                <option key={tag.id} value={tag.id}>
+                  {tag.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         {/* Date Range & Quick Controls */}
         <div className="flex flex-wrap items-center gap-2">
