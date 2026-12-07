@@ -257,13 +257,18 @@ describe('LogFormPage Component', () => {
 
   it('anti double-submit dan redirect sukses melewati useBlocker tanpa memunculkan modal konfirmasi', async () => {
     let resolvePost: ((value: unknown) => void) | undefined;
-    const fetchMock = vi.fn().mockImplementation(
-      () =>
-        new Promise((resolve) => {
-          resolvePost = resolve;
-        }),
-    );
+    // GET /tags (dimuat form untuk TagPicker) dijawab langsung; hanya POST /logs yang ditahan.
+    const fetchMock = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+      if (String(url).includes('/tags') && (init?.method ?? 'GET') === 'GET') {
+        return Promise.resolve({ ok: true, status: 200, json: async () => [] });
+      }
+      return new Promise((resolve) => {
+        resolvePost = resolve;
+      });
+    });
     vi.stubGlobal('fetch', fetchMock);
+    const postCalls = () =>
+      fetchMock.mock.calls.filter(([, init]) => (init?.method ?? 'GET') === 'POST');
 
     render(
       <TestWrapper initialEntries={['/logs/new']} routePath="/logs/new">
@@ -279,7 +284,7 @@ describe('LogFormPage Component', () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(postCalls()).toHaveLength(1);
       expect(screen.getByRole('button', { name: /Menyimpan/i })).toBeDisabled();
     });
 
