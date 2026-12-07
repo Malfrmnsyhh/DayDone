@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useReducer, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -13,9 +13,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePreventRemove } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
-import type { CreateLogDto } from '@daydone/shared';
-import { MAX_DESCRIPTION_LENGTH } from '@daydone/shared';
+import type { CreateLogDto, TagItem } from '@daydone/shared';
+import {
+  MAX_DESCRIPTION_LENGTH,
+  MAX_TAGS_PER_LOG,
+  matchAutoTags,
+} from '@daydone/shared';
 
+import { TagPicker } from '@/components/tags/tag-picker';
 import { BentoCard } from '@/components/ui/bento-card';
 import { PillButton } from '@/components/ui/pill-button';
 import {
@@ -29,12 +34,29 @@ import {
   type LogFormValidationErrors,
   validateLogFormInput,
 } from '@/lib/logs-api';
+import {
+  initTagPickerState,
+  sameIdSet,
+  selectTagIds,
+  tagPickerReducer,
+} from '@/lib/tag-picker-logic';
 import { useTheme } from '@/lib/theme-context';
+
+// Identitas stabil agar `useMemo` auto-tag tidak dihitung ulang tiap render.
+const NO_TAGS: readonly TagItem[] = [];
+const NO_TAGS_IDS: readonly string[] = [];
 
 export interface LogFormProps {
   mode: 'create' | 'edit';
   initialDate: string;
   initialDescription?: string;
+  /** Daftar tag milik user; harus sudah dimuat sebelum form dirender. */
+  tags?: readonly TagItem[];
+  /**
+   * Tag awal. Dibekukan saat mount, jadi refetch detail di mode edit tidak
+   * menimpa perubahan tag yang belum disimpan (setara `initializedLogIdRef` web).
+   */
+  initialTagIds?: readonly string[];
   isSubmitting: boolean;
   conflictError: LogDateConflictInfo | null;
   submitError: string | null;
@@ -47,6 +69,8 @@ export function LogForm({
   mode,
   initialDate,
   initialDescription = '',
+  tags = NO_TAGS,
+  initialTagIds = NO_TAGS_IDS,
   isSubmitting,
   conflictError,
   submitError,
@@ -63,7 +87,28 @@ export function LogForm({
   const [fieldErrors, setFieldErrors] = useState<LogFormValidationErrors>({});
   const [isGuardBypassed, setIsGuardBypassed] = useState(false);
 
-  const isDirty = date !== initialDate || description !== initialDescription;
+  // Mode buat: auto-tag real-time. Mode ubah: tag lama dipertahankan.
+  const [baselineTagIds] = useState<readonly string[]>(initialTagIds);
+  const [tagState, dispatchTag] = useReducer(
+    tagPickerReducer,
+    undefined,
+    () => initTagPickerState(mode === 'create' ? 'auto' : 'manual', initialTagIds),
+  );
+  const autoIds = useMemo(
+    () =>
+      matchAutoTags(
+        description,
+        tags.map(({ id, name, slug, keywords }) => ({ id, name, slug, keywords })),
+        MAX_TAGS_PER_LOG,
+      ),
+    [description, tags],
+  );
+  const selectedTagIds = selectTagIds(tagState, autoIds);
+
+  const isDirty =
+    date !== initialDate ||
+    description !== initialDescription ||
+    !sameIdSet(selectedTagIds, baselineTagIds);
   const isDateValid = isValidDateString(date);
   const canStepForward = isDateValid && date < today;
   const canStepBackward = isDateValid;
@@ -143,7 +188,12 @@ export function LogForm({
     setFieldErrors({});
     setIsGuardBypassed(true);
     disablePrevention();
-    const succeeded = await onSubmit(validation.data);
+    // `tagIds` selalu eksplisit (termasuk []), agar server tidak auto-tag ulang
+    // atau mempertahankan tag yang sudah dilepas user.
+    const succeeded = await onSubmit({
+      ...validation.data,
+      tagIds: selectedTagIds,
+    });
     if (!succeeded) {
       setIsGuardBypassed(false);
     }
@@ -467,6 +517,21 @@ export function LogForm({
                 {fieldErrors.description}
               </Text>
             ) : null}
+          </BentoCard>
+
+          <BentoCard variant="white" rounded="hero">
+            <TagPicker
+              tags={tags}
+              selectedIds={selectedTagIds}
+              autoIds={autoIds}
+              manualIds={tagState.manualIds}
+              mode={tagState.mode}
+              disabled={isSubmitting}
+              onToggle={(id) =>
+                dispatchTag({ type: 'toggle', id, selectedIds: selectedTagIds })
+              }
+              onRedetect={() => dispatchTag({ type: 'redetect', autoIds })}
+            />
           </BentoCard>
 
           <PillButton
