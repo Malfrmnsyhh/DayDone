@@ -3,8 +3,15 @@ import {
   DEFAULT_EXPORT_TIMEZONE,
   EXPORT_FORMATS,
   MAX_DESCRIPTION_LENGTH,
+  MAX_TAGS_PER_LOG,
   MIN_DESCRIPTION_LENGTH,
 } from '../constants.js';
+
+/** ID tag unik (duplikat dibuang), maksimal MAX_TAGS_PER_LOG. */
+const tagIdsSchema = z
+  .array(z.uuid({ error: 'ID tag tidak valid' }))
+  .max(MAX_TAGS_PER_LOG, `Maksimal ${MAX_TAGS_PER_LOG} tag per logbook`)
+  .transform((ids) => [...new Set(ids)]);
 
 /**
  * Menghitung tanggal batas maksimal yang diizinkan (tanggal UTC server + 1 hari).
@@ -29,6 +36,8 @@ export const createLogSchema = z
         MAX_DESCRIPTION_LENGTH,
         `Deskripsi maksimal ${MAX_DESCRIPTION_LENGTH} karakter`,
       ),
+    /** Tidak dikirim = auto-tag dari deskripsi; `[]` = tanpa tag. */
+    tagIds: tagIdsSchema.optional(),
   })
   .refine((data) => data.date <= getMaxAllowedDate(), {
     message: 'Tanggal tidak boleh lebih dari 1 hari setelah tanggal server',
@@ -47,9 +56,17 @@ export const updateLogSchema = z
         `Deskripsi maksimal ${MAX_DESCRIPTION_LENGTH} karakter`,
       )
       .optional(),
+    /** Ganti seluruh tag; `[]` mengosongkan tag. */
+    tagIds: tagIdsSchema.optional(),
+    /** Hitung ulang tag dari deskripsi (tidak boleh bersama `tagIds` berisi). */
+    autoTag: z.boolean().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: 'Minimal satu field harus diisi',
+  })
+  .refine((data) => !(data.autoTag === true && (data.tagIds?.length ?? 0) > 0), {
+    message: 'autoTag tidak boleh digabung dengan tagIds yang berisi',
+    path: ['autoTag'],
   })
   .refine((data) => !data.date || data.date <= getMaxAllowedDate(), {
     message: 'Tanggal tidak boleh lebih dari 1 hari setelah tanggal server',
@@ -73,6 +90,7 @@ export const listLogsQuerySchema = z
       .min(1, 'Pencarian minimal 1 karakter')
       .max(100, 'Pencarian maksimal 100 karakter')
       .optional(),
+    tagId: z.uuid({ error: 'tagId harus berupa UUID' }).optional(),
   })
   .refine((q) => !q.from || !q.to || q.from <= q.to, {
     message: 'Tanggal from harus lebih kecil atau sama dengan to',

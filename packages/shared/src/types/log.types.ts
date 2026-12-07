@@ -1,4 +1,5 @@
 import type { Attachment } from './attachment.types.js';
+import type { TagSummary } from './tag.types.js';
 
 export interface Log {
   id: string;
@@ -6,6 +7,7 @@ export interface Log {
   description: string;
   attachments: Attachment[];
   attachmentCount: number;
+  tags: TagSummary[];
   createdAt: string; // ISO 8601
   updatedAt: string; // ISO 8601
 }
@@ -16,6 +18,7 @@ export interface LogListItem {
   descriptionSnippet: string;
   attachmentCount: number;
   firstAttachmentThumbnailUrl: string | null;
+  tags: TagSummary[];
   createdAt: string; // ISO 8601
   updatedAt: string; // ISO 8601
 }

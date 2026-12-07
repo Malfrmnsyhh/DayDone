@@ -21,6 +21,21 @@ export const REFRESH_COOKIE_NAME = 'daydone_rt';
 
 export const SIGNED_URL_TTL_SECONDS = 5 * 60; // 5 menit
 
+/** Warna pastel tag (token FigCraft bento); divalidasi Zod, bukan enum DB. */
+export const TAG_COLORS = [
+  'periwinkle',
+  'amber',
+  'sky',
+  'lilac',
+  'emerald',
+] as const;
+export type TagColor = (typeof TAG_COLORS)[number];
+export const MAX_TAGS_PER_USER = 30;
+export const MAX_TAGS_PER_LOG = 5;
+export const MAX_TAG_NAME_LENGTH = 30;
+export const MAX_KEYWORDS_PER_TAG = 15;
+export const MAX_TAG_KEYWORD_LENGTH = 40;
+
 export const EXPORT_FORMATS = ['pdf', 'docx'] as const;
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
 export const DEFAULT_EXPORT_TIMEZONE = 'Asia/Jakarta';

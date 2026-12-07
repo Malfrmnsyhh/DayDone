@@ -12,6 +12,9 @@ export const ErrorCode = {
   DRIVE_UNAVAILABLE: 'DRIVE_UNAVAILABLE',
   GOOGLE_AUTH_FAILED: 'GOOGLE_AUTH_FAILED',
   SESSION_EXPIRED: 'SESSION_EXPIRED',
+  TAG_NAME_CONFLICT: 'TAG_NAME_CONFLICT',
+  TAG_LIMIT_REACHED: 'TAG_LIMIT_REACHED',
+  TAG_NOT_FOUND: 'TAG_NOT_FOUND',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -41,6 +44,11 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
     'Autentikasi Google gagal atau kode otorisasi kedaluwarsa. Silakan ulangi login.',
   [ErrorCode.SESSION_EXPIRED]:
     'Sesi Anda telah berakhir. Silakan masuk kembali.',
+  [ErrorCode.TAG_NAME_CONFLICT]:
+    'Tag dengan nama tersebut sudah ada. Gunakan nama lain atau ubah tag yang sudah ada.',
+  [ErrorCode.TAG_LIMIT_REACHED]:
+    'Batas maksimal 30 tag telah tercapai. Hapus tag yang tidak dipakai terlebih dahulu.',
+  [ErrorCode.TAG_NOT_FOUND]: 'Tag tidak ditemukan.',
 };
 
 /**
