@@ -18,6 +18,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { MAX_ATTACHMENTS } from '@daydone/shared';
 
 import { DriveReconnectBanner } from '@/components/drive-banner';
+import { TagBadge } from '@/components/tags/tag-badge';
 import { BentoCard } from '@/components/ui/bento-card';
 import { PillButton } from '@/components/ui/pill-button';
 import { ScreenState } from '@/components/ui/screen-state';
@@ -344,6 +345,22 @@ export default function LogDetailScreen() {
               Tekan lama teks untuk menyalin
             </Text>
           </View>
+          {(log.tags ?? []).length > 0 ? (
+            <View style={styles.tagRow}>
+              {(log.tags ?? []).map((tag) => (
+                <TagBadge
+                  key={tag.id}
+                  tag={tag}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/tags/[id]',
+                      params: { id: tag.id },
+                    })
+                  }
+                />
+              ))}
+            </View>
+          ) : null}
         </BentoCard>
 
         {/* Deskripsi teks murni (selectable agar mudah disalin ke laporan magang) */}
@@ -832,6 +849,12 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 32,
     gap: 14,
+  },
+  tagRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 8,
   },
   metaRow: {
     flexDirection: 'row',
