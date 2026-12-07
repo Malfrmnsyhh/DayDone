@@ -3,12 +3,14 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import type { LogListItem } from '@daydone/shared';
 
+import { TagBadge } from '@/components/tags/tag-badge';
 import { BentoCard } from '@/components/ui/bento-card';
 import { formatDateIndonesian, formatShortDateIndonesian } from '@/lib/date';
 import { useTheme } from '@/lib/theme-context';
 
 /** Warna date pill bergantian supaya daftar tidak terasa monoton. */
 const DATE_PILL_VARIANTS = ['sky', 'amber', 'lilac'] as const;
+const MAX_VISIBLE_TAGS = 3;
 
 /**
  * Kartu satu logbook di daftar. Komponen terpisah agar tiap kartu punya state
@@ -37,6 +39,8 @@ export function LogHistoryCard({
   const thumbnailUrl = item.firstAttachmentThumbnailUrl;
   const hasPhotos = item.attachmentCount > 0;
   const canShowImage = Boolean(thumbnailUrl) && failedUrl !== thumbnailUrl;
+  // Data lama/cache bisa tanpa `tags`.
+  const tags = item.tags ?? [];
 
   return (
     <Pressable
@@ -76,6 +80,24 @@ export function LogHistoryCard({
             >
               {item.descriptionSnippet}
             </Text>
+
+            {tags.length > 0 ? (
+              <View style={styles.tagRow}>
+                {tags.slice(0, MAX_VISIBLE_TAGS).map((tag) => (
+                  <TagBadge key={tag.id} tag={tag} />
+                ))}
+                {tags.length > MAX_VISIBLE_TAGS ? (
+                  <Text
+                    style={[
+                      theme.typography.caption,
+                      { color: theme.colors.muted },
+                    ]}
+                  >
+                    +{tags.length - MAX_VISIBLE_TAGS}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
 
             <View style={styles.metaRow}>
               <MaterialIcons
@@ -161,6 +183,13 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     paddingHorizontal: 10,
     paddingVertical: 3,
+  },
+  tagRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 8,
   },
   metaRow: {
     flexDirection: 'row',
