@@ -107,6 +107,14 @@ function RootLayoutNavigation() {
           name="logs/[id]/edit"
           options={{ ...headerOptions, title: 'Ubah Logbook' }}
         />
+        <Stack.Screen
+          name="tags/index"
+          options={{ ...headerOptions, title: 'Tag & Kategori' }}
+        />
+        <Stack.Screen
+          name="tags/[id]"
+          options={{ ...headerOptions, title: 'Koleksi Tag' }}
+        />
         <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
       </Stack>
     </>
