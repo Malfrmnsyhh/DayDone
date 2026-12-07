@@ -1,5 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LogListItem, Paginated } from "@daydone/shared";
+
+const apiFetchMock = vi.hoisted(() => vi.fn());
+
+vi.mock("./api-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./api-client")>()),
+  apiFetch: apiFetchMock,
+}));
 
 vi.mock("expo-secure-store", () => ({
   getItemAsync: vi.fn(),
@@ -11,11 +18,13 @@ import { ErrorCode, MAX_DESCRIPTION_LENGTH } from "@daydone/shared";
 import { ApiError } from "./api-client";
 import {
   buildLogsListEndpoint,
+  createLogRequest,
   getLogDateConflict,
   getNextLogsPageParam,
   isNotFoundError,
   resolveInitialFormDate,
   SIGNED_URL_STALE_TIME_MS,
+  updateLogRequest,
   validateLogFormInput,
 } from "./logs-api";
 
@@ -146,5 +155,50 @@ describe("logs-api helpers (mobile)", () => {
     expect(resolveInitialFormDate("2026-11-30", today)).toBe(today);
     expect(resolveInitialFormDate("2026-02-30", today)).toBe(today);
     expect(resolveInitialFormDate(undefined, today)).toBe(today);
+  });
+
+  it("buildLogsListEndpoint menyertakan tagId dan tetap kombinatif dengan filter lain", () => {
+    expect(buildLogsListEndpoint({ tagId: "tag-1" })).toBe("/logs?tagId=tag-1");
+    expect(
+      buildLogsListEndpoint({ page: 2, limit: 20, search: "bug", tagId: "tag-1" }),
+    ).toBe("/logs?page=2&limit=20&search=bug&tagId=tag-1");
+    expect(buildLogsListEndpoint({ tagId: "" })).toBe("/logs");
+  });
+
+  describe("payload tag pada mutasi logbook", () => {
+    beforeEach(() => {
+      apiFetchMock.mockReset();
+      apiFetchMock.mockResolvedValue({});
+    });
+
+    it("createLogRequest meneruskan tagIds eksplisit termasuk array kosong", async () => {
+      await createLogRequest({
+        date: "2026-11-28",
+        description: "Fix bug login",
+        tagIds: [],
+      });
+      expect(apiFetchMock).toHaveBeenCalledWith("/logs", {
+        method: "POST",
+        body: JSON.stringify({
+          date: "2026-11-28",
+          description: "Fix bug login",
+          tagIds: [],
+        }),
+      });
+    });
+
+    it("updateLogRequest meneruskan tagIds dan autoTag ke PATCH /logs/:id", async () => {
+      await updateLogRequest({
+        id: "log-1",
+        dto: { tagIds: ["11111111-1111-4111-8111-111111111111"], autoTag: false },
+      });
+      expect(apiFetchMock).toHaveBeenCalledWith("/logs/log-1", {
+        method: "PATCH",
+        body: JSON.stringify({
+          tagIds: ["11111111-1111-4111-8111-111111111111"],
+          autoTag: false,
+        }),
+      });
+    });
   });
 });
