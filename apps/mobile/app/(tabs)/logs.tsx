@@ -16,10 +16,12 @@ import type { LogListItem } from '@daydone/shared';
 
 import { LogHistoryCard } from '@/components/log-history-card';
 import { DOCK_SCROLL_CLEARANCE } from '@/components/navigation/floating-dock';
+import { TagFilterStrip } from '@/components/tags/tag-filter-strip';
 import { BentoCard } from '@/components/ui/bento-card';
 import { PillButton } from '@/components/ui/pill-button';
 import { formatShortDateIndonesian, isValidDateString } from '@/lib/date';
 import { useLogsList } from '@/lib/logs-api';
+import { useTags } from '@/lib/tags-api';
 import { useTheme } from '@/lib/theme-context';
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -32,6 +34,8 @@ export default function LogsScreen() {
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [selectedTagId, setSelectedTagId] = useState<string | undefined>();
+  const tagsQuery = useTags();
   const [dateRange, setDateRange] = useState<{
     from?: string;
     to?: string;
@@ -70,6 +74,7 @@ export default function LogsScreen() {
     search: debouncedSearch || undefined,
     from: dateRange.from,
     to: dateRange.to,
+    tagId: selectedTagId,
   });
 
   const logs = useMemo(
@@ -159,19 +164,34 @@ export default function LogsScreen() {
             ) : null}
           </View>
 
-          <PillButton
-            label="Buat"
-            variant="dark"
-            onPress={() => router.push('/logs/new')}
-            accessibilityLabel="Buat logbook baru"
-            icon={
-              <MaterialIcons
-                name="add"
-                size={16}
-                color={theme.colors.dockActive}
-              />
-            }
-          />
+          <View style={styles.headerActions}>
+            <PillButton
+              label="Tag"
+              variant="secondary"
+              onPress={() => router.push('/tags/index')}
+              accessibilityLabel="Kelola tag dan kategori"
+              icon={
+                <MaterialIcons
+                  name="sell"
+                  size={16}
+                  color={theme.colors.primary}
+                />
+              }
+            />
+            <PillButton
+              label="Buat"
+              variant="dark"
+              onPress={() => router.push('/logs/new')}
+              accessibilityLabel="Buat logbook baru"
+              icon={
+                <MaterialIcons
+                  name="add"
+                  size={16}
+                  color={theme.colors.dockActive}
+                />
+              }
+            />
+          </View>
         </View>
 
         <View
@@ -215,6 +235,14 @@ export default function LogsScreen() {
             </Pressable>
           ) : null}
         </View>
+
+        {tagsQuery.data && tagsQuery.data.length > 0 ? (
+          <TagFilterStrip
+            tags={tagsQuery.data}
+            selectedId={selectedTagId}
+            onSelect={setSelectedTagId}
+          />
+        ) : null}
 
         {hasDateFilter ? (
           <Pressable
@@ -313,7 +341,7 @@ export default function LogsScreen() {
                   { color: theme.colors.primary },
                 ]}
               >
-                {debouncedSearch || hasDateFilter
+                {debouncedSearch || hasDateFilter || selectedTagId
                   ? 'Catatan Tidak Ditemukan'
                   : 'Belum Ada Logbook'}
               </Text>
@@ -327,7 +355,9 @@ export default function LogsScreen() {
                   ? `Tidak ada logbook yang cocok dengan kata kunci "${debouncedSearch}".`
                   : hasDateFilter
                     ? 'Tidak ada logbook pada rentang tanggal yang dipilih.'
-                    : 'Logbook yang kamu buat akan muncul di sini berurutan dari tanggal terbaru.'}
+                    : selectedTagId
+                      ? 'Belum ada logbook dengan tag ini. Pilih Semua untuk melihat seluruh catatan.'
+                      : 'Logbook yang kamu buat akan muncul di sini berurutan dari tanggal terbaru.'}
               </Text>
               {debouncedSearch.length > 0 ? (
                 <PillButton
@@ -400,6 +430,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   headerLeft: {
     flex: 1,
