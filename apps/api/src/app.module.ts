@@ -14,6 +14,7 @@ import { createPinoHttpConfig } from './config/logger.config.js';
 import { ExportsModule } from './exports/exports.module.js';
 import { HealthModule } from './health/health.module.js';
 import { LogsModule } from './logs/logs.module.js';
+import { TagsModule } from './tags/tags.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { StorageModule } from './storage/storage.module.js';
 import { AttachmentsModule } from './attachments/attachments.module.js';
@@ -64,6 +65,7 @@ const observeImports = hasObserveKeys
     // `GET /logs/:id` (ParseUUIDPipe) agar "export" tidak tertangkap sebagai :id.
     ExportsModule,
     LogsModule,
+    TagsModule,
     StorageModule,
     AttachmentsModule,
     UsersModule,
