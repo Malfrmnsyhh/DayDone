@@ -33,6 +33,7 @@ model User {
 
   sessions Session[]
   logs     LogEntry[]
+  tags     Tag[]
 
   @@map("users")
 }
@@ -66,9 +67,44 @@ model LogEntry {
   updatedAt   DateTime     @updatedAt
 
   attachments Attachment[]
+  tags        LogEntryTag[]
 
   @@unique([userId, date])
   @@map("log_entries")
+}
+
+/// Tag kustom milik pengguna untuk mengelompokkan logbook (dipakai auto-tagging).
+model Tag {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  /// Bentuk ternormalisasi `name` (huruf kecil, tanpa diakritik, dipisah "-"); unik per user.
+  slug      String
+  /// ponytail: disimpan sebagai String (bukan enum Postgres) dan divalidasi Zod (TAG_COLORS)
+  /// agar menambah warna tidak butuh migrasi enum. Ubah ke enum bila warna perlu dijaga di DB.
+  color     String
+  /// Kata kunci pemicu auto-tagging (sudah dinormalkan oleh Zod).
+  keywords  String[] @default([])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  logEntries LogEntryTag[]
+
+  @@unique([userId, slug])
+  @@map("tags")
+}
+
+/// Pivot many-to-many antara LogEntry dan Tag; terhapus otomatis bila salah satu sisi dihapus.
+model LogEntryTag {
+  logEntryId String   @db.Uuid
+  tagId      String   @db.Uuid
+  logEntry   LogEntry @relation(fields: [logEntryId], references: [id], onDelete: Cascade)
+  tag        Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([logEntryId, tagId])
+  @@index([tagId])
+  @@map("log_entry_tags")
 }
 
 model Attachment {
