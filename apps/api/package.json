@@ -16,6 +16,7 @@
     "start:debug": "nest start --debug --watch --env-file .env",
     "start:prod": "node dist/main.js",
     "migrate:deploy": "prisma migrate deploy",
+    "seed:dummy": "tsx prisma/seed-dummy-logs.ts",
     "lint": "oxlint --type-aware src/ test/",
     "test": "vitest run",
     "test:watch": "vitest",
