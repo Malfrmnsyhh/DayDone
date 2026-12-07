@@ -104,6 +104,8 @@ describe('Swagger OpenAPI Documentation (e2e)', () => {
     expect(res.body.paths['/api/v1/auth/logout']).toBeDefined();
     expect(res.body.paths['/api/v1/logs']).toBeDefined();
     expect(res.body.paths['/api/v1/logs/export']).toBeDefined();
+    expect(res.body.paths['/api/v1/tags']).toBeDefined();
+    expect(res.body.paths['/api/v1/tags/{id}']).toBeDefined();
     expect(res.body.paths['/api/v1/logs/{id}/attachments']).toBeDefined();
     expect(res.body.paths['/api/v1/attachments/{id}/content']).toBeDefined();
     expect(res.body.paths['/api/v1/users/me']).toBeDefined();
