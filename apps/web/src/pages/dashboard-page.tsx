@@ -33,6 +33,7 @@ export function DashboardPage() {
   const search = searchParams.get('search') || undefined;
   const from = searchParams.get('from') || undefined;
   const to = searchParams.get('to') || undefined;
+  const tagId = searchParams.get('tagId') || undefined;
 
   const today = getTodayLocalDateString();
   const currentMonth = getCurrentLocalMonthString(today);
@@ -66,6 +67,7 @@ export function DashboardPage() {
     search,
     from,
     to,
+    tagId,
   });
 
   const handlePageChange = useCallback(
@@ -106,7 +108,7 @@ export function DashboardPage() {
     [setSearchParams],
   );
 
-  const hasFilters = Boolean(search || from || to);
+  const hasFilters = Boolean(search || from || to || tagId);
   const logs = data?.data || [];
   const meta = data?.meta;
   const firstName = user?.name?.trim().split(/\s+/)[0] || 'Teman Magang';
