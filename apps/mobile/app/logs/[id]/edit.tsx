@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import type { CreateLogDto } from '@daydone/shared';
+import type { CreateLogDto, TagItem } from '@daydone/shared';
 import { LogForm } from '@/components/log-form';
 import { ScreenState } from '@/components/ui/screen-state';
+import { useTags } from '@/lib/tags-api';
 import { useTheme } from '@/lib/theme-context';
 import {
   getLogDateConflict,
@@ -13,6 +14,8 @@ import {
   useLogDetail,
   useUpdateLog,
 } from '@/lib/logs-api';
+
+const NO_TAGS: TagItem[] = [];
 
 export default function EditLogScreen() {
   const { theme } = useTheme();
@@ -28,6 +31,7 @@ export default function EditLogScreen() {
     refetch,
   } = useLogDetail(logId);
   const updateLog = useUpdateLog();
+  const tagsQuery = useTags();
 
   const [conflictError, setConflictError] =
     useState<LogDateConflictInfo | null>(null);
@@ -48,6 +52,8 @@ export default function EditLogScreen() {
         dto: {
           date: data.date,
           description: data.description,
+          // Selalu eksplisit (termasuk []): tak ada auto-tag ulang di server.
+          tagIds: data.tagIds,
         },
       });
       router.replace({ pathname: '/logs/[id]', params: { id: updated.id } });
@@ -72,7 +78,7 @@ export default function EditLogScreen() {
     router.replace({ pathname: '/logs/[id]', params: { id: existingLogId } });
   };
 
-  if (isLoading) {
+  if (isLoading || tagsQuery.isLoading) {
     return (
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: theme.colors.canvas }]}
@@ -125,6 +131,8 @@ export default function EditLogScreen() {
     <LogForm
       key={detailLog.id}
       mode="edit"
+      tags={tagsQuery.data ?? NO_TAGS}
+      initialTagIds={(detailLog.tags ?? []).map((tag) => tag.id)}
       initialDate={detailLog.date}
       initialDescription={detailLog.description}
       isSubmitting={updateLog.isPending}

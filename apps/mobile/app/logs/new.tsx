@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import type { CreateLogDto } from '@daydone/shared';
+import type { CreateLogDto, TagItem } from '@daydone/shared';
 import { LogForm } from '@/components/log-form';
+import { ScreenState } from '@/components/ui/screen-state';
 import { getTodayLocalDateString } from '@/lib/date';
+import { resolvePreselectedTagIds } from '@/lib/tag-picker-logic';
+import { useTags } from '@/lib/tags-api';
 import {
   getLogDateConflict,
   type LogDateConflictInfo,
@@ -10,12 +13,16 @@ import {
   useCreateLog,
 } from '@/lib/logs-api';
 
+const NO_TAGS: TagItem[] = [];
+
 export default function NewLogScreen() {
-  const { date: requestedDate } = useLocalSearchParams<{
+  const { date: requestedDate, tagId } = useLocalSearchParams<{
     date?: string | string[];
+    tagId?: string | string[];
   }>();
   const router = useRouter();
   const createLog = useCreateLog();
+  const tagsQuery = useTags();
 
   const initialDate = resolveInitialFormDate(
     requestedDate,
@@ -58,9 +65,21 @@ export default function NewLogScreen() {
     router.replace({ pathname: '/logs/[id]', params: { id: existingLogId } });
   };
 
+  // Form menunggu daftar tag: baseline `?tagId=` harus pasti sebelum form
+  // mount, supaya pre-select tidak membuat form langsung dianggap kotor.
+  if (tagsQuery.isLoading) {
+    return <ScreenState variant="loading" message="Memuat tag..." />;
+  }
+
+  // Gagal memuat tag tidak memblokir menulis logbook. Konsekuensinya form
+  // tanpa tag dan menyimpan `tagIds: []` (tidak ada auto-tag server).
+  const tags = tagsQuery.data ?? NO_TAGS;
+
   return (
     <LogForm
       mode="create"
+      tags={tags}
+      initialTagIds={resolvePreselectedTagIds(tagId, tags)}
       initialDate={initialDate}
       isSubmitting={createLog.isPending}
       conflictError={conflictError}
