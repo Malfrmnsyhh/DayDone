@@ -4,12 +4,16 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '../../lib/cn.js';
 import { formatDateIndonesian, parseLocalDate } from '../../lib/date.js';
+import { TagBadge } from '../tags/tag-badge.js';
 import { Badge } from '../ui/badge.js';
 
 interface LogCardProps {
   log: LogListItem;
   accentIndex?: number;
 }
+
+/** Jumlah badge tag yang ditampilkan di kartu; sisanya diringkas "+N". */
+const MAX_VISIBLE_TAGS = 3;
 
 const DATE_PILL_ACCENTS = [
   'bg-bento-amber text-primary',
@@ -29,6 +33,10 @@ export function LogCard({ log, accentIndex = 0 }: LogCardProps) {
   const fullDateLabel = formatDateIndonesian(log.date);
   const datePillClass =
     DATE_PILL_ACCENTS[accentIndex % DATE_PILL_ACCENTS.length];
+  // Data lama/cache tanpa `tags` tidak boleh membuat kartu crash.
+  const tags = log.tags ?? [];
+  const visibleTags = tags.slice(0, MAX_VISIBLE_TAGS);
+  const hiddenTagCount = tags.length - visibleTags.length;
 
   return (
     <Link
@@ -95,6 +103,24 @@ export function LogCard({ log, accentIndex = 0 }: LogCardProps) {
           <p className="mt-1.5 line-clamp-2 whitespace-pre-wrap text-sm leading-relaxed text-secondary">
             {log.descriptionSnippet}
           </p>
+
+          {/* Badge tag non-tautan: kartu ini sudah berupa <a>, dilarang menyarangkan tautan */}
+          {visibleTags.length > 0 && (
+            <ul aria-label="Tag logbook" className="mt-2 flex flex-wrap gap-1.5">
+              {visibleTags.map((tag) => (
+                <li key={tag.id} className="max-w-full">
+                  <TagBadge tag={tag} />
+                </li>
+              ))}
+              {hiddenTagCount > 0 && (
+                <li>
+                  <span className="inline-flex items-center rounded-pill border border-border-default bg-surface-subtle px-2.5 py-0.5 text-[11px] font-semibold text-secondary tabular-nums">
+                    +{hiddenTagCount}
+                  </span>
+                </li>
+              )}
+            </ul>
+          )}
         </div>
       </div>
 
