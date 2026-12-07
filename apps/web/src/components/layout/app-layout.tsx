@@ -1,5 +1,13 @@
 import type { DriveStatus } from '@daydone/shared';
-import { BookOpen, Home, LogOut, Menu, Settings, X } from 'lucide-react';
+import {
+  BookOpen,
+  Home,
+  LogOut,
+  Menu,
+  Settings,
+  Tags,
+  X,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../auth/auth-context.js';
@@ -7,7 +15,7 @@ import { cn } from '../../lib/cn.js';
 import { UserAvatar } from '../user-avatar.js';
 
 interface NavItem {
-  id: 'home' | 'logs' | 'settings';
+  id: 'home' | 'logs' | 'tags' | 'settings';
   label: string;
   to: string;
   icon: typeof Home;
@@ -25,6 +33,12 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Daftar Logbook',
     to: '/#daftar-logbook',
     icon: BookOpen,
+  },
+  {
+    id: 'tags',
+    label: 'Tag & Kategori',
+    to: '/tags',
+    icon: Tags,
   },
   {
     id: 'settings',
@@ -260,9 +274,11 @@ export function AppLayout() {
 
   const activeNavId: NavItem['id'] = pathname.startsWith('/settings')
     ? 'settings'
-    : pathname.startsWith('/logs') || (pathname === '/' && hash === '#daftar-logbook')
-      ? 'logs'
-      : 'home';
+    : pathname.startsWith('/tags')
+      ? 'tags'
+      : pathname.startsWith('/logs') || (pathname === '/' && hash === '#daftar-logbook')
+        ? 'logs'
+        : 'home';
 
   return (
     <>

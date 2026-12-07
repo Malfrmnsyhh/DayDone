@@ -13,6 +13,8 @@ import { LogDetailPage } from './pages/log-detail-page.js';
 import { LogFormPage } from './pages/log-form-page.js';
 import { LoginPage } from './pages/login-page.js';
 import { SettingsPage } from './pages/settings-page.js';
+import { TagDetailPage } from './pages/tag-detail-page.js';
+import { TagsPage } from './pages/tags-page.js';
 import { ThemeProvider } from './theme/theme-context.js';
 
 export const queryClient = new QueryClient({
@@ -43,6 +45,8 @@ export const router = createBrowserRouter([
           { path: '/logs/new', element: <LogFormPage /> },
           { path: '/logs/:id', element: <LogDetailPage /> },
           { path: '/logs/:id/edit', element: <LogFormPage /> },
+          { path: '/tags', element: <TagsPage /> },
+          { path: '/tags/:id', element: <TagDetailPage /> },
           { path: '/settings', element: <SettingsPage /> },
         ],
       },
