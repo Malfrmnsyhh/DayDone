@@ -6,7 +6,10 @@
 erDiagram
     USER ||--o{ SESSION : has
     USER ||--o{ LOG_ENTRY : writes
+    USER ||--o{ TAG : owns
     LOG_ENTRY ||--o{ ATTACHMENT : has
+    LOG_ENTRY ||--o{ LOG_ENTRY_TAG : tagged
+    TAG ||--o{ LOG_ENTRY_TAG : applied
 
     USER {
         uuid id PK
@@ -39,6 +42,18 @@ erDiagram
         string mimeType
         int sizeBytes
         int position
+    }
+    TAG {
+        uuid id PK
+        uuid userId FK
+        string name
+        string slug "UK per user"
+        string color
+        string_array keywords
+    }
+    LOG_ENTRY_TAG {
+        uuid logEntryId PK, FK
+        uuid tagId PK, FK
     }
 ```
 
@@ -139,7 +154,40 @@ model Attachment {
   @@index([logEntryId, position])
   @@map("attachments")
 }
+
+/// Tag kustom milik pengguna untuk mengelompokkan logbook (dipakai auto-tagging).
+model Tag {
+  id         String        @id @default(uuid()) @db.Uuid
+  userId     String        @db.Uuid
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  /// Bentuk ternormalisasi `name`; unik per user.
+  slug       String
+  /// Disimpan sebagai String dan divalidasi Zod (TAG_COLORS), bukan enum Postgres.
+  color      String
+  keywords   String[]      @default([])
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  logEntries LogEntryTag[]
+
+  @@unique([userId, slug])
+  @@map("tags")
+}
+
+/// Pivot many-to-many; terhapus otomatis bila logbook atau tag dihapus.
+model LogEntryTag {
+  logEntryId String   @db.Uuid
+  tagId      String   @db.Uuid
+  logEntry   LogEntry @relation(fields: [logEntryId], references: [id], onDelete: Cascade)
+  tag        Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([logEntryId, tagId])
+  @@index([tagId])
+  @@map("log_entry_tags")
+}
 ```
+
+`User` mendapat relasi `tags Tag[]` dan `LogEntry` mendapat `tags LogEntryTag[]`. Migrasi `add_tags` juga mengaktifkan RLS (tanpa policy) pada `tags` dan `log_entry_tags`, sama seperti tabel lain.
 
 Catatan:
 
@@ -231,3 +279,5 @@ Service mengembalikan entitas Prisma; controller atau mapper mengubahnya ke bent
 ## 7. Data seed untuk development
 
 `prisma/seed.ts` membuat satu user dev (`dev@daydone.local`, `driveStatus: NOT_CONNECTED`) dan 10 logbook contoh pada tanggal berurutan. Seed hanya boleh dijalankan di lingkungan development.
+
+`prisma/seed-dummy-logs.ts` (`pnpm --filter api seed:dummy -- --email=<email> [--months=...] [--dry-run]`) mengisi hari kerja yang masih kosong untuk **akun yang sudah ada** dengan logbook teks realistis dan 5 tag starter (Fix Bug, Feature, Meeting, Review, Docs) yang dipasang lewat `matchAutoTags`. Non-destruktif dan idempotent: tidak pernah menghapus/menimpa logbook yang ada, tanpa lampiran, tanpa panggilan Drive.

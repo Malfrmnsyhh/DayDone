@@ -50,6 +50,9 @@ Error validasi (`400`) mengembalikan `message` berupa array:
 | `DRIVE_UNAVAILABLE` | 502 | Error dari Google | Coba lagi nanti |
 | `GOOGLE_AUTH_FAILED` | 401 | Code tidak valid/kedaluwarsa | Ulangi login |
 | `SESSION_EXPIRED` | 401 | Token akses atau refresh token tidak valid / kedaluwarsa | Arahkan ke login |
+| `TAG_NAME_CONFLICT` | 409 | Slug tag sudah dipakai tag lain milik pengguna yang sama | Minta nama lain |
+| `TAG_LIMIT_REACHED` | 409 | Pengguna sudah punya 30 tag | Minta hapus tag yang tidak dipakai |
+| `TAG_NOT_FOUND` | 404 | Tag tidak ada atau bukan milik pengguna (termasuk `tagIds` pada logbook) | Muat ulang daftar tag |
 
 ### Paginasi
 
@@ -174,12 +177,15 @@ Proses: cabut token Google → hapus user (cascade ke sesi, logbook, lampiran). 
       "urlExpiresAt": "2026-11-02T08:20:00.000Z"
     }
   ],
+  "tags": [
+    { "id": "7c1e...", "name": "Fix Bug", "slug": "fix-bug", "color": "amber" }
+  ],
   "createdAt": "2026-11-02T08:00:00.000Z",
   "updatedAt": "2026-11-02T08:00:00.000Z"
 }
 ```
 
-`url` bisa `null` bila Drive pengguna sedang `NEEDS_RECONNECT`.
+`url` bisa `null` bila Drive pengguna sedang `NEEDS_RECONNECT`. `tags` selalu ada (array kosong bila tanpa tag), diurutkan menurut nama tag.
 
 ### `GET /logs`
 
@@ -190,6 +196,7 @@ Query:
 | `from` | `YYYY-MM-DD`, opsional | Tanggal awal (inklusif) |
 | `to` | `YYYY-MM-DD`, opsional | Tanggal akhir (inklusif). Bila `from` dan `to` ada, `from ≤ to` |
 | `search` | string, opsional, 1–100 karakter | Cari di deskripsi, tidak peka huruf besar/kecil |
+| `tagId` | UUID, opsional | Hanya logbook yang bertag ini; kombinatif dengan `search`, `from`, `to`, dan paginasi. `400` bila bukan UUID. `tagId` milik pengguna lain/tidak ada menghasilkan `200` dengan daftar kosong (endpoint koleksi) |
 | `page`, `limit` | angka | Lihat paginasi |
 
 Urutan: `date` menurun. Response `200` berbentuk daftar terpaginasi berisi objek `Log` dengan `attachments` diringkas: hanya lampiran pertama yang punya `url` (sebagai thumbnail), sisanya `url: null`, ditambah `attachmentCount`.
@@ -276,18 +283,83 @@ Request:
 |---|---|
 | `date` | wajib, `YYYY-MM-DD`, tidak boleh lebih dari 1 hari setelah tanggal server (toleransi zona waktu) |
 | `description` | wajib, di-trim, 1–5000 karakter |
+| `tagIds` | opsional, array UUID unik, maks. 5. **Tidak dikirim** = auto-tag: tag milik pengguna dicocokkan ke deskripsi (nama tag + `keywords`, batas kata, tidak peka huruf besar/kecil/diakritik, hashtag `#slug`). `[]` = tanpa tag. Berisi = tag eksplisit (semua harus milik pengguna) |
 
-Response `201`: objek `Log` dengan `attachments: []`.
+Response `201`: objek `Log` dengan `attachments: []` dan `tags`.
 
-Error `409 LOG_DATE_CONFLICT`, dengan field tambahan `"existingLogId": "..."`.
+Error `409 LOG_DATE_CONFLICT`, dengan field tambahan `"existingLogId": "..."`. `404 TAG_NOT_FOUND` bila ada `tagIds` yang bukan milik pengguna (logbook tidak dibuat).
 
 ### `PATCH /logs/:id`
 
-Request: subset dari `{ date, description }`, minimal satu field. Response `200`: objek `Log`. Error: `400`, `404`, `409 LOG_DATE_CONFLICT`.
+Request: subset dari `{ date, description, tagIds, autoTag }`, minimal satu field. Response `200`: objek `Log`. Error: `400`, `404`, `409 LOG_DATE_CONFLICT`.
+
+Perilaku tag (relasi diganti dalam satu transaksi dengan perubahan logbook):
+
+| Body | Efek pada tag |
+|---|---|
+| `tagIds` berisi | Diganti dengan daftar itu (semua harus milik pengguna, bila tidak `404 TAG_NOT_FOUND`) |
+| `tagIds: []` tanpa `autoTag` | Semua tag dilepas |
+| `autoTag: true` (tanpa `tagIds` berisi) | Dihitung ulang dari deskripsi baru (atau deskripsi tersimpan bila tidak diubah) |
+| tidak ada `tagIds`/`autoTag` | Tag lama dipertahankan, walau deskripsi berubah |
+
+`autoTag: true` bersama `tagIds` yang berisi ditolak `400` (ambigu).
 
 ### `DELETE /logs/:id`
 
 Menghapus logbook dan semua lampirannya dari database, lalu memindahkan file ke Trash Drive (best-effort: kegagalan Drive dicatat di log, tidak menggagalkan request). Response `204`.
+
+---
+
+## 5b. Tags
+
+Tag kustom milik pengguna untuk mengelompokkan logbook. Semua endpoint ter-scope `userId`; tag milik pengguna lain dibalas `404 TAG_NOT_FOUND`. `slug` = bentuk ternormalisasi `name` (huruf kecil, tanpa diakritik, dipisah `-`) dan unik per pengguna, sehingga `Fix Bug` dan `fix-bug` dianggap sama.
+
+### Objek `Tag`
+
+```json
+{
+  "id": "7c1e...",
+  "name": "Fix Bug",
+  "slug": "fix-bug",
+  "color": "amber",
+  "keywords": ["fix", "bug", "perbaiki"],
+  "logCount": 12,
+  "createdAt": "2026-11-02T08:00:00.000Z",
+  "updatedAt": "2026-11-02T08:00:00.000Z"
+}
+```
+
+`color` ∈ `periwinkle | amber | sky | lilac | emerald`. Pada objek `Log`, tag hanya berupa ringkasan `{ id, name, slug, color }`.
+
+### `GET /tags`
+
+Daftar tag milik pengguna, urut `name` naik, dengan `logCount` (jumlah logbook yang memakai tag). Response `200`: array `Tag`.
+
+### `POST /tags`
+
+| Field | Aturan |
+|---|---|
+| `name` | wajib, di-trim, 1–30 karakter, harus memuat minimal satu huruf/angka |
+| `color` | opsional, default `periwinkle` |
+| `keywords` | opsional, maks. 15 item (1–40 karakter), dinormalkan (huruf kecil, spasi dirapatkan, tanpa duplikat) |
+
+Response `201`: objek `Tag`. Error: `400`, `409 TAG_NAME_CONFLICT` (slug sudah ada), `409 TAG_LIMIT_REACHED` (sudah 30 tag; dicek di dalam transaksi dengan penguncian baris user agar request paralel tidak melampaui batas).
+
+### `PATCH /tags/:id`
+
+Subset dari `{ name, color, keywords }`, minimal satu field. Mengganti `name` menghitung ulang `slug`. Tag pada logbook lama **tidak** ditandai ulang. Response `200`: objek `Tag`. Error: `400`, `404 TAG_NOT_FOUND`, `409 TAG_NAME_CONFLICT`.
+
+### `DELETE /tags/:id`
+
+Menghapus tag saja; relasinya ke logbook ikut terhapus, **logbook tetap utuh**. Response `204`. Error: `404 TAG_NOT_FOUND`.
+
+### Aturan auto-tagging
+
+Dipakai saat `POST /logs` tanpa `tagIds` dan `PATCH /logs/:id` dengan `autoTag: true`. Fungsi murni `matchAutoTags` di `@daydone/shared`:
+
+1. Hashtag `#slug` (juga `#Fix_Bug`, `#fixbug`) diprioritaskan.
+2. Nama tag dan `keywords` dicocokkan dengan **batas kata** Unicode, tanpa peka huruf besar/kecil dan diakritik: `fix` tidak cocok dengan `prefix` maupun `fixing` (variasi kata harus ditambahkan sebagai kata kunci terpisah). Spasi dalam frasa cocok dengan spasi ganda atau `-`.
+3. Urutan: hashtag, lalu posisi kemunculan pertama di teks, lalu urutan tag. ID unik, maksimal 5 tag per logbook.
 
 ---
 
