@@ -5,6 +5,7 @@ import { DomainException } from '../common/errors/domain.exception.js';
 import { ErrorCode } from '../common/errors/error-codes.js';
 import { DriveStatus, Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { TagsService } from '../tags/tags.service.js';
 import type {
   CreateLogDto,
   ListLogsQuery,
@@ -12,6 +13,7 @@ import type {
   UpdateLogDto,
 } from './dto/log.schema.js';
 import {
+  LOG_TAGS_INCLUDE,
   toLogListItemResponse,
   toLogResponse,
   type LogResponse,
@@ -24,7 +26,17 @@ export class LogsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly attachmentsService: AttachmentsService,
+    private readonly tagsService: TagsService,
   ) {}
+
+  /** P2003 (FK) pada relasi tag = tag terhapus di sela validasi dan simpan. */
+  private tagNotFound(): DomainException {
+    return new DomainException(
+      HttpStatus.NOT_FOUND,
+      'Satu atau lebih tag tidak ditemukan',
+      ErrorCode.TAG_NOT_FOUND,
+    );
+  }
 
   private async getUrlBuilder(userId: string): Promise<UrlBuilder | undefined> {
     const user = await this.prisma.user.findUnique({
@@ -65,6 +77,11 @@ export class LogsService {
       };
     }
 
+    // where sudah ter-scope userId: tagId milik user lain hanya menghasilkan daftar kosong.
+    if (query.tagId) {
+      where.tags = { some: { tagId: query.tagId } };
+    }
+
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
     const skip = (page - 1) * limit;
@@ -81,6 +98,7 @@ export class LogsService {
             orderBy: { position: 'asc' },
             take: 1,
           },
+          tags: LOG_TAGS_INCLUDE,
           _count: {
             select: { attachments: true },
           },
@@ -109,6 +127,7 @@ export class LogsService {
         attachments: {
           orderBy: { position: 'asc' },
         },
+        tags: LOG_TAGS_INCLUDE,
       },
     });
 
@@ -133,6 +152,7 @@ export class LogsService {
         attachments: {
           orderBy: { position: 'asc' },
         },
+        tags: LOG_TAGS_INCLUDE,
       },
     });
 
@@ -196,23 +216,39 @@ export class LogsService {
   async create(userId: string, dto: CreateLogDto): Promise<LogResponse> {
     const dbDate = toDbDate(dto.date);
 
+    // tagIds tidak dikirim -> auto-tag dari deskripsi; dikirim (termasuk []) -> ikuti persis.
+    const tagIds =
+      dto.tagIds === undefined
+        ? await this.tagsService.findAutoTagIds(userId, dto.description)
+        : await this.tagsService.assertOwnedTagIds(userId, dto.tagIds);
+
     try {
       const log = await this.prisma.logEntry.create({
         data: {
           userId,
           date: dbDate,
           description: dto.description,
+          ...(tagIds.length > 0 && {
+            tags: { create: tagIds.map((tagId) => ({ tagId })) },
+          }),
         },
         include: {
           attachments: {
             orderBy: { position: 'asc' },
           },
+          tags: LOG_TAGS_INCLUDE,
         },
       });
 
       const urlBuilder = await this.getUrlBuilder(userId);
       return toLogResponse(log, urlBuilder);
     } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2003'
+      ) {
+        throw this.tagNotFound();
+      }
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'
@@ -239,24 +275,73 @@ export class LogsService {
     dto: UpdateLogDto,
   ): Promise<LogResponse> {
     const dbDate = dto.date ? toDbDate(dto.date) : undefined;
+    const hasExplicitTags = dto.tagIds !== undefined && dto.tagIds.length > 0;
+    const wantsAutoTag = dto.autoTag === true && !hasExplicitTags;
+    const clearsTags = dto.tagIds !== undefined && dto.tagIds.length === 0 && !wantsAutoTag;
 
-    try {
-      const result = await this.prisma.logEntry.updateMany({
-        where: { id, userId },
-        data: {
-          ...(dbDate !== undefined && { date: dbDate }),
-          ...(dto.description !== undefined && {
-            description: dto.description,
-          }),
-        },
-      });
-
-      if (result.count === 0) {
+    // Validasi kepemilikan SEBELUM transaksi (anti-IDOR); 404 untuk tag asing.
+    let nextTagIds: string[] | undefined;
+    if (hasExplicitTags) {
+      nextTagIds = await this.tagsService.assertOwnedTagIds(userId, dto.tagIds!);
+    } else if (clearsTags) {
+      nextTagIds = [];
+    } else if (wantsAutoTag) {
+      const description =
+        dto.description ??
+        (
+          await this.prisma.logEntry.findFirst({
+            where: { id, userId },
+            select: { description: true },
+          })
+        )?.description;
+      if (description === undefined) {
         throw new NotFoundException(`Logbook dengan id ${id} tidak ditemukan`);
       }
+      nextTagIds = await this.tagsService.findAutoTagIds(userId, description);
+    }
+
+    try {
+      const hasLogChanges = dbDate !== undefined || dto.description !== undefined;
+
+      await this.prisma.$transaction(async (tx) => {
+        const result = hasLogChanges
+          ? await tx.logEntry.updateMany({
+              where: { id, userId },
+              data: {
+                ...(dbDate !== undefined && { date: dbDate }),
+                ...(dto.description !== undefined && {
+                  description: dto.description,
+                }),
+              },
+            })
+          : {
+              count: await tx.logEntry.count({ where: { id, userId } }),
+            };
+
+        if (result.count === 0) {
+          throw new NotFoundException(
+            `Logbook dengan id ${id} tidak ditemukan`,
+          );
+        }
+
+        if (nextTagIds !== undefined) {
+          await tx.logEntryTag.deleteMany({ where: { logEntryId: id } });
+          if (nextTagIds.length > 0) {
+            await tx.logEntryTag.createMany({
+              data: nextTagIds.map((tagId) => ({ logEntryId: id, tagId })),
+            });
+          }
+        }
+      });
 
       return await this.findOne(userId, id);
     } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2003'
+      ) {
+        throw this.tagNotFound();
+      }
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'

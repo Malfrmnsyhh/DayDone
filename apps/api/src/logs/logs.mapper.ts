@@ -1,4 +1,13 @@
+import type { TagColor, TagSummary } from '@daydone/shared';
 import { fromDbDate } from '../common/date.js';
+
+/** `include` Prisma untuk tag logbook, urut nama agar respons deterministik. */
+export const LOG_TAGS_INCLUDE = {
+  orderBy: { tag: { name: 'asc' } },
+  include: {
+    tag: { select: { id: true, name: true, slug: true, color: true } },
+  },
+} as const;
 
 export interface AttachmentResponse {
   id: string;
@@ -17,6 +26,7 @@ export interface LogResponse {
   date: string;
   description: string;
   attachments: AttachmentResponse[];
+  tags: TagSummary[];
   createdAt: string;
   updatedAt: string;
 }
@@ -64,9 +74,21 @@ export interface LogEntityLike {
     height: number | null;
     position: number;
   }>;
+  tags?: Array<{
+    tag: { id: string; name: string; slug: string; color: string };
+  }>;
   _count?: {
     attachments?: number;
   };
+}
+
+function toTagSummaries(log: LogEntityLike): TagSummary[] {
+  return (log.tags ?? []).map(({ tag }) => ({
+    id: tag.id,
+    name: tag.name,
+    slug: tag.slug,
+    color: tag.color as TagColor,
+  }));
 }
 
 export type UrlBuilder = (
@@ -102,6 +124,7 @@ export function toLogResponse(
         urlExpiresAt: urlInfo?.urlExpiresAt ?? null,
       };
     }),
+    tags: toTagSummaries(log),
     createdAt: log.createdAt.toISOString(),
     updatedAt: log.updatedAt.toISOString(),
   };
@@ -141,6 +164,7 @@ export function toLogListItemResponse(
     attachments,
     attachmentCount,
     firstAttachmentThumbnailUrl: attachments[0]?.url ?? null,
+    tags: toTagSummaries(log),
     createdAt: log.createdAt.toISOString(),
     updatedAt: log.updatedAt.toISOString(),
   };

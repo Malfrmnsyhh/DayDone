@@ -4,6 +4,7 @@ import { DomainException } from '../common/errors/domain.exception.js';
 import { ErrorCode } from '../common/errors/error-codes.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
+import { LOG_TAGS_INCLUDE } from './logs.mapper.js';
 import { LogsService } from './logs.service.js';
 
 describe('LogsService', () => {
@@ -22,6 +23,7 @@ describe('LogsService', () => {
   };
 
   let mockAttachmentsService: any;
+  let mockTagsService: any;
 
   beforeEach(() => {
     mockPrisma = {
@@ -39,7 +41,20 @@ describe('LogsService', () => {
         delete: vi.fn(),
         deleteMany: vi.fn(),
       },
+      logEntryTag: {
+        deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
+        createMany: vi.fn().mockResolvedValue({ count: 0 }),
+      },
       $transaction: vi.fn(),
+    };
+    // update() memakai $transaction interaktif: klien transaksi = mock yang sama.
+    mockPrisma.$transaction.mockImplementation(async (arg: unknown) =>
+      typeof arg === 'function' ? arg(mockPrisma) : arg,
+    );
+
+    mockTagsService = {
+      findAutoTagIds: vi.fn().mockResolvedValue([]),
+      assertOwnedTagIds: vi.fn(async (_u: string, ids: string[]) => ids),
     };
 
     mockAttachmentsService = {
@@ -53,6 +68,7 @@ describe('LogsService', () => {
     service = new LogsService(
       mockPrisma as unknown as PrismaService,
       mockAttachmentsService,
+      mockTagsService,
     );
   });
 
@@ -123,6 +139,7 @@ describe('LogsService', () => {
           attachments: {
             orderBy: { position: 'asc' },
           },
+          tags: LOG_TAGS_INCLUDE,
         },
       });
     });

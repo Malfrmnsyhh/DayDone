@@ -82,6 +82,14 @@ export class LogsController {
     description: 'Pencarian substring pada deskripsi',
   })
   @ApiQuery({
+    name: 'tagId',
+    required: false,
+    type: String,
+    format: 'uuid',
+    description:
+      'Filter logbook berdasarkan tag (UUID). Dapat dikombinasikan dengan search, from, to. tagId milik user lain menghasilkan daftar kosong.',
+  })
+  @ApiQuery({
     name: 'page',
     required: false,
     type: Number,
@@ -255,12 +263,23 @@ export class LogsController {
           minLength: 1,
           maxLength: 5000,
         },
+        tagIds: {
+          type: 'array',
+          items: { type: 'string', format: 'uuid' },
+          maxItems: 5,
+          description:
+            'Opsional. Tidak dikirim = auto-tag dari deskripsi; [] = tanpa tag; berisi = tag eksplisit milik user.',
+        },
       },
     },
   })
   @ApiResponse({ status: 201, description: 'Logbook berhasil dibuat' })
   @ApiResponse({ status: 400, description: 'Validasi input gagal' })
   @ApiResponse({ status: 401, description: 'Access token tidak valid' })
+  @ApiResponse({
+    status: 404,
+    description: 'Salah satu tagIds tidak ditemukan / bukan milik user (TAG_NOT_FOUND)',
+  })
   @ApiResponse({
     status: 409,
     description: 'Logbook untuk tanggal ini sudah ada (LOG_DATE_CONFLICT)',
@@ -362,6 +381,18 @@ export class LogsController {
       properties: {
         date: { type: 'string', example: '2026-11-03' },
         description: { type: 'string', minLength: 1, maxLength: 5000 },
+        tagIds: {
+          type: 'array',
+          items: { type: 'string', format: 'uuid' },
+          maxItems: 5,
+          description:
+            'Ganti seluruh tag; [] mengosongkan tag. Tidak dikirim = tag lama dipertahankan.',
+        },
+        autoTag: {
+          type: 'boolean',
+          description:
+            'true = hitung ulang tag dari deskripsi (tidak boleh bersama tagIds yang berisi).',
+        },
       },
     },
   })
