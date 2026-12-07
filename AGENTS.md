@@ -22,7 +22,7 @@ DayDone/
 ├── apps/
 │   ├── api/        NestJS REST API (ESM, Vitest, Prisma)
 │   ├── web/        React + Vite dashboard (M7)
-│   └── mobile/     Expo React Native (belum dibuat, M8)
+│   └── mobile/     Expo React Native (Expo Router, Vitest tanpa renderer RN)
 ├── packages/
 │   └── shared/     Schema Zod + tipe bersama (@daydone/shared)
 ├── docs/
@@ -95,6 +95,18 @@ Sebelum menyatakan task selesai, `pnpm build`, `pnpm lint`, dan `pnpm test` haru
 5. Jalankan build, lint, dan test.
 6. Perbarui `docs/progress.md` (centang task, catat keputusan kecil dan hal yang perlu diketahui pemilik).
 7. Tulis ringkasan untuk pemilik: apa yang dibuat, kenapa, cara mencobanya (contoh request), dan konsep NestJS yang dipakai.
+
+## 6a. Aturan Commit Atomik & Granular
+
+Aturan permanen untuk semua agent dan kontributor:
+
+1. **Conventional Commits** dalam bahasa Inggris: `feat|fix|refactor|test|docs|chore(<scope>): <ringkasan>`. Scope: `api`, `web`, `mobile`, `shared`.
+2. **1 unit logis = 1 commit.** Jangan menggabungkan beberapa helper, komponen, layar, atau test dalam satu commit.
+3. **Test dipisah.** Setiap file `*.spec.*` di-commit sendiri dengan prefix `test(<scope>):`, tepat setelah commit implementasinya.
+4. **Urutan bottom-up.** Commit dari lapisan paling bawah (helper murni, data layer) ke atas (komponen, layar, integrasi, dokumentasi), sehingga tidak ada commit dengan import yang belum ada. Bila sebuah layar mengimpor rute atau komponen lain, commit dependensinya lebih dulu.
+5. **Staging eksplisit.** Selalu `git add <path-spesifik>`. Dilarang `git add .` dan `git add -A`.
+6. **Hijau sebelum commit.** `pnpm lint`, `pnpm build`, dan `pnpm test` untuk paket yang berubah harus lolos sebelum commit.
+7. **Jangan membuat commit kosong** dan jangan menulis ulang commit yang sudah di-push.
 
 ## 7. Definition of Done
 
