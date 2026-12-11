@@ -44,6 +44,8 @@ Karena monorepo `pnpm` menghasilkan path `node_modules/.pnpm/...` yang cukup pan
    ```
 
 4. **Jalankan Aplikasi Mobile:**
+   > **Catatan Native Module (`RNGoogleSignin`):** Aplikasi mobile memakai modul native (`@react-native-google-signin/google-signin`, `expo-image-picker`, `expo-sharing`) sehingga **tidak bisa berjalan di Expo Go**. Pastikan APK Development Build **DayDone** (`app.daydone.mobile`) sudah terpasang via `pnpm --filter mobile android`.
+
    Dari root monorepo:
    ```bash
    pnpm --filter mobile start
@@ -60,7 +62,8 @@ Karena monorepo `pnpm` menghasilkan path `node_modules/.pnpm/...` yang cukup pan
 
 | Variabel | Deskripsi | Default / Contoh |
 |---|---|---|
-| `EXPO_PUBLIC_API_URL` | Base URL endpoint API backend DayDone | `http://localhost:3000/api/v1` (lokal) |
+| `EXPO_PUBLIC_API_URL` | Base URL endpoint API backend DayDone | `http://localhost:3000/api/v1` (lokal via `adb reverse`) |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Web Client ID Google OAuth (sama dengan `GOOGLE_WEB_CLIENT_ID` di `apps/api/.env`) untuk menerbitkan `serverAuthCode` | `your-google-web-client-id.apps.googleusercontent.com` |
 
 ---
 
