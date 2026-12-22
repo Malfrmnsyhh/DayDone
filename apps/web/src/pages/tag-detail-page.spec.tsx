@@ -86,8 +86,8 @@ describe('TagDetailPage (tampilan)', () => {
     expect(await screen.findByText('Belum Ada Logbook')).toBeInTheDocument();
   });
 
-  it('tag tidak ditemukan: NotFoundState dengan tautan kembali ke /tags', async () => {
-    stubApi({
+  it('tag tidak ditemukan: NotFoundState dengan tautan kembali ke /tags dan tidak memanggil GET /logs', async () => {
+    const fetchMock = stubApi({
       'GET /tags': () => res([TAG]),
       'GET /logs': () => page([], 0, 0),
     });
@@ -99,6 +99,10 @@ describe('TagDetailPage (tampilan)', () => {
       '/tags',
     );
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    const calledLogs = fetchMock.mock.calls.some(([url]) =>
+      String(url).includes('/logs'),
+    );
+    expect(calledLogs).toBe(false);
   });
 
   it('error memuat logbook: ErrorState dengan Coba Lagi', async () => {
