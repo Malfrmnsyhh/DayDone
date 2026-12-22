@@ -154,6 +154,20 @@ describe('Dukungan tag pada hooks logbook', () => {
     expect(fetchMock.mock.calls[1][0]).toContain(`tagId=${TAG_ID}`);
   });
 
+  it('useLogsList tidak memanggil API bila options.enabled bernilai false', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const { wrapper } = setup();
+
+    const { result } = renderHook(
+      () => useLogsList({ page: 1, tagId: TAG_ID }, { enabled: false }),
+      { wrapper },
+    );
+
+    expect(result.current.fetchStatus).toBe('idle');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('useCreateLog meneruskan tagIds (termasuk []) apa adanya ke body POST', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
