@@ -1,40 +1,46 @@
-import { Link, Stack } from 'expo-router';
 import { StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Stack, useRouter } from 'expo-router';
 
-import { Text, View } from '@/components/Themed';
+import { ScreenState } from '@/components/ui/screen-state';
+import { useTheme } from '@/lib/theme-context';
 
 export default function NotFoundScreen() {
+  const { theme } = useTheme();
+  const router = useRouter();
+
   return (
     <>
-      <Stack.Screen options={{ title: 'Oops!' }} />
-      <View style={styles.container}>
-        <Text style={styles.title}>This screen doesn't exist.</Text>
-
-        <Link href="/" style={styles.link}>
-          <Text style={styles.linkText}>Go to home screen!</Text>
-        </Link>
-      </View>
+      <Stack.Screen
+        options={{
+          headerShown: true,
+          title: 'Halaman Tidak Ditemukan',
+          headerStyle: { backgroundColor: theme.colors.canvas },
+          headerTintColor: theme.colors.primary,
+          headerTitleStyle: {
+            color: theme.colors.primary,
+            fontFamily: theme.fontFamily.displaySemiBold,
+          },
+        }}
+      />
+      <SafeAreaView
+        style={[styles.safeArea, { backgroundColor: theme.colors.canvas }]}
+        edges={['bottom']}
+      >
+        <ScreenState
+          variant="notFound"
+          title="Halaman Tidak Ditemukan"
+          message="Halaman yang Anda buka tidak tersedia atau tautannya sudah berubah."
+          actionLabel="Kembali ke Beranda"
+          onAction={() => router.replace('/(tabs)')}
+        />
+      </SafeAreaView>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-  link: {
-    marginTop: 15,
-    paddingVertical: 15,
-  },
-  linkText: {
-    fontSize: 14,
-    color: '#2e78b7',
   },
 });
