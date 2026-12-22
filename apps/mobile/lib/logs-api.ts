@@ -190,13 +190,17 @@ export const resolveInitialFormDate = (
 /**
  * mengambil daftar logbook dengan infinite scroll (default 20 item per halaman)
  */
-export function useLogsList(params: Omit<LogsListParams, "page"> = {}) {
+export function useLogsList(
+  params: Omit<LogsListParams, "page"> = {},
+  options?: { enabled?: boolean },
+) {
   const limit = params.limit ?? DEFAULT_LOGS_PAGE_LIMIT;
   const search = params.search?.trim() || undefined;
 
   return useInfiniteQuery<Paginated<LogListItem>>({
     queryKey: ["logs", "list", { ...params, limit, search }],
     initialPageParam: 1,
+    enabled: options?.enabled ?? true,
     queryFn: ({ pageParam }) =>
       apiFetch<Paginated<LogListItem>>(
         buildLogsListEndpoint({
