@@ -23,7 +23,10 @@ export interface LogsListParams {
  * Hook untuk mengambil daftar logbook dengan filter & paginasi.
  * Response: Paginated<LogListItem> = { data: LogListItem[], meta: PaginationMeta }
  */
-export function useLogsList(params: LogsListParams = {}) {
+export function useLogsList(
+  params: LogsListParams = {},
+  options?: { enabled?: boolean },
+) {
   const queryParams = new URLSearchParams();
   if (params.page) queryParams.set('page', String(params.page));
   if (params.limit) queryParams.set('limit', String(params.limit));
@@ -38,6 +41,7 @@ export function useLogsList(params: LogsListParams = {}) {
   return useQuery<Paginated<LogListItem>>({
     queryKey: ['logs', 'list', params],
     queryFn: () => apiFetch<Paginated<LogListItem>>(endpoint),
+    enabled: options?.enabled ?? true,
   });
 }
 
