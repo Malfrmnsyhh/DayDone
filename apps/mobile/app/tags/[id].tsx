@@ -43,10 +43,13 @@ export default function TagDetailScreen() {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const logsQuery = useLogsList({
-    tagId: tag?.id,
-    search: debouncedSearch || undefined,
-  });
+  const logsQuery = useLogsList(
+    {
+      tagId: tag?.id,
+      search: debouncedSearch || undefined,
+    },
+    { enabled: Boolean(tag) },
+  );
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = logsQuery;
 
   const logs = useMemo(
