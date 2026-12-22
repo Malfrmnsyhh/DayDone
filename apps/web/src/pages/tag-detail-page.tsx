@@ -30,14 +30,17 @@ export function TagDetailPage() {
   const tag = Array.isArray(tagsData) ? tagsData.find((t) => t.id === id) : undefined;
 
   // Daftar logbook hanya diminta setelah tag terbukti milik user (ada di daftar).
-  const { data, isLoading, isError, refetch } = useLogsList({
-    page,
-    limit: 10,
-    search,
-    from,
-    to,
-    tagId: id,
-  });
+  const { data, isLoading, isError, refetch } = useLogsList(
+    {
+      page,
+      limit: 10,
+      search,
+      from,
+      to,
+      tagId: tag?.id,
+    },
+    { enabled: Boolean(tag) },
+  );
 
   const handlePageChange = useCallback(
     (newPage: number) => {
