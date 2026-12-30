@@ -106,6 +106,59 @@ export function getMissingWeekdays(
 }
 
 /**
+ * Memvalidasi bahwa string berformat YYYY-MM dan bulan berada pada rentang 01–12.
+ */
+export function isValidLocalMonthString(monthStr: string): boolean {
+  if (!/^\d{4}-\d{2}$/.test(monthStr)) return false;
+  const monthNumber = Number(monthStr.slice(5, 7));
+  return monthNumber >= 1 && monthNumber <= 12;
+}
+
+/**
+ * Menghitung jumlah hari kerja (Senin–Jumat) pada `month` (YYYY-MM)
+ * mulai tanggal 1 sampai `today` (inklusif).
+ */
+export function countWeekdaysInMonthUpTo(
+  month: string,
+  today: string = getTodayLocalDateString(),
+): number {
+  const [year, monthNumber] = month.split('-').map(Number);
+  const daysInMonth = new Date(year, monthNumber, 0).getDate();
+  let count = 0;
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${month}-${String(day).padStart(2, '0')}`;
+    if (dateStr > today) break;
+    const weekday = parseLocalDate(dateStr).getDay();
+    if (weekday >= 1 && weekday <= 5) {
+      count += 1;
+    }
+  }
+
+  return count;
+}
+
+/**
+ * Menghasilkan sel grid kalender bulanan dimulai dari hari Senin (`null` untuk pengisi awal).
+ */
+export function getMonthCalendarCells(month: string): Array<string | null> {
+  const [year, monthNumber] = month.split('-').map(Number);
+  const daysInMonth = new Date(year, monthNumber, 0).getDate();
+  const firstWeekday = (parseLocalDate(`${month}-01`).getDay() + 6) % 7;
+
+  const leading: Array<string | null> = Array.from(
+    { length: firstWeekday },
+    () => null,
+  );
+  const days: string[] = Array.from(
+    { length: daysInMonth },
+    (_, index) => `${month}-${String(index + 1).padStart(2, '0')}`,
+  );
+
+  return [...leading, ...days];
+}
+
+/**
  * Memvalidasi bahwa string berformat YYYY-MM-DD dan merupakan tanggal kalender lokal nyata
  * (menolak tanggal tidak valid seperti 2026-02-31 atau bulan 13).
  */
