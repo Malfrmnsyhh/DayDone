@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="DayDone">
+  <rect width="512" height="512" rx="128" fill="#231D4B" />
+  <rect x="8" y="8" width="496" height="496" rx="120" fill="none" stroke="#6352DF" stroke-width="16" />
+  <!-- Canonical DayDone geometric DD monogram (Dark Mode variant) -->
+  <path
+    fill="#EDE9FE"
+    fill-rule="evenodd"
+    d="M90 148h60c58 0 94 40 94 108s-36 108-94 108H90V148Zm44 44v128h16c34 0 50-24 50-64s-16-64-50-64h-16ZM268 148h60c58 0 94 40 94 108s-36 108-94 108h-60V148Zm44 44v128h16c34 0 50-24 50-64s-16-64-50-64h-16Z"
+  />
+</svg>

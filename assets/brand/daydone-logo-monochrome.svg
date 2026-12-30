@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="DayDone">
+  <!-- Canonical DayDone geometric DD monogram (monochrome, Android adaptive safe-zone centered) -->
+  <g transform="translate(256 256) scale(0.72) translate(-256 -256)">
+    <path
+      fill="#111827"
+      fill-rule="evenodd"
+      d="M90 148h60c58 0 94 40 94 108s-36 108-94 108H90V148Zm44 44v128h16c34 0 50-24 50-64s-16-64-50-64h-16ZM268 148h60c58 0 94 40 94 108s-36 108-94 108h-60V148Zm44 44v128h16c34 0 50-24 50-64s-16-64-50-64h-16Z"
+    />
+  </g>
+</svg>

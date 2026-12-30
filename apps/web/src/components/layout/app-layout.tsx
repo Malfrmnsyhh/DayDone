@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../auth/auth-context.js';
 import { cn } from '../../lib/cn.js';
+import { BrandMark } from '../ui/brand-mark.js';
 import { UserAvatar } from '../user-avatar.js';
 
 export type NavItemId = 'home' | 'logs' | 'recap' | 'tags' | 'settings';
@@ -319,9 +320,7 @@ export function AppLayout() {
             to="/"
             className="flex items-center gap-3 rounded-ds-md px-1 py-1 transition hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ds-md border border-logo-border bg-logo-bg font-display text-sm font-bold tracking-tight text-logo-ink shadow-xs">
-              DD
-            </div>
+            <BrandMark size="md" decorative />
             <div className="min-w-0">
               <span className="block font-display text-base font-bold leading-tight tracking-tight text-primary">
                 DayDone
@@ -362,9 +361,7 @@ export function AppLayout() {
               to="/"
               className="flex items-center gap-2.5 rounded-ds-sm px-1 py-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <div className="flex h-9 w-9 items-center justify-center rounded-ds-sm border border-logo-border bg-logo-bg font-display text-xs font-bold text-logo-ink shadow-xs">
-                DD
-              </div>
+              <BrandMark size="sm" decorative />
               <span className="font-display text-base font-bold tracking-tight text-primary">
                 DayDone
               </span>
@@ -430,9 +427,7 @@ export function AppLayout() {
                 onClick={() => setIsDrawerOpen(false)}
                 className="flex items-center gap-2.5 rounded-ds-md px-1 py-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ds-md border border-logo-border bg-logo-bg font-display text-sm font-bold text-logo-ink shadow-xs">
-                  DD
-                </div>
+                <BrandMark size="md" decorative />
                 <div className="min-w-0">
                   <span className="block font-display text-base font-bold leading-tight text-primary">
                     DayDone
