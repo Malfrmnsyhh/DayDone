@@ -1,16 +1,22 @@
 import { CalendarX2, CheckCircle2, RefreshCw } from 'lucide-react';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useLogStats } from '../../api/logs.js';
+import { cn } from '../../lib/cn.js';
 import {
   calculateLogStreak,
   formatDateIndonesian,
   getCurrentLocalMonthString,
   getMissingWeekdays,
+  getMonthCalendarCells,
   getTodayLocalDateString,
+  parseLocalDate,
 } from '../../lib/date.js';
 import { Badge } from '../ui/badge.js';
 import { Button } from '../ui/button.js';
 import { Card, type CardVariant } from '../ui/card.js';
+
+const CALENDAR_WEEKDAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as const;
 
 function formatMonthIndonesian(month: string): string {
   return formatDateIndonesian(`${month}-01`, { month: 'long', year: 'numeric' });
@@ -60,13 +66,17 @@ function BentoStatTile({
 function StatsSkeleton() {
   return (
     <div
+      role="status"
+      aria-live="polite"
+      aria-label="Memuat ringkasan statistik logbook"
       className="grid animate-pulse grid-cols-1 gap-4 sm:grid-cols-3"
-      aria-hidden="true"
       data-testid="month-stats-skeleton"
     >
+      <span className="sr-only">Memuat ringkasan statistik logbook...</span>
       {Array.from({ length: 3 }).map((_, i) => (
         <div
           key={i}
+          aria-hidden="true"
           className="h-[124px] rounded-bento border border-border-subtle bg-surface-subtle"
         />
       ))}
@@ -74,20 +84,44 @@ function StatsSkeleton() {
   );
 }
 
+export interface MonthStatsCardProps {
+  /** Bulan terpilih (YYYY-MM). Default bulan lokal berjalan. */
+  month?: string;
+  /** Tampilkan grid kalender kehadiran bulanan (dipakai di halaman Rekap). */
+  showCalendar?: boolean;
+}
+
 /**
- * Ringkasan bulan berjalan (FR-13) dalam format 3 kartu Pastel Bento:
- * jumlah logbook bulan ini (Amber), total seluruh waktu (Sky),
+ * Ringkasan bulan (FR-13) dalam format 3 kartu Pastel Bento:
+ * jumlah logbook bulan terpilih (Amber), total seluruh waktu (Sky),
  * dan hari kerja (Sen–Jum) yang belum diisi sampai hari ini (Lilac).
  * Hari kosong dihitung di client dari `loggedDates` memakai tanggal lokal perangkat.
  */
-export function MonthStatsCard() {
+export function MonthStatsCard({
+  month: controlledMonth,
+  showCalendar = false,
+}: MonthStatsCardProps = {}) {
   const today = getTodayLocalDateString();
-  const month = getCurrentLocalMonthString(today);
+  const currentMonth = getCurrentLocalMonthString(today);
+  const month = controlledMonth ?? currentMonth;
+  const isCurrentMonth = month === currentMonth;
+
   const { data, isLoading, isError, refetch } = useLogStats(month);
 
-  const loggedDates = data?.loggedDates ?? [];
-  const missingDays = data ? getMissingWeekdays(month, loggedDates, today) : [];
-  const streakDays = data ? calculateLogStreak(loggedDates, today) : 0;
+  const loggedDates = useMemo(() => data?.loggedDates ?? [], [data?.loggedDates]);
+  const loggedSet = useMemo(() => new Set(loggedDates), [loggedDates]);
+  const missingDays = useMemo(
+    () => (data ? getMissingWeekdays(month, loggedDates, today) : []),
+    [data, month, loggedDates, today],
+  );
+  const streakDays = useMemo(
+    () => (data && isCurrentMonth ? calculateLogStreak(loggedDates, today) : 0),
+    [data, isCurrentMonth, loggedDates, today],
+  );
+  const calendarCells = useMemo(
+    () => (showCalendar ? getMonthCalendarCells(month) : []),
+    [showCalendar, month],
+  );
 
   return (
     <section
@@ -102,7 +136,7 @@ export function MonthStatsCard() {
         >
           Ringkasan {formatMonthIndonesian(month)}
         </h2>
-        {data && streakDays > 0 && (
+        {data && isCurrentMonth && streakDays > 0 && (
           <Badge variant="periwinkle" className="tabular-nums">
             Streak aktif {streakDays} hari
           </Badge>
@@ -133,9 +167,9 @@ export function MonthStatsCard() {
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <BentoStatTile
               variant="amber"
-              chip="Bulan Ini"
+              chip={isCurrentMonth ? 'Bulan Ini' : 'Bulan Terpilih'}
               value={data.totalThisMonth}
-              label="Logbook bulan ini"
+              label={isCurrentMonth ? 'Logbook bulan ini' : 'Logbook bulan terpilih'}
               hint={`Periode ${formatMonthIndonesian(month)}`}
             />
             <BentoStatTile
@@ -161,6 +195,138 @@ export function MonthStatsCard() {
               }
             />
           </dl>
+
+          {showCalendar && (
+            <Card variant="white" radius="bento" className="p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-display text-sm font-bold text-primary">
+                  Kalender Kehadiran {formatMonthIndonesian(month)}
+                </h3>
+                <div
+                  aria-hidden="true"
+                  className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] font-medium text-muted"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-success-solid" />
+                    <span>Terisi</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full border border-dashed border-warning-solid bg-warning-bg" />
+                    <span>Belum diisi</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full border-2 border-calendar-today-border bg-calendar-today-bg" />
+                    <span>Hari ini</span>
+                  </span>
+                </div>
+              </div>
+
+              <div
+                aria-hidden="true"
+                className="mt-4 grid grid-cols-7 gap-1.5 text-center text-[11px] font-semibold text-muted"
+              >
+                {CALENDAR_WEEKDAYS.map((day) => (
+                  <span key={day}>{day}</span>
+                ))}
+              </div>
+
+              <ul
+                aria-label={`Kalender kehadiran ${formatMonthIndonesian(month)}`}
+                className="mt-2 grid grid-cols-7 gap-1.5"
+              >
+                {calendarCells.map((dateStr, idx) => {
+                  if (!dateStr) {
+                    return <li key={`empty-${idx}`} aria-hidden="true" />;
+                  }
+
+                  const parsed = parseLocalDate(dateStr);
+                  const dow = parsed.getDay();
+                  const isWeekday = dow >= 1 && dow <= 5;
+                  const isToday = dateStr === today;
+                  const isFuture = dateStr > today;
+                  const isLogged = loggedSet.has(dateStr);
+                  const isMissing = !isLogged && !isFuture && isWeekday;
+                  const dayNum = parsed.getDate();
+                  const fullDate = formatDateIndonesian(dateStr);
+
+                  const cellClasses = cn(
+                    'flex min-h-[44px] w-full flex-col items-center justify-center gap-0.5 rounded-ds-sm border text-xs font-semibold tabular-nums transition',
+                    'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-card',
+                    isToday
+                      ? 'border-2 border-calendar-today-border bg-calendar-today-bg text-calendar-today-ink ring-2 ring-accent/20'
+                      : isLogged
+                        ? 'border-success-border bg-success-bg text-success-ink hover:border-success-solid'
+                        : isMissing
+                          ? 'border-dashed border-warning-border bg-warning-bg text-warning-ink hover:border-solid hover:border-warning-solid'
+                          : isFuture
+                            ? 'cursor-not-allowed border-border-subtle/70 bg-surface-subtle/40 text-disabled-ink'
+                            : 'border-border-subtle bg-surface-subtle/60 text-secondary',
+                  );
+
+                  const marker = (
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'h-1.5 w-1.5 rounded-full',
+                        isLogged
+                          ? 'bg-success-solid'
+                          : isMissing
+                            ? 'border border-warning-solid bg-transparent'
+                            : isToday
+                              ? 'border border-calendar-today-border bg-transparent'
+                              : 'bg-transparent',
+                      )}
+                    />
+                  );
+
+                  if (isFuture) {
+                    return (
+                      <li key={dateStr}>
+                        <span
+                          aria-disabled="true"
+                          aria-label={`${fullDate} (tanggal mendatang)`}
+                          className={cellClasses}
+                        >
+                          <span>{dayNum}</span>
+                          {marker}
+                        </span>
+                      </li>
+                    );
+                  }
+
+                  if (isLogged) {
+                    return (
+                      <li key={dateStr}>
+                        <Link
+                          to={`/logs?from=${dateStr}&to=${dateStr}&page=1`}
+                          aria-current={isToday ? 'date' : undefined}
+                          aria-label={`Lihat logbook ${fullDate}`}
+                          className={cellClasses}
+                        >
+                          <span>{dayNum}</span>
+                          {marker}
+                        </Link>
+                      </li>
+                    );
+                  }
+
+                  return (
+                    <li key={dateStr}>
+                      <Link
+                        to={`/logs/new?date=${dateStr}`}
+                        aria-current={isToday ? 'date' : undefined}
+                        aria-label={`Isi logbook untuk ${fullDate}`}
+                        className={cellClasses}
+                      >
+                        <span>{dayNum}</span>
+                        {marker}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Card>
+          )}
 
           {missingDays.length > 0 ? (
             <Card variant="white" radius="bento" className="p-4 sm:p-5">
