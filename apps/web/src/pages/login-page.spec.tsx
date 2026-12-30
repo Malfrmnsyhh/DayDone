@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { act } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestWrapper } from '../test/test-utils.js';
 import { LoginPage } from './login-page.js';
 
@@ -9,6 +9,11 @@ describe('LoginPage Component', () => {
     vi.restoreAllMocks();
     delete (window as unknown as { google?: unknown }).google;
     vi.stubEnv('VITE_GOOGLE_WEB_CLIENT_ID', 'test-client-id.apps.googleusercontent.com');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    delete (window as unknown as { google?: unknown }).google;
   });
 
   it('menampilkan elemen branding, heading, kartu bento nilai guna, panduan izin Drive, dan tombol login', () => {

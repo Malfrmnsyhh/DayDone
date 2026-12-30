@@ -2,6 +2,8 @@ import path from 'node:path';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  // Jangan baca apps/web/.env lokal saat unit test agar seluruh test web hermetik seperti di CI
+  envDir: false,
   test: {
     globals: true,
     environment: 'jsdom',
