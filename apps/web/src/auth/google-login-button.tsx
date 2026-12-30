@@ -64,11 +64,11 @@ export function GoogleLoginButton() {
         type="button"
         onClick={handleLoginClick}
         disabled={isSubmitting}
-        className="flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-3 rounded-pill bg-dock px-5 py-3 text-sm font-semibold text-inverse shadow-xs transition hover:opacity-92 active:opacity-85 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-3 rounded-pill bg-action-primary-bg px-5 py-3 text-sm font-semibold text-action-primary-ink shadow-xs transition hover:opacity-92 active:opacity-85 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isSubmitting ? (
           <>
-            <Loader2 className="h-5 w-5 animate-spin text-inverse" aria-hidden="true" />
+            <Loader2 className="h-5 w-5 animate-spin text-action-primary-ink" aria-hidden="true" />
             <span>Menghubungkan akun Google...</span>
           </>
         ) : (

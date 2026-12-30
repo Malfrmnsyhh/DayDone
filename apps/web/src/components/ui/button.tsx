@@ -16,23 +16,23 @@ export type ButtonSize = 'md' | 'sm' | 'icon';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-dock text-inverse hover:opacity-90 active:opacity-85 shadow-xs',
+    'bg-action-primary-bg text-action-primary-ink hover:opacity-92 active:opacity-85 shadow-xs',
   dark:
-    'bg-dock text-inverse hover:opacity-90 active:opacity-85 shadow-xs',
+    'bg-action-primary-bg text-action-primary-ink hover:opacity-92 active:opacity-85 shadow-xs',
   accent:
-    'bg-accent text-white hover:opacity-92 active:opacity-85 shadow-xs',
+    'bg-action-primary-bg text-action-primary-ink hover:opacity-92 active:opacity-85 shadow-xs',
   secondary:
     'border border-border-default bg-card text-primary hover:bg-surface-subtle shadow-2xs',
   'soft-periwinkle':
-    'bg-bento-periwinkle text-primary hover:opacity-92 active:opacity-85',
+    'border border-bento-periwinkle-border bg-bento-periwinkle text-bento-periwinkle-ink hover:opacity-92 active:opacity-85',
   danger:
-    'bg-danger-solid text-white hover:opacity-92 active:opacity-85 shadow-xs',
+    'bg-danger-solid text-on-solid hover:opacity-92 active:opacity-85 shadow-xs',
   'danger-soft':
-    'bg-danger-bg text-danger-ink hover:opacity-90',
+    'border border-danger-border bg-danger-bg text-danger-ink hover:opacity-90',
   emerald:
-    'bg-success-solid text-white hover:opacity-92 active:opacity-85 shadow-xs',
+    'bg-success-solid text-success-solid-ink hover:opacity-92 active:opacity-85 shadow-xs',
   warning:
-    'bg-warning-solid text-white hover:opacity-92 active:opacity-85 shadow-xs',
+    'bg-warning-solid text-warning-solid-ink hover:opacity-92 active:opacity-85 shadow-xs',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
