@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useMemo } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { useLogsList, useLogStats } from '../api/logs.js';
+import { useLogByDate, useLogsList, useLogStats } from '../api/logs.js';
 import { useAuth } from '../auth/auth-context.js';
 import { ErrorState } from '../components/common/error-state.js';
 import { ListSkeleton } from '../components/common/loading-skeleton.js';
@@ -89,6 +89,12 @@ export function DashboardPage() {
     [currentMonth, today],
   );
 
+  // Berbagi cache TanStack Query ['logs', 'by-date', today] dengan TodayCard
+  // agar header hanya menampilkan aksi sekunder saat logbook hari ini sudah ditulis.
+  const { data: todayLog } = useLogByDate(today, {
+    enabled: !isLegacyRedirect,
+  });
+
   const {
     data: recentLogsData,
     isLoading: isLogsLoading,
@@ -127,7 +133,7 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Top Bar Personal — SATU CTA utama "Catat Logbook" */}
+      {/* Top Bar Personal — saat hari ini kosong, CTA utama tunggal berada di Hero TodayCard */}
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-primary sm:text-3xl">
@@ -138,17 +144,19 @@ export function DashboardPage() {
           </p>
         </div>
 
-        <Link
-          to="/logs/new"
-          className={buttonVariants({
-            variant: 'dark',
-            size: 'md',
-            className: 'self-start sm:self-auto',
-          })}
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>Catat Logbook</span>
-        </Link>
+        {todayLog && (
+          <Link
+            to="/logs/new"
+            className={buttonVariants({
+              variant: 'secondary',
+              size: 'sm',
+              className: 'self-start sm:self-auto',
+            })}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>Catat Tanggal Lain</span>
+          </Link>
+        )}
       </header>
 
       {/* Banner Notifikasi Google Drive */}

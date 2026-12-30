@@ -49,11 +49,12 @@ export function useLogsList(
  * Hook untuk mengambil logbook berdasarkan tanggal spesifik (misal hari ini).
  * Response: Objek Log langsung (bukan { data: Log })
  */
-export function useLogByDate(date: string) {
+export function useLogByDate(date: string, options?: { enabled?: boolean }) {
   return useQuery<Log>({
     queryKey: ['logs', 'by-date', date],
     queryFn: () => apiFetch<Log>(`/logs/by-date/${date}`),
     retry: false, // 404 adalah kondisi wajar saat logbook tanggal tersebut belum dibuat
+    enabled: options?.enabled ?? true,
   });
 }
 
