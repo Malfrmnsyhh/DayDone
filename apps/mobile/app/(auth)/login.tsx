@@ -48,14 +48,16 @@ export default function LoginScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* Hero Periwinkle: brand + janji produk */}
-        <BentoCard variant="periwinkle" rounded="hero" elevated={2}>
+        {/* Hero: brand + janji produk */}
+        <BentoCard variant="hero" rounded="hero" elevated={2}>
           <View style={styles.brandRow}>
             <View
               style={[
                 styles.brandMark,
                 {
-                  backgroundColor: theme.colors.dock,
+                  backgroundColor: theme.colors.logoBg,
+                  borderColor: theme.colors.logoBorder,
+                  borderWidth: 1,
                   borderRadius: theme.radius.sm,
                 },
               ]}
@@ -64,7 +66,7 @@ export default function LoginScreen() {
                 style={[
                   theme.typography.label,
                   {
-                    color: theme.colors.dockActive,
+                    color: theme.colors.logoInk,
                     fontFamily: theme.fontFamily.displayBold,
                   },
                 ]}
@@ -110,18 +112,21 @@ export default function LoginScreen() {
             <MaterialIcons
               name="event-available"
               size={20}
-              color={theme.colors.primary}
+              color={theme.colors.bentoAmberInk}
             />
             <Text
               style={[
                 theme.typography.label,
-                { color: theme.colors.primary, marginTop: 8 },
+                { color: theme.colors.bentoAmberInk, marginTop: 8 },
               ]}
             >
               1 Hari 1 Log
             </Text>
             <Text
-              style={[theme.typography.caption, { color: theme.colors.muted }]}
+              style={[
+                theme.typography.caption,
+                { color: theme.colors.bentoAmberInk, opacity: 0.85 },
+              ]}
             >
               Tanggal tidak bisa ganda
             </Text>
@@ -131,18 +136,21 @@ export default function LoginScreen() {
             <MaterialIcons
               name="photo-library"
               size={20}
-              color={theme.colors.primary}
+              color={theme.colors.bentoSkyInk}
             />
             <Text
               style={[
                 theme.typography.label,
-                { color: theme.colors.primary, marginTop: 8 },
+                { color: theme.colors.bentoSkyInk, marginTop: 8 },
               ]}
             >
               Maks. 5 Foto
             </Text>
             <Text
-              style={[theme.typography.caption, { color: theme.colors.muted }]}
+              style={[
+                theme.typography.caption,
+                { color: theme.colors.bentoSkyInk, opacity: 0.85 },
+              ]}
             >
               Per logbook harian
             </Text>
@@ -175,7 +183,7 @@ export default function LoginScreen() {
             <MaterialIcons
               name="login"
               size={18}
-              color={theme.colors.dockActive}
+              color={theme.colors.actionPrimaryInk}
             />
           }
         />

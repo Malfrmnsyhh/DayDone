@@ -2,9 +2,10 @@ import { StyleSheet, View, type ViewProps, type ViewStyle } from 'react-native';
 
 import { useTheme } from '@/lib/theme-context';
 
-/** Varian latar kartu Bento sesuai palet Soft Pastel FigCraft. */
+/** Varian latar kartu Bento sesuai palet Soft Pastel / Tinted Dark. */
 export type BentoVariant =
   | 'white'
+  | 'hero'
   | 'periwinkle'
   | 'amber'
   | 'sky'
@@ -24,10 +25,10 @@ export interface BentoCardProps extends ViewProps {
 }
 
 /**
- * Kartu dasar bergaya Soft Pastel Bento.
+ * Kartu dasar bergaya Soft Pastel Bento (Light) & Tinted Dark Elevation (Dark).
  *
- * Warna diambil dari tema aktif, jadi kartu otomatis ikut Light/Dark tanpa
- * perlu menulis warna di layar pemakainya.
+ * Warna latar dan garis tepi diambil dari tema aktif, jadi kartu tetap
+ * terpisah tegas saat digulir di Dark Mode tanpa bergantung pada bayangan gelap.
  */
 export function BentoCard({
   variant = 'white',
@@ -39,27 +40,64 @@ export function BentoCard({
   ...rest
 }: BentoCardProps) {
   const { theme } = useTheme();
+  const isDark = theme.scheme === 'dark';
 
-  const backgroundByVariant: Record<BentoVariant, string> = {
-    white: theme.colors.card,
-    periwinkle: theme.colors.heroPeriwinkle,
-    amber: theme.colors.bentoAmber,
-    sky: theme.colors.bentoSky,
-    lilac: theme.colors.bentoLilac,
-    emerald: theme.colors.successBg,
-    warning: theme.colors.warningBg,
-    danger: theme.colors.dangerBg,
+  const surfaceByVariant: Record<
+    BentoVariant,
+    { background: string; border: string }
+  > = {
+    white: {
+      background: theme.colors.card,
+      border: theme.colors.borderSubtle,
+    },
+    hero: {
+      background: theme.colors.heroBg,
+      border: theme.colors.heroBorder,
+    },
+    periwinkle: {
+      background: theme.colors.heroPeriwinkle,
+      border: theme.colors.bentoPeriwinkleBorder,
+    },
+    amber: {
+      background: theme.colors.bentoAmber,
+      border: theme.colors.bentoAmberBorder,
+    },
+    sky: {
+      background: theme.colors.bentoSky,
+      border: theme.colors.bentoSkyBorder,
+    },
+    lilac: {
+      background: theme.colors.bentoLilac,
+      border: theme.colors.bentoLilacBorder,
+    },
+    emerald: {
+      background: theme.colors.successBg,
+      border: theme.colors.successBorder,
+    },
+    warning: {
+      background: theme.colors.warningBg,
+      border: theme.colors.warningBorder,
+    },
+    danger: {
+      background: theme.colors.dangerBg,
+      border: theme.colors.dangerBorder,
+    },
   };
 
+  const { background, border } = surfaceByVariant[variant];
+  const needsBorder =
+    isDark ||
+    variant === 'white' ||
+    variant === 'warning' ||
+    variant === 'danger';
+
   const cardStyle: ViewStyle = {
-    backgroundColor: backgroundByVariant[variant],
+    backgroundColor: background,
     borderRadius: theme.radius[rounded],
     padding: noPadding ? 0 : theme.spacing[4],
-    // Kartu putih butuh garis tepi halus supaya tetap terbaca di atas canvas;
-    // kartu pastel sudah punya kontras sendiri.
-    borderWidth: variant === 'white' ? StyleSheet.hairlineWidth : 0,
-    borderColor: theme.colors.borderSubtle,
-    ...theme.elevation[elevated],
+    borderWidth: needsBorder ? (isDark ? 1 : StyleSheet.hairlineWidth) : 0,
+    borderColor: border,
+    ...(isDark ? theme.elevation[0] : theme.elevation[elevated]),
   };
 
   return (

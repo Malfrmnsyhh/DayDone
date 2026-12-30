@@ -32,6 +32,7 @@ export function FloatingDock({
   insets,
 }: BottomTabBarProps) {
   const { theme } = useTheme();
+  const isDark = theme.scheme === 'dark';
 
   return (
     <View
@@ -42,6 +43,8 @@ export function FloatingDock({
           bottom: Math.max(insets.bottom, 12),
           backgroundColor: theme.colors.dock,
           borderRadius: theme.radius.pill,
+          borderWidth: isDark ? 1 : 0,
+          borderColor: theme.colors.borderSubtle,
           ...theme.elevation[3],
         },
       ]}
@@ -53,9 +56,15 @@ export function FloatingDock({
         const isFocused = state.index === index;
         const iconName = ICON_BY_ROUTE[route.name] ?? 'circle';
 
-        // Tab aktif: kapsul terang dengan tinta gelap. Tab non-aktif memakai
-        // warna terang di atas dock gelap agar kontras tetap tinggi.
-        const ink = isFocused ? theme.colors.dock : theme.colors.dockActive;
+        // Light: dock gelap dengan kapsul aktif putih; Dark: dock gelap bertingkat
+        // dengan kapsul aktif ungu bertinta & border aksen agar tidak menyilaukan.
+        const ink = isDark
+          ? isFocused
+            ? theme.colors.selectedInk
+            : theme.colors.muted
+          : isFocused
+            ? theme.colors.dock
+            : theme.colors.dockActive;
 
         // Mengikuti perilaku BottomTabBar bawaan expo-router: emit tabPress
         // dulu supaya layar bisa membatalkannya, baru pindah tab.
@@ -88,6 +97,8 @@ export function FloatingDock({
                 backgroundColor: isFocused
                   ? theme.colors.dockActive
                   : 'transparent',
+                borderWidth: isFocused && isDark ? 1 : 0,
+                borderColor: theme.colors.selectedBorder,
                 opacity: pressed && !isFocused ? 0.7 : 1,
               },
             ]}

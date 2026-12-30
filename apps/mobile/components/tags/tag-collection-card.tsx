@@ -3,6 +3,7 @@ import type { TagItem } from '@daydone/shared';
 
 import { BentoCard, type BentoVariant } from '@/components/ui/bento-card';
 import { PillButton } from '@/components/ui/pill-button';
+import { getTagColorTokens } from '@/lib/tag-colors';
 import { useTheme } from '@/lib/theme-context';
 
 const KEYWORD_SUMMARY_COUNT = 4;
@@ -43,6 +44,7 @@ export function TagCollectionCard({
   onDelete,
 }: TagCollectionCardProps) {
   const { theme } = useTheme();
+  const tokens = getTagColorTokens(tag.color, theme.colors);
 
   return (
     <BentoCard variant={bentoVariantForTag(tag.color)}>
@@ -52,13 +54,13 @@ export function TagCollectionCard({
         accessibilityLabel={`Buka koleksi tag ${tag.name}, ${tag.logCount} logbook`}
         style={({ pressed }) => [styles.body, { opacity: pressed ? 0.85 : 1 }]}
       >
-        <Text style={[theme.typography.title, { color: theme.colors.primary }]}>
+        <Text style={[theme.typography.title, { color: tokens.ink }]}>
           {tag.name}
         </Text>
         <Text
           style={[
             theme.typography.label,
-            { color: theme.colors.primary, marginTop: 4 },
+            { color: tokens.ink, marginTop: 4 },
           ]}
         >
           {tag.logCount} logbook
@@ -67,7 +69,7 @@ export function TagCollectionCard({
           numberOfLines={2}
           style={[
             theme.typography.caption,
-            { color: theme.colors.secondary, marginTop: 4 },
+            { color: tokens.ink, opacity: 0.85, marginTop: 4 },
           ]}
         >
           {keywordSummary(tag.keywords)}

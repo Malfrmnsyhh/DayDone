@@ -38,7 +38,7 @@ export function TagFilterStrip({
         {
           backgroundColor: background,
           borderColor: selected
-            ? theme.colors.borderStrong
+            ? theme.colors.selectedBorder
             : theme.colors.borderDefault,
           borderRadius: theme.radius.pill,
           opacity: pressed ? 0.8 : 1,
@@ -60,8 +60,8 @@ export function TagFilterStrip({
         'all',
         'Semua',
         selectedId === undefined,
-        selectedId === undefined ? theme.colors.dock : theme.colors.card,
-        selectedId === undefined ? theme.colors.dockActive : theme.colors.primary,
+        selectedId === undefined ? theme.colors.selectedBg : theme.colors.card,
+        selectedId === undefined ? theme.colors.selectedInk : theme.colors.primary,
         () => onSelect(undefined),
       )}
       {tags.map((tag) => {

@@ -71,17 +71,29 @@ export function WeeklyDateStrip({
         const isEmptyWorkday = !hasLog && !isFuture && !isWeekend;
 
         let background = theme.colors.surfaceSubtle;
-        let ink = theme.colors.muted;
+        let borderColor = theme.colors.borderSubtle;
+        let borderWidth = 1;
+        let borderStyle: 'solid' | 'dashed' = 'solid';
+        let ink = theme.colors.secondary;
 
         if (isToday) {
-          background = theme.colors.dock;
-          ink = theme.colors.dockActive;
+          background = theme.colors.calendarTodayBg;
+          borderColor = theme.colors.calendarTodayBorder;
+          borderWidth = 2;
+          ink = theme.colors.calendarTodayInk;
         } else if (hasLog) {
-          background = theme.colors.bentoSky;
+          background = theme.colors.card;
+          borderColor = theme.colors.borderDefault;
           ink = theme.colors.primary;
         } else if (isEmptyWorkday) {
-          background = theme.colors.bentoAmber;
-          ink = theme.colors.primary;
+          background = theme.colors.warningBg;
+          borderColor = theme.colors.warningBorder;
+          borderStyle = 'dashed';
+          ink = theme.colors.warningInk;
+        } else if (isFuture) {
+          background = theme.colors.surfaceSubtle;
+          borderColor = theme.colors.borderSubtle;
+          ink = theme.colors.disabledInk;
         }
 
         const isPressable =
@@ -111,8 +123,11 @@ export function WeeklyDateStrip({
               styles.capsule,
               {
                 backgroundColor: background,
+                borderColor,
+                borderWidth,
+                borderStyle,
                 borderRadius: theme.radius.pill,
-                opacity: isFuture ? 0.45 : pressed ? 0.8 : 1,
+                opacity: pressed ? 0.8 : 1,
               },
             ]}
           >
@@ -130,9 +145,21 @@ export function WeeklyDateStrip({
             <View
               style={[
                 styles.marker,
-                {
-                  backgroundColor: hasLog ? ink : 'transparent',
-                },
+                hasLog
+                  ? { backgroundColor: theme.colors.successSolid }
+                  : isToday
+                    ? {
+                        backgroundColor: 'transparent',
+                        borderWidth: 1.5,
+                        borderColor: theme.colors.calendarTodayBorder,
+                      }
+                    : isEmptyWorkday
+                      ? {
+                          backgroundColor: 'transparent',
+                          borderWidth: 1.5,
+                          borderColor: theme.colors.warningSolid,
+                        }
+                      : { backgroundColor: 'transparent' },
               ]}
             />
           </Pressable>

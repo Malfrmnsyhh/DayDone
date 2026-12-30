@@ -47,15 +47,21 @@ export function PillButton({
   const isInactive = disabled === true || loading;
 
   const palette: Record<PillVariant, { background: string; ink: string }> = {
-    dark: { background: theme.colors.dock, ink: theme.colors.dockActive },
-    accent: { background: theme.colors.accent, ink: theme.colors.onSolid },
+    dark: {
+      background: theme.colors.actionPrimaryBg,
+      ink: theme.colors.actionPrimaryInk,
+    },
+    accent: {
+      background: theme.colors.actionPrimaryBg,
+      ink: theme.colors.actionPrimaryInk,
+    },
     secondary: {
       background: theme.colors.surfaceSubtle,
       ink: theme.colors.primary,
     },
     emerald: {
       background: theme.colors.successSolid,
-      ink: theme.colors.onSolid,
+      ink: theme.colors.successSolidInk,
     },
     danger: { background: theme.colors.dangerSolid, ink: theme.colors.onSolid },
   };

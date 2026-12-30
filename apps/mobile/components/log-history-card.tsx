@@ -30,10 +30,22 @@ export function LogHistoryCard({
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
   const pillVariant = DATE_PILL_VARIANTS[index % DATE_PILL_VARIANTS.length];
-  const pillBackground = {
-    sky: theme.colors.bentoSky,
-    amber: theme.colors.bentoAmber,
-    lilac: theme.colors.bentoLilac,
+  const pillPalette = {
+    sky: {
+      bg: theme.colors.bentoSky,
+      border: theme.colors.bentoSkyBorder,
+      ink: theme.colors.bentoSkyInk,
+    },
+    amber: {
+      bg: theme.colors.bentoAmber,
+      border: theme.colors.bentoAmberBorder,
+      ink: theme.colors.bentoAmberInk,
+    },
+    lilac: {
+      bg: theme.colors.bentoLilac,
+      border: theme.colors.bentoLilacBorder,
+      ink: theme.colors.bentoLilacInk,
+    },
   }[pillVariant];
 
   const thumbnailUrl = item.firstAttachmentThumbnailUrl;
@@ -56,7 +68,9 @@ export function LogHistoryCard({
               style={[
                 styles.datePill,
                 {
-                  backgroundColor: pillBackground,
+                  backgroundColor: pillPalette.bg,
+                  borderColor: pillPalette.border,
+                  borderWidth: 1,
                   borderRadius: theme.radius.pill,
                 },
               ]}
@@ -64,7 +78,7 @@ export function LogHistoryCard({
               <Text
                 style={[
                   theme.typography.caption,
-                  { color: theme.colors.primary },
+                  { color: pillPalette.ink },
                 ]}
               >
                 {formatShortDateIndonesian(item.date)}
@@ -148,7 +162,7 @@ export function LogHistoryCard({
                   style={[
                     styles.thumbnailBadge,
                     {
-                      backgroundColor: theme.colors.dock,
+                      backgroundColor: 'rgba(15, 23, 42, 0.78)',
                       borderRadius: theme.radius.pill,
                     },
                   ]}
@@ -156,7 +170,7 @@ export function LogHistoryCard({
                   <Text
                     style={[
                       theme.typography.caption,
-                      { color: theme.colors.dockActive },
+                      { color: theme.colors.onSolid },
                     ]}
                   >
                     +{item.attachmentCount - 1}
