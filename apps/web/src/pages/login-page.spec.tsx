@@ -23,7 +23,10 @@ describe('LoginPage Component', () => {
       </TestWrapper>,
     );
 
-    expect(screen.getByText('DD')).toBeInTheDocument();
+    const brandMark = screen.getByTestId('brand-mark');
+    expect(brandMark).toBeInTheDocument();
+    expect(brandMark).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByText('DD')).not.toBeInTheDocument();
     expect(screen.getByText('Logbook Harian Mahasiswa Magang')).toBeInTheDocument();
     expect(screen.getAllByText('DayDone').length).toBeGreaterThanOrEqual(1);
     expect(
