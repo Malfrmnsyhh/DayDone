@@ -1,10 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32">
-  <defs>
-    <linearGradient id="dd-fav-bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#6352DF" />
-      <stop offset="100%" stop-color="#5B4AD6" />
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="128" fill="url(#dd-fav-bg)" />
-  <path fill="#FFFFFF" fill-rule="evenodd" d="M90 148h60c58 0 94 40 94 108s-36 108-94 108H90V148Zm44 44v128h16c34 0 50-24 50-64s-16-64-50-64h-16ZM268 148h60c58 0 94 40 94 108s-36 108-94 108h-60V148Zm44 44v128h16c34 0 50-24 50-64s-16-64-50-64h-16Z" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <rect width="32" height="32" rx="8" fill="#4f46e5"/>
+  <text x="16" y="22" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="800" fill="#ffffff" text-anchor="middle" letter-spacing="-0.5">DD</text>
 </svg>
+

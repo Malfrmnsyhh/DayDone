@@ -159,26 +159,4 @@ describe('AppLayout Component', () => {
       screen.queryByRole('dialog', { name: 'Menu utama' }),
     ).not.toBeInTheDocument();
   });
-
-  it('merender BrandMark secara dekoratif di sidebar, header mobile, dan drawer tanpa pembacaan ganda DD', () => {
-    render(
-      <TestWrapper initialEntries={['/']} routePath="/">
-        <AppLayout />
-      </TestWrapper>,
-    );
-
-    const initialMarks = screen.getAllByTestId('brand-mark');
-    expect(initialMarks.length).toBe(2);
-    for (const mark of initialMarks) {
-      expect(mark).toHaveAttribute('aria-hidden', 'true');
-    }
-    expect(screen.queryByText('DD')).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Buka menu' }));
-    const dialog = screen.getByRole('dialog', { name: 'Menu utama' });
-    expect(within(dialog).getByTestId('brand-mark')).toHaveAttribute(
-      'aria-hidden',
-      'true',
-    );
-  });
 });

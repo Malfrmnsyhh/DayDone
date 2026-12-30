@@ -1,7 +1,6 @@
 import { ShieldCheck } from 'lucide-react';
 import { GoogleLoginButton } from '../auth/google-login-button.js';
 import { Badge } from '../components/ui/badge.js';
-import { BrandMark } from '../components/ui/brand-mark.js';
 import { Card } from '../components/ui/card.js';
 
 const VALUE_CARDS = [
@@ -35,7 +34,9 @@ export function LoginPage() {
       >
         {/* Brand Header */}
         <div className="flex items-center gap-3">
-          <BrandMark size="lg" decorative />
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-ds-md border border-logo-border bg-logo-bg font-display text-base font-bold tracking-tight text-logo-ink shadow-xs">
+            DD
+          </div>
           <div>
             <p className="font-display text-lg font-bold leading-tight tracking-tight text-primary">
               DayDone
