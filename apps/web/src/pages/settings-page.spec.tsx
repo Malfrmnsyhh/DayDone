@@ -1,13 +1,20 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultMockUser, TestWrapper } from '../test/test-utils.js';
 import { SettingsPage } from './settings-page.js';
 
 describe('SettingsPage Component', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    delete (window as unknown as { google?: unknown }).google;
     window.localStorage.clear();
     document.documentElement.removeAttribute('data-theme');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    delete (window as unknown as { google?: unknown }).google;
   });
 
   it('menampilkan informasi pengguna dan kartu status Google Drive', () => {
