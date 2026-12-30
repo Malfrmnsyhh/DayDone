@@ -3,6 +3,7 @@ import {
   createBrowserRouter,
   Navigate,
   RouterProvider,
+  type RouteObject,
 } from 'react-router-dom';
 import { AuthProvider } from './auth/auth-context.js';
 import { AppLayout } from './components/layout/app-layout.js';
@@ -12,6 +13,8 @@ import { DashboardPage } from './pages/dashboard-page.js';
 import { LogDetailPage } from './pages/log-detail-page.js';
 import { LogFormPage } from './pages/log-form-page.js';
 import { LoginPage } from './pages/login-page.js';
+import { LogsPage } from './pages/logs-page.js';
+import { RecapPage } from './pages/recap-page.js';
 import { SettingsPage } from './pages/settings-page.js';
 import { TagDetailPage } from './pages/tag-detail-page.js';
 import { TagsPage } from './pages/tags-page.js';
@@ -26,13 +29,11 @@ export const queryClient = new QueryClient({
   },
 });
 
-export const router = createBrowserRouter([
+export const appRoutes: RouteObject[] = [
   // Rute Publik (hanya untuk pengunjung yang belum login)
   {
     element: <PublicRoute />,
-    children: [
-      { path: '/login', element: <LoginPage /> },
-    ],
+    children: [{ path: '/login', element: <LoginPage /> }],
   },
   // Rute Terlindungi (wajib login)
   {
@@ -42,9 +43,11 @@ export const router = createBrowserRouter([
         element: <AppLayout />,
         children: [
           { path: '/', element: <DashboardPage /> },
+          { path: '/logs', element: <LogsPage /> },
           { path: '/logs/new', element: <LogFormPage /> },
           { path: '/logs/:id', element: <LogDetailPage /> },
           { path: '/logs/:id/edit', element: <LogFormPage /> },
+          { path: '/recap', element: <RecapPage /> },
           { path: '/tags', element: <TagsPage /> },
           { path: '/tags/:id', element: <TagDetailPage /> },
           { path: '/settings', element: <SettingsPage /> },
@@ -54,7 +57,9 @@ export const router = createBrowserRouter([
   },
   // Fallback rute tak dikenal
   { path: '*', element: <Navigate to="/" replace /> },
-]);
+];
+
+export const router = createBrowserRouter(appRoutes);
 
 export function App() {
   return (

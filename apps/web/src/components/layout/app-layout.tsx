@@ -1,5 +1,6 @@
 import type { DriveStatus } from '@daydone/shared';
 import {
+  BarChart3,
   BookOpen,
   Home,
   LogOut,
@@ -14,8 +15,10 @@ import { useAuth } from '../../auth/auth-context.js';
 import { cn } from '../../lib/cn.js';
 import { UserAvatar } from '../user-avatar.js';
 
+export type NavItemId = 'home' | 'logs' | 'recap' | 'tags' | 'settings';
+
 interface NavItem {
-  id: 'home' | 'logs' | 'tags' | 'settings';
+  id: NavItemId;
   label: string;
   to: string;
   icon: typeof Home;
@@ -24,15 +27,21 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   {
     id: 'home',
-    label: 'Hari Ini & Ringkasan',
+    label: 'Beranda',
     to: '/',
     icon: Home,
   },
   {
     id: 'logs',
-    label: 'Daftar Logbook',
-    to: '/#daftar-logbook',
+    label: 'Logbook',
+    to: '/logs',
     icon: BookOpen,
+  },
+  {
+    id: 'recap',
+    label: 'Rekap',
+    to: '/recap',
+    icon: BarChart3,
   },
   {
     id: 'tags',
@@ -47,6 +56,22 @@ const NAV_ITEMS: NavItem[] = [
     icon: Settings,
   },
 ];
+
+export function getActiveNavId(pathname: string): NavItemId {
+  if (pathname === '/settings' || pathname.startsWith('/settings/')) {
+    return 'settings';
+  }
+  if (pathname === '/tags' || pathname.startsWith('/tags/')) {
+    return 'tags';
+  }
+  if (pathname === '/recap' || pathname.startsWith('/recap/')) {
+    return 'recap';
+  }
+  if (pathname === '/logs' || pathname.startsWith('/logs/')) {
+    return 'logs';
+  }
+  return 'home';
+}
 
 function getDriveMiniCardConfig(status?: DriveStatus) {
   switch (status) {
@@ -272,13 +297,7 @@ export function AppLayout() {
     }
   }, [isDrawerOpen]);
 
-  const activeNavId: NavItem['id'] = pathname.startsWith('/settings')
-    ? 'settings'
-    : pathname.startsWith('/tags')
-      ? 'tags'
-      : pathname.startsWith('/logs') || (pathname === '/' && hash === '#daftar-logbook')
-        ? 'logs'
-        : 'home';
+  const activeNavId = getActiveNavId(pathname);
 
   return (
     <>

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultMockUser, TestWrapper } from '../../test/test-utils.js';
 import { AppLayout } from './app-layout.js';
@@ -9,7 +9,7 @@ describe('AppLayout Component', () => {
     window.scrollTo = vi.fn();
   });
 
-  it('menampilkan sidebar navigasi, skip-link, status Google Drive, dan profil pengguna', () => {
+  it('menampilkan 5 menu sidebar (Beranda, Logbook, Rekap, Tag & Kategori, Pengaturan), skip-link, status Drive, dan profil', () => {
     render(
       <TestWrapper initialEntries={['/']} routePath="/">
         <AppLayout />
@@ -20,20 +20,66 @@ describe('AppLayout Component', () => {
       screen.getByRole('link', { name: 'Lewati ke konten utama' }),
     ).toHaveAttribute('href', '#main-content');
 
-    const homeLink = screen.getByRole('link', { name: 'Hari Ini & Ringkasan' });
+    const homeLink = screen.getByRole('link', { name: 'Beranda' });
     expect(homeLink).toHaveAttribute('aria-current', 'page');
     expect(homeLink).toHaveAttribute('href', '/');
 
-    const logsLink = screen.getByRole('link', { name: 'Daftar Logbook' });
-    expect(logsLink).toHaveAttribute('href', '/#daftar-logbook');
+    const logsLink = screen.getByRole('link', { name: 'Logbook' });
+    expect(logsLink).toHaveAttribute('href', '/logs');
     expect(logsLink).not.toHaveAttribute('aria-current');
+
+    const recapLink = screen.getByRole('link', { name: 'Rekap' });
+    expect(recapLink).toHaveAttribute('href', '/recap');
+    expect(recapLink).not.toHaveAttribute('aria-current');
+
+    const tagsLink = screen.getByRole('link', { name: 'Tag & Kategori' });
+    expect(tagsLink).toHaveAttribute('href', '/tags');
+    expect(tagsLink).not.toHaveAttribute('aria-current');
 
     const settingsLink = screen.getByRole('link', { name: 'Pengaturan' });
     expect(settingsLink).toHaveAttribute('href', '/settings');
+    expect(settingsLink).not.toHaveAttribute('aria-current');
 
     expect(screen.getByText('Drive Terhubung')).toBeInTheDocument();
     expect(screen.getByText('Akmal Test')).toBeInTheDocument();
     expect(screen.getByText('test@example.com')).toBeInTheDocument();
+  });
+
+  it('menandai Rekap aktif hanya di /recap dan Logbook aktif di /logs serta /logs/new tanpa mengaktifkan Beranda', () => {
+    const { unmount } = render(
+      <TestWrapper initialEntries={['/recap']} routePath="/recap">
+        <AppLayout />
+      </TestWrapper>,
+    );
+
+    expect(screen.getByRole('link', { name: 'Rekap' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.getByRole('link', { name: 'Beranda' })).not.toHaveAttribute(
+      'aria-current',
+    );
+    expect(screen.getByRole('link', { name: 'Logbook' })).not.toHaveAttribute(
+      'aria-current',
+    );
+    unmount();
+
+    render(
+      <TestWrapper initialEntries={['/logs/new']} routePath="/logs/new">
+        <AppLayout />
+      </TestWrapper>,
+    );
+
+    expect(screen.getByRole('link', { name: 'Logbook' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.getByRole('link', { name: 'Beranda' })).not.toHaveAttribute(
+      'aria-current',
+    );
+    expect(screen.getByRole('link', { name: 'Rekap' })).not.toHaveAttribute(
+      'aria-current',
+    );
   });
 
   it('menandai menu Pengaturan aktif pada rute /settings dan menampilkan status Drive NEEDS_RECONNECT', () => {
@@ -73,9 +119,9 @@ describe('AppLayout Component', () => {
     expect(logoutMock).toHaveBeenCalledTimes(1);
   });
 
-  it('membuka drawer mobile, mendukung tutup via tombol Escape dan klik backdrop', () => {
+  it('membuka drawer mobile dengan status aktif yang sama, mendukung tutup via Escape dan klik backdrop', () => {
     render(
-      <TestWrapper initialEntries={['/']} routePath="/">
+      <TestWrapper initialEntries={['/recap']} routePath="/recap">
         <AppLayout />
       </TestWrapper>,
     );
@@ -88,16 +134,29 @@ describe('AppLayout Component', () => {
     expect(openBtn).toHaveAttribute('aria-expanded', 'true');
     const dialog = screen.getByRole('dialog', { name: 'Menu utama' });
     expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(within(dialog).getByRole('link', { name: 'Rekap' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(
+      within(dialog).getByRole('link', { name: 'Beranda' }),
+    ).not.toHaveAttribute('aria-current');
 
     // Tutup via Escape
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('dialog', { name: 'Menu utama' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('dialog', { name: 'Menu utama' }),
+    ).not.toBeInTheDocument();
     expect(openBtn).toHaveAttribute('aria-expanded', 'false');
 
     // Buka lagi lalu tutup via backdrop
     fireEvent.click(openBtn);
-    expect(screen.getByRole('dialog', { name: 'Menu utama' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('dialog', { name: 'Menu utama' }),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('mobile-drawer-backdrop'));
-    expect(screen.queryByRole('dialog', { name: 'Menu utama' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('dialog', { name: 'Menu utama' }),
+    ).not.toBeInTheDocument();
   });
 });

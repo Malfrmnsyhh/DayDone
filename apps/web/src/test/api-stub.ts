@@ -10,14 +10,14 @@ export function res(body: unknown, status = 200) {
  * Router fetch sederhana untuk test: kunci "METHOD /path" (tanpa prefix /api/v1
  * dan tanpa query) -> fungsi pembuat respons. Rute tak dikenal membalas `{}`.
  */
-export function stubApi(routes: Record<string, () => unknown>) {
+export function stubApi(routes: Record<string, (url: string) => unknown>) {
   const fetchMock = vi
     .fn()
     .mockImplementation(async (url: string, init?: RequestInit) => {
       const method = (init?.method ?? 'GET').toUpperCase();
       const path = new URL(url).pathname.replace('/api/v1', '');
       const handler = routes[`${method} ${path}`];
-      return handler ? handler() : res({});
+      return handler ? handler(url) : res({});
     });
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;

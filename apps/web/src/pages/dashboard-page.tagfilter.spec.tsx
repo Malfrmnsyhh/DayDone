@@ -5,23 +5,22 @@ import {
   listRoute,
   listUrls,
   logListItem,
-  statsRoute,
 } from '../test/dashboard-fixtures.js';
 import { TestWrapper } from '../test/test-utils.js';
-import { DashboardPage } from './dashboard-page.js';
+import { LogsPage } from './logs-page.js';
 
 const FIX = makeTag(1, { id: 'tag-fix', name: 'Fix Bug', color: 'amber' });
 const MEET = makeTag(2, { id: 'tag-meet', name: 'Meeting', color: 'sky' });
 
-function renderDashboard(path = '/') {
+function renderLogs(path = '/logs') {
   return render(
-    <TestWrapper initialEntries={[path]} routePath="/">
-      <DashboardPage />
+    <TestWrapper initialEntries={[path]} routePath="/logs">
+      <LogsPage />
     </TestWrapper>,
   );
 }
 
-describe('DashboardPage: filter tag (?tagId=)', () => {
+describe('LogsPage: filter tag (?tagId=)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     window.scrollTo = vi.fn();
@@ -30,28 +29,31 @@ describe('DashboardPage: filter tag (?tagId=)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('?tagId di URL diteruskan ke request dan terpilih di pemilih tag', async () => {
+  it('?tagId di URL diteruskan ke request, terpilih di pemilih tag, dan tampil sebagai chip aktif', async () => {
     const fetchMock = stubApi({
       'GET /tags': () => res([FIX, MEET]),
-      'GET /logs/stats': statsRoute,
       'GET /logs': listRoute([logListItem('l1', 'Hasil filter')]),
     });
-    renderDashboard('/?tagId=tag-fix&page=1');
+    renderLogs('/logs?tagId=tag-fix&page=1');
     await screen.findByText('Hasil filter');
 
-    expect(listUrls(fetchMock).some((u) => u.includes('tagId=tag-fix'))).toBe(true);
+    expect(listUrls(fetchMock).some((u) => u.includes('tagId=tag-fix'))).toBe(
+      true,
+    );
     await waitFor(() =>
       expect(screen.getByLabelText('Filter tag')).toHaveValue('tag-fix'),
     );
+    expect(
+      screen.getByRole('button', { name: 'Hapus filter tag Fix Bug' }),
+    ).toBeInTheDocument();
   });
 
   it('memilih tag mengisi tagId dan mereset halaman ke 1; "Semua tag" menghapusnya', async () => {
     const fetchMock = stubApi({
       'GET /tags': () => res([FIX, MEET]),
-      'GET /logs/stats': statsRoute,
       'GET /logs': listRoute([logListItem('l1', 'Catatan')]),
     });
-    renderDashboard('/?page=3');
+    renderLogs('/logs?page=3');
     await screen.findByText('Catatan');
     await screen.findByRole('option', { name: 'Fix Bug' });
 
@@ -66,22 +68,25 @@ describe('DashboardPage: filter tag (?tagId=)', () => {
       ).toBe(true),
     );
 
-    fireEvent.change(screen.getByLabelText('Filter tag'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Filter tag'), {
+      target: { value: '' },
+    });
     await waitFor(() => {
       expect(listUrls(fetchMock).at(-1)!).not.toContain('tagId');
     });
   });
 
-  it('tombol Reset muncul saat tagId aktif dan menghapusnya dari request', async () => {
+  it('tombol "Hapus semua filter" muncul saat tagId aktif dan menghapusnya dari request', async () => {
     const fetchMock = stubApi({
       'GET /tags': () => res([FIX]),
-      'GET /logs/stats': statsRoute,
       'GET /logs': listRoute([logListItem('l1', 'Catatan')]),
     });
-    renderDashboard('/?tagId=tag-fix');
+    renderLogs('/logs?tagId=tag-fix');
     await screen.findByText('Catatan');
 
-    fireEvent.click(await screen.findByRole('button', { name: /Reset/ }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Hapus semua filter/i }),
+    );
 
     await waitFor(() => {
       const last = listUrls(fetchMock).at(-1)!;
@@ -94,13 +99,14 @@ describe('DashboardPage: filter tag (?tagId=)', () => {
   it('tagId asing tidak dipilih di pemilih dan tidak membuat crash', async () => {
     stubApi({
       'GET /tags': () => res([FIX]),
-      'GET /logs/stats': statsRoute,
       'GET /logs': listRoute([]),
     });
-    renderDashboard('/?tagId=tag-orang-lain');
+    renderLogs('/logs?tagId=tag-orang-lain');
 
     await screen.findByRole('option', { name: 'Fix Bug' });
     expect(screen.getByLabelText('Filter tag')).toHaveValue('');
-    expect(await screen.findByText('Tidak Ada Logbook yang Cocok')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Tidak Ada Logbook yang Cocok'),
+    ).toBeInTheDocument();
   });
 });

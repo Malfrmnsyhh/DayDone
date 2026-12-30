@@ -1,39 +1,46 @@
-import { Plus } from 'lucide-react';
+import {
+  ArrowRight,
+  CalendarX2,
+  CheckCircle2,
+  Flame,
+  Plus,
+  RefreshCw,
+} from 'lucide-react';
 import { useCallback, useMemo } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useLogsList, useLogStats } from '../api/logs.js';
 import { useAuth } from '../auth/auth-context.js';
 import { ErrorState } from '../components/common/error-state.js';
 import { ListSkeleton } from '../components/common/loading-skeleton.js';
 import { EmptyState } from '../components/dashboard/empty-state.js';
 import { LogCard } from '../components/dashboard/log-card.js';
-import { LogFilterBar } from '../components/dashboard/log-filter-bar.js';
-import { MonthStatsCard } from '../components/dashboard/month-stats-card.js';
-import { MonthlyExportCard } from '../components/dashboard/monthly-export-card.js';
-import { Pagination } from '../components/dashboard/pagination.js';
 import { TodayCard } from '../components/dashboard/today-card.js';
 import { WeeklyDateStrip } from '../components/dashboard/weekly-date-strip.js';
 import { DriveBanner } from '../components/drive/drive-banner.js';
 import { Badge } from '../components/ui/badge.js';
-import { buttonVariants } from '../components/ui/button.js';
+import { Button, buttonVariants } from '../components/ui/button.js';
+import { Card } from '../components/ui/card.js';
 import {
   calculateLogStreak,
+  countWeekdaysInMonthUpTo,
   formatDateIndonesian,
+  formatMonthYearIndonesian,
   getCurrentLocalMonthString,
   getCurrentWeekDates,
+  getMissingWeekdays,
   getTodayLocalDateString,
 } from '../lib/date.js';
 
+const RECENT_LOGS_LIMIT = 5;
+
 export function DashboardPage() {
   const { user } = useAuth();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const { hash, search } = useLocation();
+  const navigate = useNavigate();
 
-  const parsedPage = Number.parseInt(searchParams.get('page') || '1', 10);
-  const page = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
-  const search = searchParams.get('search') || undefined;
-  const from = searchParams.get('from') || undefined;
-  const to = searchParams.get('to') || undefined;
-  const tagId = searchParams.get('tagId') || undefined;
+  const isLegacyLogsHash = hash === '#daftar-logbook';
+  const isLegacyRecapHash = hash === '#rekap';
+  const isLegacyRedirect = isLegacyLogsHash || isLegacyRecapHash;
 
   const today = getTodayLocalDateString();
   const currentMonth = getCurrentLocalMonthString(today);
@@ -41,12 +48,16 @@ export function DashboardPage() {
   const weekStartMonth = weekDates[0]?.slice(0, 7) ?? currentMonth;
   const spansPrevMonth = weekStartMonth !== currentMonth;
 
-  // Berbagi cache TanStack Query ['logs', 'stats', currentMonth] dengan MonthStatsCard
-  const { data: currentMonthStats, isLoading: isCurrentStatsLoading } =
-    useLogStats(currentMonth);
+  const {
+    data: currentMonthStats,
+    isLoading: isCurrentStatsLoading,
+    isError: isStatsError,
+    refetch: refetchStats,
+  } = useLogStats(currentMonth, { enabled: !isLegacyRedirect });
+
   const { data: prevMonthStats, isLoading: isPrevStatsLoading } = useLogStats(
     weekStartMonth,
-    { enabled: spansPrevMonth },
+    { enabled: !isLegacyRedirect && spansPrevMonth },
   );
 
   const combinedLoggedDates = useMemo(() => {
@@ -54,68 +65,69 @@ export function DashboardPage() {
     const prevDates = spansPrevMonth ? (prevMonthStats?.loggedDates ?? []) : [];
     if (prevDates.length === 0) return currentDates;
     return Array.from(new Set([...prevDates, ...currentDates]));
-  }, [currentMonthStats?.loggedDates, prevMonthStats?.loggedDates, spansPrevMonth]);
+  }, [
+    currentMonthStats?.loggedDates,
+    prevMonthStats?.loggedDates,
+    spansPrevMonth,
+  ]);
 
   const streakDays = useMemo(
     () => calculateLogStreak(combinedLoggedDates, today),
     [combinedLoggedDates, today],
   );
 
-  const { data, isLoading, isError, refetch } = useLogsList({
-    page,
-    limit: 10,
-    search,
-    from,
-    to,
-    tagId,
-  });
-
-  const handlePageChange = useCallback(
-    (newPage: number) => {
-      setSearchParams((prev) => {
-        const next = new URLSearchParams(prev);
-        next.set('page', String(newPage));
-        return next;
-      });
-      const listSection = document.getElementById('daftar-logbook');
-      if (listSection && typeof listSection.scrollIntoView === 'function') {
-        listSection.scrollIntoView({ behavior: 'smooth' });
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    },
-    [setSearchParams],
+  const missingDays = useMemo(
+    () =>
+      currentMonthStats
+        ? getMissingWeekdays(currentMonth, currentMonthStats.loggedDates, today)
+        : [],
+    [currentMonthStats, currentMonth, today],
   );
 
-  const handleResetFilter = useCallback(() => {
-    setSearchParams(new URLSearchParams({ page: '1' }));
-  }, [setSearchParams]);
+  const weekdaysElapsed = useMemo(
+    () => countWeekdaysInMonthUpTo(currentMonth, today),
+    [currentMonth, today],
+  );
+
+  const {
+    data: recentLogsData,
+    isLoading: isLogsLoading,
+    isError: isLogsError,
+    refetch: refetchLogs,
+  } = useLogsList(
+    { page: 1, limit: RECENT_LOGS_LIMIT },
+    { enabled: !isLegacyRedirect },
+  );
 
   const handleSelectLoggedDate = useCallback(
     (date: string) => {
-      setSearchParams((prev) => {
-        const next = new URLSearchParams(prev);
-        next.set('from', date);
-        next.set('to', date);
-        next.set('page', '1');
-        return next;
-      });
-      const listSection = document.getElementById('daftar-logbook');
-      if (listSection && typeof listSection.scrollIntoView === 'function') {
-        listSection.scrollIntoView({ behavior: 'smooth' });
-      }
+      navigate(`/logs?from=${date}&to=${date}&page=1`);
     },
-    [setSearchParams],
+    [navigate],
   );
 
-  const hasFilters = Boolean(search || from || to || tagId);
-  const logs = data?.data || [];
-  const meta = data?.meta;
+  // Alihkan bookmark lama `/#daftar-logbook` dan `/#rekap` ke halaman khusus yang setara
+  if (isLegacyLogsHash) {
+    return <Navigate to={`/logs${search}`} replace />;
+  }
+  if (isLegacyRecapHash) {
+    return <Navigate to={`/recap${search}`} replace />;
+  }
+
+  const recentLogs = (recentLogsData?.data ?? []).slice(0, RECENT_LOGS_LIMIT);
+  const totalAllLogs =
+    recentLogsData?.meta?.total ?? currentMonthStats?.totalAllTime;
   const firstName = user?.name?.trim().split(/\s+/)[0] || 'Teman Magang';
+  const monthLabel = formatMonthYearIndonesian(currentMonth);
+  const filledWeekdays = Math.max(0, weekdaysElapsed - missingDays.length);
+  const progressPercent =
+    weekdaysElapsed > 0
+      ? Math.min(100, Math.round((filledWeekdays / weekdaysElapsed) * 100))
+      : 100;
 
   return (
     <div className="space-y-6">
-      {/* Top Bar Personal (Sesuai Frame 02 & 03 FigCraft) */}
+      {/* Top Bar Personal — SATU CTA utama "Catat Logbook" */}
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-primary sm:text-3xl">
@@ -151,92 +163,238 @@ export function DashboardPage() {
           <WeeklyDateStrip
             loggedDates={combinedLoggedDates}
             today={today}
-            isLoading={isCurrentStatsLoading || (spansPrevMonth && isPrevStatsLoading)}
+            isLoading={
+              isCurrentStatsLoading || (spansPrevMonth && isPrevStatsLoading)
+            }
             onSelectLoggedDate={handleSelectLoggedDate}
           />
         </div>
       </div>
 
-      {/* Row 2: 3 Kartu Pastel Bento Ringkasan Bulanan (FR-13) */}
-      <MonthStatsCard />
+      {/* Row 2: Progress Ringkas Bulan Ini + Ringkasan Hari Kosong Kompak */}
+      <section aria-labelledby="home-progress-heading" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2
+            id="home-progress-heading"
+            className="font-display text-base font-bold text-primary"
+          >
+            Progress {monthLabel}
+          </h2>
+          <Link
+            to="/recap"
+            className="inline-flex items-center gap-1 rounded-pill text-xs font-semibold text-accent transition hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <span>Buka Rekap &amp; Ekspor</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
 
-      {/* Ekspor Rekap Bulanan PDF/DOCX (Fase E2) */}
-      <MonthlyExportCard />
+        {isCurrentStatsLoading && (
+          <div
+            role="status"
+            aria-live="polite"
+            aria-label="Memuat ringkasan progress bulanan"
+            className="grid animate-pulse grid-cols-1 gap-4 lg:grid-cols-12"
+          >
+            <span className="sr-only">Memuat ringkasan progress bulanan...</span>
+            <div
+              aria-hidden="true"
+              className="h-28 rounded-bento border border-border-subtle bg-surface-subtle lg:col-span-7"
+            />
+            <div
+              aria-hidden="true"
+              className="h-28 rounded-bento border border-border-subtle bg-surface-subtle lg:col-span-5"
+            />
+          </div>
+        )}
 
-      {/* Row 3: Daftar Logbook & Filter (target anchor #daftar-logbook dari Sidebar) */}
-      <section
-        id="daftar-logbook"
-        aria-labelledby="logs-list-heading"
-        className="scroll-mt-20 space-y-4 pt-2"
-      >
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {isStatsError && (
+          <Card
+            role="alert"
+            variant="danger"
+            radius="bento"
+            className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-sm"
+          >
+            <span className="font-medium text-danger-ink">
+              Gagal memuat ringkasan progress bulan ini.
+            </span>
+            <Button variant="danger" size="sm" onClick={() => refetchStats()}>
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Muat Ulang</span>
+            </Button>
+          </Card>
+        )}
+
+        {currentMonthStats && (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            {/* Kartu Progress Ringkas */}
+            <Card
+              variant="white"
+              radius="bento"
+              className="flex flex-col justify-between gap-3.5 p-5 lg:col-span-7"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-semibold text-muted">
+                    Kehadiran hari kerja {monthLabel}
+                  </p>
+                  <p className="mt-1 font-display text-2xl font-bold text-primary tabular-nums">
+                    {currentMonthStats.totalThisMonth} logbook{' '}
+                    <span className="text-sm font-medium text-muted">
+                      · {currentMonthStats.totalAllTime} total
+                    </span>
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {streakDays > 0 && (
+                    <Badge variant="periwinkle" className="tabular-nums">
+                      <Flame className="h-3.5 w-3.5 text-warning-solid" aria-hidden="true" />
+                      <span>Streak {streakDays} hari</span>
+                    </Badge>
+                  )}
+                  <Badge variant="neutral" className="tabular-nums">
+                    {filledWeekdays}/{weekdaysElapsed} hari kerja
+                  </Badge>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <progress
+                  value={progressPercent}
+                  max={100}
+                  data-status={progressPercent === 100 ? 'completed' : undefined}
+                  aria-label={`Progress kehadiran hari kerja ${monthLabel}`}
+                  className="dd-progress h-2.5 w-full"
+                />
+                <span className="shrink-0 text-xs font-bold text-primary tabular-nums">
+                  {progressPercent}%
+                </span>
+              </div>
+            </Card>
+
+            {/* Ringkasan Hari Kosong Kompak -> tautan ke /recap */}
+            {missingDays.length > 0 ? (
+              <Card
+                variant="warning"
+                radius="bento"
+                className="flex flex-col justify-between gap-3 p-5 lg:col-span-5"
+              >
+                <div className="flex items-start gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ds-sm border border-warning-border bg-pill-glass text-warning-ink"
+                  >
+                    <CalendarX2 className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-display text-sm font-bold text-warning-ink tabular-nums">
+                      {missingDays.length} hari belum diisi
+                    </p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-warning-ink/90">
+                      Lengkapi hari kerja yang terlewat di halaman Rekap agar catatan
+                      bulanan tetap utuh.
+                    </p>
+                  </div>
+                </div>
+
+                <Link
+                  to="/recap"
+                  className="inline-flex min-h-[38px] items-center justify-center gap-1.5 self-start rounded-pill border border-warning-border bg-pill-glass px-4 py-1.5 text-xs font-semibold text-warning-ink transition hover:border-warning-solid focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <span>Lihat di Rekap</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </Card>
+            ) : (
+              <Card
+                variant="success"
+                radius="bento"
+                className="flex flex-col justify-between gap-3 p-5 lg:col-span-5"
+              >
+                <div className="flex items-start gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ds-sm border border-success-border bg-pill-glass text-success-ink"
+                  >
+                    <CheckCircle2 className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <p className="font-display text-sm font-bold text-success-ink">
+                      Tidak ada hari kerja kosong
+                    </p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-success-ink/90">
+                      Semua hari kerja {monthLabel} sudah tercatat sampai hari ini.
+                    </p>
+                  </div>
+                </div>
+
+                <Link
+                  to="/recap"
+                  className="inline-flex min-h-[38px] items-center justify-center gap-1.5 self-start rounded-pill border border-success-border bg-pill-glass px-4 py-1.5 text-xs font-semibold text-success-ink transition hover:border-success-solid focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <span>Buka Rekap Bulanan</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </Card>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* Row 3: Maksimal 5 Logbook Terbaru + tautan "Lihat semua" ke /logs */}
+      <section aria-labelledby="recent-logs-heading" className="space-y-4 pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2
-              id="logs-list-heading"
+              id="recent-logs-heading"
               className="flex flex-wrap items-center gap-2.5 font-display text-xl font-bold tracking-tight text-primary"
             >
-              <span>Daftar Logbook</span>
-              {meta && typeof meta.total === 'number' && (
+              <span>Logbook Terbaru</span>
+              {typeof totalAllLogs === 'number' && (
                 <Badge variant="periwinkle" className="tabular-nums">
-                  {meta.total} Catatan
+                  {totalAllLogs} Catatan
                 </Badge>
               )}
             </h2>
             <p className="mt-0.5 text-xs text-muted">
-              Riwayat seluruh catatan aktivitas dan tugas magang Anda.
+              Menampilkan hingga {RECENT_LOGS_LIMIT} catatan terakhir Anda.
             </p>
           </div>
 
           <Link
-            to="/logs/new"
+            to="/logs"
             className={buttonVariants({
               variant: 'secondary',
               size: 'sm',
-              className: 'self-start sm:self-auto',
             })}
           >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Tulis Logbook</span>
+            <span>Lihat semua</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
 
-        {/* Filter & Pencarian */}
-        <LogFilterBar />
+        {isLogsLoading && (
+          <ListSkeleton count={3} label="Memuat logbook terbaru..." />
+        )}
 
-        {/* Area Konten Daftar */}
-        {isLoading && <ListSkeleton count={4} />}
-
-        {isError && (
+        {isLogsError && (
           <ErrorState
             title="Gagal Memuat Logbook"
-            message="Tidak dapat mengambil daftar logbook dari server. Pastikan API backend aktif."
-            onRetry={() => refetch()}
+            message="Tidak dapat mengambil daftar logbook terbaru dari server. Pastikan API backend aktif."
+            onRetry={() => refetchLogs()}
           />
         )}
 
-        {!isLoading && !isError && logs.length === 0 && (
-          <EmptyState
-            isFiltered={hasFilters}
-            onResetFilter={handleResetFilter}
-          />
+        {!isLogsLoading && !isLogsError && recentLogs.length === 0 && (
+          <EmptyState isFiltered={false} />
         )}
 
-        {!isLoading && !isError && logs.length > 0 && (
-          <div className="space-y-4">
-            <div className="space-y-3">
-              {logs.map((log, index) => (
-                <LogCard key={log.id} log={log} accentIndex={index} />
-              ))}
-            </div>
-
-            {meta && (
-              <Pagination
-                currentPage={meta.page}
-                totalPages={meta.totalPages}
-                totalItems={meta.total}
-                onPageChange={handlePageChange}
-              />
-            )}
+        {!isLogsLoading && !isLogsError && recentLogs.length > 0 && (
+          <div className="space-y-3">
+            {recentLogs.map((log, index) => (
+              <LogCard key={log.id} log={log} accentIndex={index} />
+            ))}
           </div>
         )}
       </section>
