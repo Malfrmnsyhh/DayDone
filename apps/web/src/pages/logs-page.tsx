@@ -17,6 +17,8 @@ import {
   PAGE_SIZE_OPTIONS,
   parseLimitParam,
   parsePageParam,
+  parseSearchParam,
+  parseTagIdParam,
   type PageSize,
 } from '../lib/log-list-params.js';
 
@@ -24,14 +26,45 @@ export function LogsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const limitSelectId = useId();
 
+  const rawSearch = searchParams.get('search');
+  const rawTagId = searchParams.get('tagId');
+
   const page = parsePageParam(searchParams.get('page'));
   const limit = parseLimitParam(searchParams.get('limit'));
-  const search = searchParams.get('search')?.trim() || undefined;
+  const search = parseSearchParam(rawSearch);
   const { from, to } = normalizeDateRangeParams(
     searchParams.get('from'),
     searchParams.get('to'),
   );
-  const tagId = searchParams.get('tagId') || undefined;
+  const tagId = parseTagIdParam(rawTagId);
+
+  // Bersihkan parameter URL yang tidak valid (tagId bukan UUID / search > 100 karakter)
+  // dengan replace: true agar tidak menambah entri riwayat Back/Forward.
+  useEffect(() => {
+    const hasInvalidTagId = rawTagId !== null && tagId === undefined;
+    const hasOverlongSearch =
+      rawSearch !== null && rawSearch.trim().length > 0 && rawSearch.trim() !== search;
+
+    if (!hasInvalidTagId && !hasOverlongSearch) return;
+
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (hasInvalidTagId) {
+          next.delete('tagId');
+        }
+        if (hasOverlongSearch) {
+          if (search) {
+            next.set('search', search);
+          } else {
+            next.delete('search');
+          }
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  }, [rawTagId, tagId, rawSearch, search, setSearchParams]);
 
   const { data, isLoading, isError, refetch } = useLogsList({
     page,

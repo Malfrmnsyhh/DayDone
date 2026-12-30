@@ -10,6 +10,11 @@ import {
   getTodayLocalDateString,
   isValidLocalDateString,
 } from '../../lib/date.js';
+import {
+  MAX_LOG_SEARCH_LENGTH,
+  parseSearchParam,
+  parseTagIdParam,
+} from '../../lib/log-list-params.js';
 
 interface LogFilterBarProps {
   /**
@@ -64,12 +69,12 @@ export function LogFilterBar({
   const toInputId = useId();
   const tagSelectId = useId();
 
-  const urlSearch = searchParams.get('search') || '';
+  const urlSearch = parseSearchParam(searchParams.get('search')) ?? '';
   const rawFrom = searchParams.get('from') || '';
   const rawTo = searchParams.get('to') || '';
   const urlFrom = isValidLocalDateString(rawFrom) ? rawFrom : '';
   const urlTo = isValidLocalDateString(rawTo) ? rawTo : '';
-  const urlTagId = searchParams.get('tagId') || '';
+  const urlTagId = parseTagIdParam(searchParams.get('tagId')) ?? '';
 
   // Hanya diambil bila filter tag ditampilkan, agar halaman lain tidak meminta /tags.
   const { data: tagsData } = useTags({ enabled: showTagFilter });
@@ -85,17 +90,17 @@ export function LogFilterBar({
 
   // Debounce 300ms ke URL search params (hanya bergantung pada primitive urlSearch, bukan objek searchParams)
   useEffect(() => {
-    const trimmed = searchInput.trim();
-    if (trimmed === urlSearch) return;
+    const normalized = parseSearchParam(searchInput) ?? '';
+    if (normalized === urlSearch) return;
 
     const timer = setTimeout(() => {
       setSearchParams((prev) => {
-        const currentInUrl = prev.get('search') || '';
-        if (trimmed === currentInUrl) return prev;
+        const currentInUrl = parseSearchParam(prev.get('search')) ?? '';
+        if (normalized === currentInUrl) return prev;
 
         const next = new URLSearchParams(prev);
-        if (trimmed) {
-          next.set('search', trimmed);
+        if (normalized) {
+          next.set('search', normalized);
         } else {
           next.delete('search');
         }
@@ -260,6 +265,7 @@ export function LogFilterBar({
             autoComplete="off"
             spellCheck={false}
             enterKeyHint="search"
+            maxLength={MAX_LOG_SEARCH_LENGTH}
             placeholder="Cari deskripsi logbook..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
