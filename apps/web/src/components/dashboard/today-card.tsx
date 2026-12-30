@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, Flame, PenLine, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Flame, PenLine } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useLogByDate } from '../../api/logs.js';
 import { useAuth } from '../../auth/auth-context.js';
@@ -141,7 +141,6 @@ export function TodayCard({ streakDays = 0 }: TodayCardProps) {
           to="/logs/new"
           className={buttonVariants({ variant: 'dark', size: 'md' })}
         >
-          <Sparkles className="h-4 w-4" aria-hidden="true" />
           <span>Tulis Logbook Sekarang</span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>

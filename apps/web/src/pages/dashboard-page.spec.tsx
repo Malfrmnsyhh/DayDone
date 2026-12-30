@@ -85,12 +85,26 @@ describe('DashboardPage Component (Beranda /)', () => {
       </TestWrapper>,
     );
 
-    // Hero hari ini tampil
+    // Hero hari ini tampil dengan aksi lihat/ubah & header menampilkan aksi sekunder tanpa duplikat CTA utama
     await waitFor(() => {
       expect(
         screen.getByText(/Logbook Hari Ini Sudah Ditulis/i),
       ).toBeInTheDocument();
     });
+    expect(screen.getByRole('link', { name: 'Buka Logbook' })).toHaveAttribute(
+      'href',
+      '/logs/log-today',
+    );
+    expect(screen.getByRole('link', { name: 'Ubah Catatan' })).toHaveAttribute(
+      'href',
+      '/logs/log-today/edit',
+    );
+    expect(
+      screen.getByRole('link', { name: 'Catat Tanggal Lain' }),
+    ).toHaveAttribute('href', '/logs/new');
+    expect(
+      screen.queryByRole('link', { name: /Tulis Logbook Sekarang/i }),
+    ).not.toBeInTheDocument();
 
     // Request logbook terbaru memakai limit=5
     const recentCall = fetchMock.mock.calls.find(([url]) =>
@@ -120,6 +134,52 @@ describe('DashboardPage Component (Beranda /)', () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('heading', { name: 'Ekspor Rekap Bulanan' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('saat hari ini belum diisi, hanya menampilkan satu CTA utama di Hero tanpa tombol Catat Logbook duplikat dan tanpa ikon Sparkles', async () => {
+    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+      if (url.includes('/logs/stats')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            month: '2026-11',
+            totalThisMonth: 1,
+            totalAllTime: 1,
+            loggedDates: ['2026-11-05'],
+          }),
+        };
+      }
+      if (url.includes('/logs/by-date/')) {
+        return { ok: false, status: 404, json: async () => ({}) };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: [makeLog(1)],
+          meta: { page: 1, limit: 5, total: 1, totalPages: 1 },
+        }),
+      };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <TestWrapper>
+        <DashboardPage />
+      </TestWrapper>,
+    );
+
+    const heroCta = await screen.findByRole('link', {
+      name: /Tulis Logbook Sekarang/i,
+    });
+    expect(heroCta).toHaveAttribute('href', '/logs/new');
+    // Tidak boleh ada ikon Sparkles pada CTA Hero
+    expect(heroCta.querySelector('.lucide-sparkles')).toBeNull();
+    // Tidak boleh ada CTA utama duplikat di header saat hari ini belum diisi
+    expect(
+      screen.queryByRole('link', { name: /^(Catat Logbook|Catat Tanggal Lain)$/i }),
     ).not.toBeInTheDocument();
   });
 

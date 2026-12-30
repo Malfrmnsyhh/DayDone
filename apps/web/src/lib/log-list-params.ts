@@ -1,10 +1,38 @@
+import { z } from 'zod';
 import { isValidLocalDateString } from './date.js';
 
 export const PAGE_SIZE_OPTIONS = [10, 25, 50] as const;
 export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
 export const DEFAULT_PAGE_SIZE: PageSize = 10;
 
+/** Batas maksimal panjang query `search` sesuai `listLogsQuerySchema` API. */
+export const MAX_LOG_SEARCH_LENGTH = 100;
+
+const uuidSchema = z.uuid();
+
 export type PaginationItem = number | 'ellipsis';
+
+/**
+ * Mengurai parameter `search` dari URL: pangkas spasi, buang kosong, dan batasi
+ * maksimal 100 karakter agar tidak ditolak validasi API.
+ */
+export function parseSearchParam(raw: string | null): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const capped = trimmed.slice(0, MAX_LOG_SEARCH_LENGTH).trimEnd();
+  return capped || undefined;
+}
+
+/**
+ * Mengurai parameter `tagId` dari URL: hanya menerima UUID valid sesuai API.
+ * Nilai bukan UUID dibuang dengan aman.
+ */
+export function parseTagIdParam(raw: string | null): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  return uuidSchema.safeParse(trimmed).success ? trimmed : undefined;
+}
 
 /**
  * Mengurai parameter `page` dari URL dengan aman (integer >= 1, fallback 1).
