@@ -23,7 +23,7 @@ describe('AppLayout: navigasi Tag & Kategori', () => {
     const link = screen.getByRole('link', { name: 'Tag & Kategori' });
     expect(link).toHaveAttribute('href', '/tags');
     expect(link).not.toHaveAttribute('aria-current');
-    expect(screen.getByRole('link', { name: 'Hari Ini & Ringkasan' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Beranda' })).toHaveAttribute(
       'aria-current',
       'page',
     );
@@ -36,10 +36,13 @@ describe('AppLayout: navigasi Tag & Kategori', () => {
       'aria-current',
       'page',
     );
-    expect(screen.getByRole('link', { name: 'Hari Ini & Ringkasan' })).not.toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Beranda' })).not.toHaveAttribute(
       'aria-current',
     );
-    expect(screen.getByRole('link', { name: 'Daftar Logbook' })).not.toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Logbook' })).not.toHaveAttribute(
+      'aria-current',
+    );
+    expect(screen.getByRole('link', { name: 'Rekap' })).not.toHaveAttribute(
       'aria-current',
     );
   });
@@ -64,18 +67,18 @@ describe('AppLayout: navigasi Tag & Kategori', () => {
     expect(link).toHaveAttribute('aria-current', 'page');
   });
 
-  it('menu lain tidak terpengaruh: /settings dan /logs tidak mengaktifkan Tag & Kategori', () => {
+  it('menu lain tidak terpengaruh: /settings dan /logs/:id tidak mengaktifkan Tag & Kategori', () => {
     const { unmount } = renderAt('/settings', '/settings');
-    expect(screen.getByRole('link', { name: 'Tag & Kategori' })).not.toHaveAttribute(
-      'aria-current',
-    );
+    expect(
+      screen.getByRole('link', { name: 'Tag & Kategori' }),
+    ).not.toHaveAttribute('aria-current');
     unmount();
 
     renderAt('/logs/abc', '/logs/:id');
-    expect(screen.getByRole('link', { name: 'Tag & Kategori' })).not.toHaveAttribute(
-      'aria-current',
-    );
-    expect(screen.getByRole('link', { name: 'Daftar Logbook' })).toHaveAttribute(
+    expect(
+      screen.getByRole('link', { name: 'Tag & Kategori' }),
+    ).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Logbook' })).toHaveAttribute(
       'aria-current',
       'page',
     );
