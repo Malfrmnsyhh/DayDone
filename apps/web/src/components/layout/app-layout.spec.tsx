@@ -160,7 +160,7 @@ describe('AppLayout Component', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('merender BrandMark secara dekoratif di sidebar, header mobile, dan drawer tanpa pembacaan ganda DD', () => {
+  it('merender BrandMark logo Android secara dekoratif di sidebar, header mobile, dan drawer tanpa pembacaan ganda', () => {
     render(
       <TestWrapper initialEntries={['/']} routePath="/">
         <AppLayout />
@@ -171,14 +171,14 @@ describe('AppLayout Component', () => {
     expect(initialMarks.length).toBe(2);
     for (const mark of initialMarks) {
       expect(mark).toHaveAttribute('aria-hidden', 'true');
+      expect(mark.querySelector('img')).toHaveAttribute('alt', '');
     }
     expect(screen.queryByText('DD')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Buka menu' }));
     const dialog = screen.getByRole('dialog', { name: 'Menu utama' });
-    expect(within(dialog).getByTestId('brand-mark')).toHaveAttribute(
-      'aria-hidden',
-      'true',
-    );
+    const drawerMark = within(dialog).getByTestId('brand-mark');
+    expect(drawerMark).toHaveAttribute('aria-hidden', 'true');
+    expect(drawerMark.querySelector('img')).toHaveAttribute('alt', '');
   });
 });

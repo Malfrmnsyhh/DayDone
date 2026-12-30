@@ -1,11 +1,5 @@
+import daydoneLogoMark from '../../assets/daydone-logo-mark.png';
 import { cn } from '../../lib/cn.js';
-
-/**
- * Path vektor monogram DD kanonis (viewBox 0 0 512 512).
- * Sumber kebenaran: `assets/brand/daydone-logo-master.svg`.
- */
-export const DAYDONE_MONOGRAM_PATH =
-  'M90 148h60c58 0 94 40 94 108s-36 108-94 108H90V148Zm44 44v128h16c34 0 50-24 50-64s-16-64-50-64h-16ZM268 148h60c58 0 94 40 94 108s-36 108-94 108h-60V148Zm44 44v128h16c34 0 50-24 50-64s-16-64-50-64h-16Z';
 
 export type BrandMarkSize = 'sm' | 'md' | 'lg' | 'xl';
 
@@ -24,15 +18,15 @@ export interface BrandMarkProps {
    * membacanya berulang. Set false bila logo berdiri sendiri (mis. LoadingScreen).
    */
   decorative?: boolean;
-  /** Label aksesibilitas saat `decorative={false}`. Default: "Logo DayDone". */
+  /** Teks alternatif saat `decorative={false}`. Default: "Logo DayDone". */
   label?: string;
   className?: string;
 }
 
 /**
- * Komponen logo resmi DayDone (tile monogram DD) untuk antarmuka web.
- * Mengikuti token warna Light/Dark (`bg-logo-bg`, `border-logo-border`, `text-logo-ink`)
- * dan memakai path vektor kanonis tanpa ketergantungan font sistem.
+ * Komponen logo resmi DayDone untuk antarmuka web.
+ * Menampilkan mark caret/A biru turunan asset Android (`apps/mobile/assets/images/`)
+ * di dalam tile adaptif Light (`#E6F4FE`) & Dark (`#13233A`) agar tetap terbaca jelas.
  */
 export function BrandMark({
   size = 'md',
@@ -45,26 +39,20 @@ export function BrandMark({
       data-slot="brand-mark"
       data-testid="brand-mark"
       aria-hidden={decorative ? true : undefined}
-      role={decorative ? undefined : 'img'}
-      aria-label={decorative ? undefined : label}
       className={cn(
-        'inline-flex shrink-0 select-none items-center justify-center border border-logo-border bg-logo-bg text-logo-ink',
+        'inline-flex shrink-0 select-none items-center justify-center overflow-hidden border border-brand-tile-border bg-brand-tile-bg',
         SIZE_CLASSES[size],
         className,
       )}
     >
-      <svg
-        viewBox="0 0 512 512"
-        className="h-full w-full"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <path
-          fill="currentColor"
-          fillRule="evenodd"
-          d={DAYDONE_MONOGRAM_PATH}
-        />
-      </svg>
+      <img
+        src={daydoneLogoMark}
+        alt={decorative ? '' : label}
+        aria-hidden={decorative ? true : undefined}
+        draggable={false}
+        decoding="async"
+        className="h-full w-full object-contain"
+      />
     </span>
   );
 }

@@ -1,37 +1,35 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { LoadingScreen } from '../loading-screen.js';
-import { BrandMark, DAYDONE_MONOGRAM_PATH } from './brand-mark.js';
+import { BrandMark } from './brand-mark.js';
 
 describe('BrandMark Component', () => {
-  it('secara default bersifat dekoratif (aria-hidden) dan memakai path vektor kanonis tanpa elemen teks', () => {
+  it('secara default bersifat dekoratif (aria-hidden), merender gambar logo Android tanpa teks DD', () => {
     render(<BrandMark />);
 
     const mark = screen.getByTestId('brand-mark');
     expect(mark).toHaveAttribute('data-slot', 'brand-mark');
     expect(mark).toHaveAttribute('aria-hidden', 'true');
-    expect(mark).not.toHaveAttribute('role');
-    expect(mark).not.toHaveAttribute('aria-label');
-    expect(mark).toHaveClass('bg-logo-bg', 'border-logo-border', 'text-logo-ink');
+    expect(mark).toHaveClass('bg-brand-tile-bg', 'border-brand-tile-border');
+    expect(screen.queryByText('DD')).not.toBeInTheDocument();
 
-    const svg = mark.querySelector('svg');
-    expect(svg).not.toBeNull();
-    expect(svg).toHaveAttribute('aria-hidden', 'true');
-    expect(mark.querySelector('text')).toBeNull();
-
-    const path = mark.querySelector('path');
-    expect(path).toHaveAttribute('d', DAYDONE_MONOGRAM_PATH);
-    expect(path).toHaveAttribute('fill', 'currentColor');
+    const img = mark.querySelector('img');
+    expect(img).not.toBeNull();
+    expect(img).toHaveAttribute('alt', '');
+    expect(img).toHaveAttribute('aria-hidden', 'true');
+    expect(img?.getAttribute('src')).toBeTruthy();
   });
 
-  it('mengekspose role="img" dan aria-label saat standalone (decorative=false)', () => {
+  it('mengekspose img aksesibel saat standalone (decorative=false)', () => {
     render(<BrandMark size="xl" decorative={false} label="Logo DayDone" />);
+
+    const mark = screen.getByTestId('brand-mark');
+    expect(mark).not.toHaveAttribute('aria-hidden');
+    expect(mark).toHaveClass('h-12', 'w-12');
 
     const img = screen.getByRole('img', { name: 'Logo DayDone' });
     expect(img).toBeInTheDocument();
     expect(img).not.toHaveAttribute('aria-hidden');
-    expect(img).toHaveClass('h-12', 'w-12');
-    expect(img.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('mendukung skala ukuran sm, md, lg, dan xl', () => {
@@ -50,7 +48,7 @@ describe('BrandMark Component', () => {
 });
 
 describe('LoadingScreen BrandMark integration', () => {
-  it('menampilkan BrandMark standalone dengan label aksesibel dan status loading', () => {
+  it('menampilkan logo DayDone standalone dengan label aksesibel dan status loading', () => {
     render(<LoadingScreen message="Memuat data..." />);
 
     expect(screen.getByRole('img', { name: 'Logo DayDone' })).toBeInTheDocument();
