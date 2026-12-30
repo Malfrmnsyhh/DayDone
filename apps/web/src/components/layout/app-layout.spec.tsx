@@ -159,4 +159,26 @@ describe('AppLayout Component', () => {
       screen.queryByRole('dialog', { name: 'Menu utama' }),
     ).not.toBeInTheDocument();
   });
+
+  it('merender BrandMark logo Android secara dekoratif di sidebar, header mobile, dan drawer tanpa pembacaan ganda', () => {
+    render(
+      <TestWrapper initialEntries={['/']} routePath="/">
+        <AppLayout />
+      </TestWrapper>,
+    );
+
+    const initialMarks = screen.getAllByTestId('brand-mark');
+    expect(initialMarks.length).toBe(2);
+    for (const mark of initialMarks) {
+      expect(mark).toHaveAttribute('aria-hidden', 'true');
+      expect(mark.querySelector('img')).toHaveAttribute('alt', '');
+    }
+    expect(screen.queryByText('DD')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Buka menu' }));
+    const dialog = screen.getByRole('dialog', { name: 'Menu utama' });
+    const drawerMark = within(dialog).getByTestId('brand-mark');
+    expect(drawerMark).toHaveAttribute('aria-hidden', 'true');
+    expect(drawerMark.querySelector('img')).toHaveAttribute('alt', '');
+  });
 });
