@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 
 import { BentoCard } from '@/components/ui/bento-card';
+import { BrandMark } from '@/components/ui/brand-mark';
 import { PillButton } from '@/components/ui/pill-button';
 import { useAuth } from '@/lib/auth-store';
 import { requestGoogleServerAuthCode } from '@/lib/google-signin';
@@ -51,29 +52,7 @@ export default function LoginScreen() {
         {/* Hero: brand + janji produk */}
         <BentoCard variant="hero" rounded="hero" elevated={2}>
           <View style={styles.brandRow}>
-            <View
-              style={[
-                styles.brandMark,
-                {
-                  backgroundColor: theme.colors.logoBg,
-                  borderColor: theme.colors.logoBorder,
-                  borderWidth: 1,
-                  borderRadius: theme.radius.sm,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  theme.typography.label,
-                  {
-                    color: theme.colors.logoInk,
-                    fontFamily: theme.fontFamily.displayBold,
-                  },
-                ]}
-              >
-                DD
-              </Text>
-            </View>
+            <BrandMark size={36} decorative />
             <Text
               style={[
                 theme.typography.label,
@@ -234,12 +213,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-  },
-  brandMark: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   miniRow: {
     flexDirection: 'row',
