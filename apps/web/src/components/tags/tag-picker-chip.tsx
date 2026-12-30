@@ -34,7 +34,7 @@ export function TagPickerChip({
         'inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-pill border px-3.5 py-2 text-xs font-semibold transition',
         'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card',
         selected
-          ? cn('border-primary', TAG_COLOR_CLASSES[color])
+          ? cn('ring-1 ring-border-strong', TAG_COLOR_CLASSES[color])
           : 'border-border-default bg-card text-secondary hover:bg-surface-subtle hover:text-primary',
         disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
       )}
@@ -48,7 +48,7 @@ export function TagPickerChip({
       />
       <span className="truncate">{tag.name}</span>
       {selected && auto && (
-        <span className="rounded-pill bg-card/70 px-1.5 py-0.5 text-[10px] font-bold text-primary">
+        <span className="rounded-pill border border-border-subtle/50 bg-pill-glass px-1.5 py-0.5 text-[10px] font-bold text-primary">
           otomatis
         </span>
       )}

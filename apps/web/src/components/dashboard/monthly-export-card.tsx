@@ -96,7 +96,7 @@ export function MonthlyExportCard() {
         <div className="flex items-start gap-3">
           <span
             aria-hidden="true"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ds-md bg-bento-periwinkle text-primary"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ds-md border border-bento-periwinkle-border bg-bento-periwinkle text-bento-periwinkle-ink"
           >
             <FileDown className="h-5 w-5" />
           </span>

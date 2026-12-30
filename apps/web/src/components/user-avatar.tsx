@@ -53,7 +53,7 @@ export function UserAvatar({
       aria-label={name || 'Avatar pengguna'}
       className={cn(
         sizeClassName,
-        'flex items-center justify-center rounded-full border-2 border-card bg-bento-periwinkle font-display font-bold text-primary select-none',
+        'flex items-center justify-center rounded-full border-2 border-card bg-bento-periwinkle font-display font-bold text-bento-periwinkle-ink ring-1 ring-bento-periwinkle-border select-none',
         className,
       )}
     >

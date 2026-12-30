@@ -31,7 +31,7 @@ export function TagColorPicker({ colors, value, onChange }: TagColorPickerProps)
                 'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card',
                 TAG_COLOR_CLASSES[option],
                 selected
-                  ? 'ring-2 ring-primary ring-offset-2 ring-offset-card'
+                  ? 'ring-2 ring-border-strong ring-offset-2 ring-offset-card'
                   : 'opacity-80 hover:opacity-100',
               )}
             >
