@@ -97,24 +97,26 @@ export function WeeklyDateStrip({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'h-1.5 w-1.5 rounded-full',
+                    'h-2 w-2 rounded-full',
                     isLogged
-                      ? isToday
-                        ? 'bg-bento-periwinkle'
-                        : 'bg-dock'
-                      : isMissingPastWeekday
-                        ? 'bg-warning-solid'
-                        : 'bg-transparent',
+                      ? 'bg-success-solid'
+                      : isToday
+                        ? 'border-2 border-calendar-today-border bg-transparent'
+                        : isMissingPastWeekday
+                          ? 'border-[1.5px] border-warning-solid bg-transparent'
+                          : 'bg-transparent',
                   )}
                 />
                 <span
                   className={cn(
                     'text-[11px] font-medium leading-none',
                     isToday
-                      ? 'text-inverse/80'
+                      ? 'font-semibold text-calendar-today-ink'
                       : isMissingPastWeekday
                         ? 'text-warning-ink'
-                        : 'text-muted',
+                        : isFuture
+                          ? 'text-disabled-ink'
+                          : 'text-muted',
                   )}
                 >
                   {dayLabel}
@@ -123,10 +125,12 @@ export function WeeklyDateStrip({
                   className={cn(
                     'text-sm font-bold leading-none tabular-nums',
                     isToday
-                      ? 'text-inverse'
+                      ? 'text-calendar-today-ink'
                       : isMissingPastWeekday
                         ? 'text-warning-ink'
-                        : 'text-primary',
+                        : isFuture
+                          ? 'text-disabled-ink'
+                          : 'text-primary',
                   )}
                 >
                   {dayNumber}
@@ -135,18 +139,18 @@ export function WeeklyDateStrip({
             );
 
             const baseClasses = cn(
-              'flex min-h-[64px] w-full flex-col items-center justify-center gap-1.5 rounded-pill border px-1 py-2 text-center transition',
+              'flex min-h-[68px] w-full flex-col items-center justify-center gap-1.5 rounded-pill border px-1 py-2 text-center transition',
               'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card',
               isLoading && 'opacity-70',
               isToday
-                ? 'border-dock bg-dock text-inverse shadow-xs'
+                ? 'border-2 border-calendar-today-border bg-calendar-today-bg text-calendar-today-ink ring-2 ring-accent/25 shadow-xs'
                 : isLogged
                   ? 'border-border-default bg-card text-primary hover:border-accent hover:bg-surface-subtle'
                   : isMissingPastWeekday
-                    ? 'border-warning-solid/40 bg-warning-bg text-warning-ink hover:border-warning-solid'
+                    ? 'border-dashed border-warning-border bg-warning-bg text-warning-ink hover:border-warning-solid'
                     : isFuture
-                      ? 'cursor-not-allowed border-border-subtle bg-surface-subtle/50 text-muted opacity-55'
-                      : 'border-border-subtle bg-surface-subtle/70 text-muted hover:border-border-default hover:text-primary',
+                      ? 'cursor-not-allowed border-border-subtle/80 bg-surface-subtle/50 text-disabled-ink'
+                      : 'border-border-subtle bg-surface-subtle/70 text-secondary hover:border-border-default hover:text-primary',
             );
 
             if (isFuture) {
@@ -169,7 +173,12 @@ export function WeeklyDateStrip({
                   <button
                     type="button"
                     onClick={() => onSelectLoggedDate(dateStr)}
-                    aria-label={`Tampilkan logbook ${fullDateLabel}`}
+                    aria-current={isToday ? 'date' : undefined}
+                    aria-label={
+                      isToday
+                        ? `Tampilkan logbook hari ini, ${fullDateLabel}`
+                        : `Tampilkan logbook ${fullDateLabel}`
+                    }
                     className={cn(baseClasses, 'cursor-pointer')}
                   >
                     {pillContent}
@@ -182,6 +191,7 @@ export function WeeklyDateStrip({
               <li key={dateStr}>
                 <Link
                   to={`/logs/new?date=${dateStr}`}
+                  aria-current={isToday ? 'date' : undefined}
                   aria-label={
                     isToday
                       ? `Catat logbook hari ini, ${fullDateLabel}`
@@ -195,10 +205,29 @@ export function WeeklyDateStrip({
             );
           })}
         </ul>
+
+        {/* Legenda bentuk & warna (aksesibilitas non-warna) */}
+        <div
+          aria-hidden="true"
+          className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-medium text-muted"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-success-solid" />
+            <span>Terisi</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full border-[1.5px] border-warning-solid" />
+            <span>Belum diisi</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full border-2 border-calendar-today-border bg-calendar-today-bg" />
+            <span>Hari ini</span>
+          </span>
+        </div>
       </div>
 
       {/* Catatan Ringkas Minggu Ini */}
-      <p className="mt-4 text-xs leading-relaxed text-muted">
+      <p className="mt-3 text-xs leading-relaxed text-muted">
         {missingWeekdaysInWeek.length > 0 ? (
           <>
             <span className="font-semibold text-warning-ink">
@@ -212,12 +241,12 @@ export function WeeklyDateStrip({
                 )
                 .join(', ')}
             </span>{' '}
-            belum diisi — klik tanggal kuning untuk isi susulan.
+            belum diisi — klik tanggal bertanda garis putus-putus untuk isi susulan.
           </>
         ) : (
           <span>
-            Titik gelap menandakan logbook sudah tercatat; klik tanggal untuk melihat atau
-            mengisi catatan.
+            Titik hijau menandakan logbook sudah tercatat; klik tanggal untuk melihat
+            atau mengisi catatan.
           </span>
         )}
       </p>
