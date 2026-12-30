@@ -10,6 +10,8 @@ import type { ThemeColors } from "../constants/theme";
 export interface TagColorTokens {
   /** Latar pill/kartu. */
   background: string;
+  /** Garis tepi bertinta agar permukaan tetap tajam di Dark Mode. */
+  border: string;
   /** Teks di atas `background` (kontras WCAG AA). */
   ink: string;
   /** Titik indikator kecil. */
@@ -24,24 +26,28 @@ export function getTagColorTokens(
     case "amber":
       return {
         background: colors.bentoAmber,
-        ink: colors.primary,
+        border: colors.bentoAmberBorder,
+        ink: colors.bentoAmberInk,
         dot: colors.warningSolid,
       };
     case "sky":
       return {
         background: colors.bentoSky,
-        ink: colors.primary,
-        dot: colors.accent,
+        border: colors.bentoSkyBorder,
+        ink: colors.bentoSkyInk,
+        dot: colors.bentoSkyBorder,
       };
     case "lilac":
       return {
         background: colors.bentoLilac,
-        ink: colors.primary,
-        dot: colors.accent,
+        border: colors.bentoLilacBorder,
+        ink: colors.bentoLilacInk,
+        dot: colors.bentoLilacBorder,
       };
     case "emerald":
       return {
         background: colors.successBg,
+        border: colors.successBorder,
         ink: colors.successInk,
         dot: colors.successSolid,
       };
@@ -50,7 +56,8 @@ export function getTagColorTokens(
       // Warna tak dikenal jatuh ke periwinkle.
       return {
         background: colors.heroPeriwinkle,
-        ink: colors.primary,
+        border: colors.bentoPeriwinkleBorder,
+        ink: colors.bentoPeriwinkleInk,
         dot: colors.accent,
       };
   }

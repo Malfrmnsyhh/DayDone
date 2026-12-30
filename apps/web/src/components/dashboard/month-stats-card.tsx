@@ -41,14 +41,14 @@ function BentoStatTile({
         </Badge>
       </div>
       <div className="mt-3">
-        <dd className="font-display text-3xl font-bold leading-none text-primary tabular-nums">
+        <dd className="font-display text-3xl font-bold leading-none tabular-nums">
           {value}
         </dd>
-        <dt className="mt-1.5 text-xs font-semibold text-primary/85">
+        <dt className="mt-1.5 text-xs font-semibold opacity-95">
           {label}
         </dt>
         {hint && (
-          <p className="mt-1 text-[11px] font-medium text-primary/75">
+          <p className="mt-1 text-[11px] font-medium opacity-85">
             {hint}
           </p>
         )}
@@ -180,20 +180,25 @@ export function MonthStatsCard() {
                     <Link
                       to={`/logs/new?date=${date}`}
                       aria-label={`Tulis logbook untuk ${formatDateIndonesian(date)}`}
-                      className="inline-flex min-h-[36px] items-center rounded-pill border border-warning-solid/35 bg-warning-bg px-3.5 py-1.5 text-xs font-semibold text-warning-ink transition hover:border-warning-solid hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-pill border border-dashed border-warning-border bg-warning-bg px-3.5 py-1.5 text-xs font-semibold text-warning-ink transition hover:border-solid hover:border-warning-solid hover:opacity-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                     >
-                      {formatDateIndonesian(date, {
-                        weekday: 'short',
-                        day: 'numeric',
-                        month: 'short',
-                      })}
+                      <span aria-hidden="true" className="text-warning-solid">
+                        +
+                      </span>
+                      <span>
+                        {formatDateIndonesian(date, {
+                          weekday: 'short',
+                          day: 'numeric',
+                          month: 'short',
+                        })}
+                      </span>
                     </Link>
                   </li>
                 ))}
               </ul>
             </Card>
           ) : (
-            <div className="flex items-center gap-2.5 rounded-ds-md border border-success-solid/20 bg-success-bg px-4 py-3 text-xs font-semibold text-success-ink">
+            <div className="flex items-center gap-2.5 rounded-ds-md border border-success-border bg-success-bg px-4 py-3 text-xs font-semibold text-success-ink">
               <CheckCircle2
                 className="h-4 w-4 shrink-0 text-success-solid"
                 aria-hidden="true"

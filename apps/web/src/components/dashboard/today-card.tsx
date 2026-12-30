@@ -37,7 +37,7 @@ export function TodayCard({ streakDays = 0 }: TodayCardProps) {
       <Card
         variant="success"
         radius="hero"
-        className="flex h-full flex-col justify-between border border-success-solid/25 p-6 sm:p-7"
+        className="flex h-full flex-col justify-between p-6 sm:p-7"
       >
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -93,10 +93,10 @@ export function TodayCard({ streakDays = 0 }: TodayCardProps) {
     );
   }
 
-  // Bila logbook hari ini belum dibuat -> Periwinkle Hero Bento
+  // Bila logbook hari ini belum dibuat -> Periwinkle / Deep Indigo Dark Hero Bento
   return (
     <Card
-      variant="periwinkle"
+      variant="hero"
       radius="hero"
       className="flex h-full flex-col justify-between p-6 sm:p-7"
     >
@@ -114,25 +114,25 @@ export function TodayCard({ streakDays = 0 }: TodayCardProps) {
             Belum Mengisi Logbook Hari Ini
           </h2>
 
-          <p className="mt-1 text-xs font-medium text-primary/75">
+          <p className="mt-1 text-xs font-medium text-primary/75 dark:text-secondary">
             {formatDateIndonesian(today)}
           </p>
 
-          <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-primary/85">
+          <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-primary/85 dark:text-secondary">
             Catat aktivitas dan progres magangmu sebelum pulang agar rekap harian tetap
             terjaga (≤ 30 detik).
           </p>
         </div>
 
-        {/* Dekorasi 4-tile pastel sesuai Komponen 04 FigCraft */}
+        {/* Dekorasi 4-tile pastel sesuai Komponen 04 FigCraft — lebih redup di Dark Mode agar fokus pada konten utama */}
         <div
           aria-hidden="true"
-          className="hidden h-20 w-20 shrink-0 grid-cols-2 gap-1.5 rounded-ds-md bg-pill-glass p-2.5 sm:grid"
+          className="hidden h-20 w-20 shrink-0 grid-cols-2 gap-1.5 rounded-ds-md border border-border-subtle/40 bg-pill-glass p-2.5 sm:grid dark:opacity-70"
         >
-          <span className="rounded-ds-xs bg-bento-amber" />
-          <span className="rounded-full bg-dock" />
-          <span className="rounded-ds-xs bg-bento-sky" />
-          <span className="rounded-ds-xs bg-bento-lilac" />
+          <span className="rounded-ds-xs border border-bento-amber-border/50 bg-bento-amber" />
+          <span className="rounded-full bg-logo-bg border border-logo-border/70" />
+          <span className="rounded-ds-xs border border-bento-sky-border/50 bg-bento-sky" />
+          <span className="rounded-ds-xs border border-bento-lilac-border/50 bg-bento-lilac" />
         </div>
       </div>
 

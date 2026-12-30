@@ -154,7 +154,7 @@ export function LogFilterBar({ showTagFilter = true }: LogFilterBarProps = {}) {
     <div
       role="search"
       aria-label="Filter dan pencarian logbook"
-      className="rounded-bento border border-border-subtle bg-card p-4 shadow-2xs"
+      className="dd-card-elevated rounded-bento border border-border-subtle bg-card p-4"
     >
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         {/* Search Input */}
@@ -253,7 +253,7 @@ export function LogFilterBar({ showTagFilter = true }: LogFilterBarProps = {}) {
               'inline-flex min-h-[44px] cursor-pointer items-center rounded-pill border px-3.5 py-2 text-xs font-semibold transition',
               'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card',
               isCurrentMonthActive
-                ? 'border-dock bg-dock text-inverse shadow-2xs'
+                ? 'border-selected-border bg-selected-bg text-selected-ink shadow-2xs'
                 : 'border-border-default bg-card text-secondary hover:bg-surface-subtle hover:text-primary',
             )}
           >

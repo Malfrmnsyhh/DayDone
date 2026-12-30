@@ -96,10 +96,10 @@ export function TagDetailPage() {
         <span>Kembali ke Tag &amp; Kategori</span>
       </Link>
 
-      {/* Header koleksi berwarna pastel sesuai warna tag */}
+      {/* Header koleksi berwarna pastel/tinted sesuai warna tag */}
       <header
         className={cn(
-          'flex flex-col gap-4 rounded-bento p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7',
+          'dd-card-elevated flex flex-col gap-4 rounded-bento p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7',
           TAG_COLOR_CLASSES[tag.color as TagColor],
         )}
       >
@@ -113,7 +113,7 @@ export function TagDetailPage() {
               {tag.keywords.map((keyword) => (
                 <li
                   key={keyword}
-                  className="rounded-pill bg-card/70 px-2.5 py-0.5 text-[11px] font-semibold text-primary"
+                  className="rounded-pill border border-border-subtle/50 bg-pill-glass px-2.5 py-0.5 text-[11px] font-semibold text-primary"
                 >
                   {keyword}
                 </li>

@@ -53,7 +53,7 @@ export function TagFormModalView(props: TagFormModalViewProps) {
 
       <div
         ref={props.dialogRef}
-        className="relative z-10 max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-hero border border-border-subtle bg-card p-6 shadow-xl sm:p-7"
+        className="dd-overlay-elevated relative z-10 max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-hero border border-border-default bg-card p-6 sm:p-7"
       >
         <h2 id={ids.title} className="font-display text-lg font-bold leading-snug text-primary">
           {isEdit ? 'Ubah Tag' : 'Buat Tag Baru'}

@@ -266,10 +266,10 @@ export function PhotoUploadDropzone({
           'group relative flex flex-col items-center justify-center rounded-bento border-2 border-dashed p-6 text-center transition-all',
           'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card',
           isDisabled
-            ? 'cursor-not-allowed border-border-subtle bg-surface-subtle/70 text-muted'
+            ? 'cursor-not-allowed border-border-subtle bg-surface-subtle/75 text-muted'
             : isDragOver
-              ? 'cursor-copy border-accent bg-bento-periwinkle/25 ring-4 ring-accent/15'
-              : 'cursor-pointer border-border-default bg-surface-subtle/40 hover:border-accent hover:bg-bento-periwinkle/15',
+              ? 'cursor-copy border-accent bg-selected-bg/90 ring-4 ring-accent/25'
+              : 'cursor-pointer border-border-default bg-surface-subtle/80 hover:border-accent hover:bg-selected-bg/30 dark:border-border-default dark:bg-surface-subtle/90 dark:hover:border-accent dark:hover:bg-selected-bg/60',
         )}
       >
         <input
@@ -284,12 +284,12 @@ export function PhotoUploadDropzone({
 
         <div
           className={cn(
-            'flex h-12 w-12 items-center justify-center rounded-ds-md transition',
+            'flex h-12 w-12 items-center justify-center rounded-ds-md border transition',
             isDisabled
-              ? 'bg-border-subtle text-muted'
+              ? 'border-border-subtle bg-card text-muted'
               : isDragOver
-                ? 'bg-accent text-white'
-                : 'bg-bento-periwinkle/45 text-primary group-hover:scale-105 group-hover:bg-bento-periwinkle',
+                ? 'border-action-primary-bg bg-action-primary-bg text-action-primary-ink scale-105'
+                : 'border-bento-periwinkle-border bg-bento-periwinkle text-bento-periwinkle-ink group-hover:scale-105 group-hover:border-accent',
           )}
         >
           {isUploading ? (
@@ -319,9 +319,22 @@ export function PhotoUploadDropzone({
         </div>
 
         {!isLimitReached && isDriveReady && (
-          <Badge variant="success" className="mt-3 px-3 py-1 text-[11px]">
-            EXIF GPS dihapus otomatis · Maks. 2048px
-          </Badge>
+          <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2">
+            <span
+              aria-hidden="true"
+              className={cn(
+                'inline-flex items-center rounded-pill border px-3.5 py-1 text-xs font-semibold transition',
+                isDragOver
+                  ? 'border-action-primary-bg bg-action-primary-bg text-action-primary-ink'
+                  : 'border-border-default bg-card text-primary group-hover:border-accent',
+              )}
+            >
+              {isUploading ? 'Mengunggah foto...' : 'Pilih Foto'}
+            </span>
+            <Badge variant="success" className="px-3 py-1 text-[11px]">
+              EXIF GPS dihapus otomatis · Maks. 2048px
+            </Badge>
+          </div>
         )}
       </div>
 
@@ -341,7 +354,7 @@ export function PhotoUploadDropzone({
 
       {/* Antrean & Progress Unggahan XHR */}
       {queue.length > 0 && (
-        <div className="space-y-3 rounded-bento border border-border-subtle bg-card p-4 shadow-2xs">
+        <div className="dd-card-elevated space-y-3 rounded-bento border border-border-default bg-card p-4">
           <div className="flex items-center justify-between border-b border-border-subtle pb-2.5">
             <h4 className="font-display text-xs font-bold text-primary tabular-nums">
               Proses Unggahan ({completedCount}/{queue.length} Selesai)

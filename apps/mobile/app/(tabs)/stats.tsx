@@ -177,13 +177,16 @@ export default function StatsScreen() {
             <Text
               style={[
                 theme.typography.display,
-                { color: theme.colors.primary },
+                { color: theme.colors.bentoAmberInk },
               ]}
             >
               {isLoading ? '–' : (stats?.totalThisMonth ?? 0)}
             </Text>
             <Text
-              style={[theme.typography.caption, { color: theme.colors.muted }]}
+              style={[
+                theme.typography.caption,
+                { color: theme.colors.bentoAmberInk, opacity: 0.85 },
+              ]}
             >
               Logbook bulan ini
             </Text>
@@ -193,13 +196,16 @@ export default function StatsScreen() {
             <Text
               style={[
                 theme.typography.display,
-                { color: theme.colors.primary },
+                { color: theme.colors.bentoSkyInk },
               ]}
             >
               {isLoading ? '–' : (stats?.totalAllTime ?? 0)}
             </Text>
             <Text
-              style={[theme.typography.caption, { color: theme.colors.muted }]}
+              style={[
+                theme.typography.caption,
+                { color: theme.colors.bentoSkyInk, opacity: 0.85 },
+              ]}
             >
               Total sepanjang magang
             </Text>
@@ -212,7 +218,7 @@ export default function StatsScreen() {
               <Text
                 style={[
                   theme.typography.display,
-                  { color: theme.colors.primary },
+                  { color: theme.colors.bentoLilacInk },
                 ]}
               >
                 {isLoading ? '–' : streak}
@@ -220,7 +226,7 @@ export default function StatsScreen() {
               <Text
                 style={[
                   theme.typography.caption,
-                  { color: theme.colors.muted },
+                  { color: theme.colors.bentoLilacInk, opacity: 0.85 },
                 ]}
               >
                 Hari berturut
@@ -306,14 +312,34 @@ export default function StatsScreen() {
                 const isMissed = !hasLog && !isFuture && !isWeekend;
 
                 let background = 'transparent';
-                let ink = theme.colors.muted;
+                let ink = theme.colors.secondary;
+                let borderColor = 'transparent';
+                let borderWidth = 0;
+                let borderStyle: 'solid' | 'dashed' = 'solid';
 
                 if (hasLog) {
                   background = theme.colors.successBg;
                   ink = theme.colors.successInk;
+                  borderColor = theme.colors.successBorder;
+                  borderWidth = 1;
                 } else if (isMissed) {
                   background = theme.colors.warningBg;
                   ink = theme.colors.warningInk;
+                  borderColor = theme.colors.warningBorder;
+                  borderWidth = 1;
+                  borderStyle = 'dashed';
+                } else if (isFuture) {
+                  ink = theme.colors.disabledInk;
+                }
+
+                if (isToday) {
+                  if (!hasLog && !isMissed) {
+                    background = theme.colors.calendarTodayBg;
+                    ink = theme.colors.calendarTodayInk;
+                  }
+                  borderColor = theme.colors.calendarTodayBorder;
+                  borderWidth = 2;
+                  borderStyle = 'solid';
                 }
 
                 return (
@@ -334,9 +360,9 @@ export default function StatsScreen() {
                         {
                           backgroundColor: background,
                           borderRadius: theme.radius.sm,
-                          borderWidth: isToday ? 2 : 0,
-                          borderColor: theme.colors.accent,
-                          opacity: isFuture ? 0.45 : 1,
+                          borderWidth,
+                          borderColor,
+                          borderStyle,
                         },
                       ]}
                     >
@@ -390,7 +416,10 @@ export default function StatsScreen() {
                   style={({ pressed }) => [
                     styles.chip,
                     {
-                      backgroundColor: theme.colors.bentoAmber,
+                      backgroundColor: theme.colors.warningBg,
+                      borderColor: theme.colors.warningBorder,
+                      borderWidth: 1,
+                      borderStyle: 'dashed',
                       borderRadius: theme.radius.pill,
                       opacity: pressed ? 0.8 : 1,
                     },
@@ -399,7 +428,7 @@ export default function StatsScreen() {
                   <Text
                     style={[
                       theme.typography.caption,
-                      { color: theme.colors.primary },
+                      { color: theme.colors.warningInk },
                     ]}
                   >
                     + {Number(missingDate.slice(8, 10))}

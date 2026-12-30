@@ -218,14 +218,14 @@ export function LogDetailPage() {
           className="space-y-6 p-6 sm:p-7 lg:col-span-7"
         >
           {/* Pastel Sky Date Header Card */}
-          <div className="rounded-ds-md bg-bento-sky p-5">
+          <div className="rounded-ds-md border border-bento-sky-border bg-bento-sky p-5 text-bento-sky-ink">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary/75">
+                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider opacity-85">
                   <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Tanggal Pelaksanaan</span>
                 </div>
-                <h1 className="font-display text-xl font-bold leading-snug tracking-tight text-primary sm:text-2xl">
+                <h1 className="font-display text-xl font-bold leading-snug tracking-tight sm:text-2xl">
                   {formattedDate}
                 </h1>
               </div>
@@ -235,7 +235,7 @@ export function LogDetailPage() {
               </Badge>
             </div>
 
-            <p className="mt-2.5 text-xs font-medium text-primary/80 tabular-nums">
+            <p className="mt-2.5 text-xs font-medium opacity-90 tabular-nums">
               {attachments.length}/{MAX_ATTACHMENTS} lampiran foto tersimpan
             </p>
 

@@ -357,10 +357,11 @@ export function LogFormPage() {
                   <button
                     type="button"
                     onClick={() => handleQuickDateSelect(today)}
+                    aria-pressed={dateValue === today}
                     className={cn(
                       'inline-flex min-h-[32px] cursor-pointer items-center rounded-pill border px-3 py-1 text-[11px] font-semibold transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent',
                       dateValue === today
-                        ? 'border-dock bg-dock text-inverse'
+                        ? 'border-selected-border bg-selected-bg text-selected-ink'
                         : 'border-border-default bg-surface-subtle text-secondary hover:text-primary',
                     )}
                   >
@@ -369,10 +370,11 @@ export function LogFormPage() {
                   <button
                     type="button"
                     onClick={() => handleQuickDateSelect(yesterday)}
+                    aria-pressed={dateValue === yesterday}
                     className={cn(
                       'inline-flex min-h-[32px] cursor-pointer items-center rounded-pill border px-3 py-1 text-[11px] font-semibold transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent',
                       dateValue === yesterday
-                        ? 'border-dock bg-dock text-inverse'
+                        ? 'border-selected-border bg-selected-bg text-selected-ink'
                         : 'border-border-default bg-surface-subtle text-secondary hover:text-primary',
                     )}
                   >
@@ -554,8 +556,8 @@ export function LogFormPage() {
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="rounded-bento border border-dashed border-accent/40 bg-bento-periwinkle/25 p-5 text-center">
-                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-ds-md bg-card text-primary shadow-2xs">
+              <div className="rounded-bento border-2 border-dashed border-bento-periwinkle-border bg-surface-subtle/75 p-5 text-center">
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-ds-md border border-bento-periwinkle-border bg-bento-periwinkle text-bento-periwinkle-ink shadow-2xs">
                   <Camera className="h-6 w-6" aria-hidden="true" />
                 </div>
                 <p className="font-display text-sm font-bold text-primary">
@@ -569,23 +571,23 @@ export function LogFormPage() {
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
-                <div className="rounded-ds-md bg-bento-sky p-4 text-primary">
+                <div className="rounded-ds-md border border-bento-sky-border bg-bento-sky p-4 text-bento-sky-ink">
                   <p className="font-display text-xs font-bold">
                     Format &amp; Ukuran Aman
                   </p>
-                  <p className="mt-1 text-xs text-primary/85">
+                  <p className="mt-1 text-xs opacity-90">
                     Mendukung JPG, PNG, dan WebP hingga 10 MB per file dengan resize
                     otomatis 2048px.
                   </p>
                 </div>
-                <div className="rounded-ds-md bg-bento-amber p-4 text-primary">
+                <div className="rounded-ds-md border border-bento-amber-border bg-bento-amber p-4 text-bento-amber-ink">
                   <div className="flex items-center gap-1.5">
                     <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <p className="font-display text-xs font-bold">
                       Privasi Google Drive (drive.file)
                     </p>
                   </div>
-                  <p className="mt-1 text-xs text-primary/85">
+                  <p className="mt-1 text-xs opacity-90">
                     Foto disimpan di folder DayDone milik Anda dengan metadata GPS
                     terhapus otomatis.
                   </p>

@@ -187,7 +187,7 @@ export default function LogsScreen() {
                 <MaterialIcons
                   name="add"
                   size={16}
-                  color={theme.colors.dockActive}
+                  color={theme.colors.actionPrimaryInk}
                 />
               }
             />
@@ -253,6 +253,8 @@ export default function LogsScreen() {
               styles.filterChip,
               {
                 backgroundColor: theme.colors.bentoSky,
+                borderColor: theme.colors.bentoSkyBorder,
+                borderWidth: 1,
                 borderRadius: theme.radius.pill,
                 opacity: pressed ? 0.8 : 1,
               },
@@ -261,7 +263,7 @@ export default function LogsScreen() {
             <Text
               style={[
                 theme.typography.caption,
-                { color: theme.colors.primary },
+                { color: theme.colors.bentoSkyInk },
               ]}
             >
               {dateRange.from === dateRange.to && dateRange.from
@@ -271,7 +273,7 @@ export default function LogsScreen() {
             <MaterialIcons
               name="close"
               size={14}
-              color={theme.colors.primary}
+              color={theme.colors.bentoSkyInk}
             />
           </Pressable>
         ) : null}

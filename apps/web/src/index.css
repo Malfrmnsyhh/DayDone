@@ -3,16 +3,22 @@
 @custom-variant dark (&:where([data-theme="Dark"], [data-theme="Dark"] *));
 
 /*
- * DayDone Design System v2.0 — 41 FigCraft Tokens
- * Sumber kebenaran visual: uiux/tokens/theme.css & uiux/tokens/daydone-tokens.json
+ * DayDone Design System v2.1 — Semantic Light & Dark Tokens
+ * Sumber kebenaran nilai token lintas platform (diparitaskan 1:1 dengan apps/mobile/constants/theme.ts).
  */
 :root {
-  /* Raw Pastel Bento & Border tokens (dipertahankan persis sesuai FigCraft tanpa menimpa skala bawaan Tailwind) */
+  color-scheme: light dark;
+
+  /* Raw Pastel Bento & Border tokens (dipertahankan tanpa menimpa skala bawaan Tailwind) */
   --color-default: #D1D5DB;
   --color-strong: #111827;
   --color-amber: #FFC266;
   --color-sky: #ADD3FF;
   --color-lilac: #F6B0EA;
+
+  /* Elevation shadow token (halus di Light; top-edge highlight + border di Dark) */
+  --dd-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --dd-overlay-shadow: 0 20px 45px rgba(15, 23, 42, 0.18);
 
   /* Radius · Default (6 token) */
   --radius-xs: 8px;
@@ -44,23 +50,55 @@
   --color-primary: #111827;
   --color-secondary: #374151;
   --color-muted: #4B5563;
+  --color-disabled-ink: #5B6472;
   --color-inverse: #FFFFFF;
+  --color-on-solid: #FFFFFF;
+
+  /* Action, Selected State & Brand Logo (terpisah secara semantik) */
+  --color-action-primary-bg: #111827;
+  --color-action-primary-ink: #FFFFFF;
+  --color-selected-bg: #111827;
+  --color-selected-ink: #FFFFFF;
+  --color-selected-border: #111827;
+  --color-logo-bg: #111827;
+  --color-logo-ink: #FFFFFF;
+  --color-logo-border: #111827;
 
   /* Borders */
   --color-border-subtle: #E5E7EB;
 
-  /* Brand & Hero */
+  /* Brand, Hero & Tinted Bento Borders/Inks */
+  --color-hero-bg: #B8AAFF;
+  --color-hero-border: #A393F5;
   --color-hero-periwinkle: #B8AAFF;
+  --color-bento-periwinkle-border: #9F8FF5;
+  --color-bento-periwinkle-ink: #111827;
+  --color-bento-amber-border: #E5A23C;
+  --color-bento-amber-ink: #111827;
+  --color-bento-sky-border: #7EB7FA;
+  --color-bento-sky-ink: #111827;
+  --color-bento-lilac-border: #DE85CF;
+  --color-bento-lilac-ink: #111827;
   --color-accent: #5B4AD6;
+
+  /* Unified Calendar Today Tokens (konsisten Light & Dark, tanpa inversi hitam/putih) */
+  --color-calendar-today-bg: #EDE9FE;
+  --color-calendar-today-border: #5B4AD6;
+  --color-calendar-today-ink: #111827;
 
   /* Semantic Google Drive & System Status */
   --color-success-bg: #D1FAE5;
+  --color-success-border: #6EE7B7;
   --color-success-ink: #065F46;
   --color-success-solid: #047857;
+  --color-success-solid-ink: #FFFFFF;
   --color-warning-bg: #FEF3C7;
+  --color-warning-border: #D97706;
   --color-warning-ink: #78350F;
   --color-warning-solid: #B45309;
+  --color-warning-solid-ink: #FFFFFF;
   --color-danger-bg: #FEE2E2;
+  --color-danger-border: #F87171;
   --color-danger-ink: #991B1B;
   --color-danger-solid: #B91C1C;
 
@@ -77,7 +115,7 @@
   --radius-ds-md: 16px;
 }
 
-/* Alias semantik reaktif agar tidak bentrok dengan amber-50..950 / sky-50..950 bawaan Tailwind selama migrasi */
+/* Alias semantik reaktif agar tidak bentrok dengan amber-50..950 / sky-50..950 bawaan Tailwind */
 @theme inline {
   --color-bento-periwinkle: var(--color-hero-periwinkle);
   --color-bento-amber: var(--color-amber);
@@ -87,38 +125,86 @@
   --color-border-strong: var(--color-strong);
 }
 
-/* Theme · Dark (27 color overrides) */
+/* Theme · Dark — Redesigned calm dark elevation, brand action hierarchy & tinted bento surfaces */
 [data-theme="Dark"] {
-  --color-canvas: #0B0F19;
-  --color-card: #161B26;
-  --color-surface-subtle: #1F2636;
-  --color-dock: #F8FAFC;
-  --color-dock-active: #111827;
-  --color-pill-glass: rgba(15, 23, 42, 0.72);
-  --color-primary: #F8FAFC;
+  color-scheme: dark;
+
+  --dd-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 3px rgba(0, 0, 0, 0.45);
+  --dd-overlay-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 24px 56px rgba(0, 0, 0, 0.65);
+
+  /* Stepped dark surfaces & readable inks */
+  --color-canvas: #090D16;
+  --color-card: #121826;
+  --color-surface-subtle: #1A2234;
+  --color-dock: #181F30;
+  --color-dock-active: #241E46;
+  --color-pill-glass: rgba(15, 23, 42, 0.55);
+  --color-primary: #F1F5F9;
   --color-secondary: #CBD5E1;
-  --color-muted: #94A3B8;
-  --color-inverse: #111827;
-  --color-border-subtle: #273043;
-  --color-default: #374151;
-  --color-strong: #F8FAFC;
-  --color-hero-periwinkle: #3B3178;
-  --color-amber: #5A3B12;
-  --color-sky: #18385C;
-  --color-lilac: #54214C;
-  --color-accent: #8B7CF6;
-  --color-success-bg: #064E3B;
+  --color-muted: #9FB0C7;
+  --color-disabled-ink: #8A9BB3;
+  --color-inverse: #0F172A;
+  --color-on-solid: #FFFFFF;
+
+  /* Separated Primary Action vs Selected State vs Brand Logo */
+  --color-action-primary-bg: #6352DF;
+  --color-action-primary-ink: #FFFFFF;
+  --color-selected-bg: #241E46;
+  --color-selected-ink: #EDE9FE;
+  --color-selected-border: #8B7CF6;
+  --color-logo-bg: #231D4B;
+  --color-logo-ink: #EDE9FE;
+  --color-logo-border: #6352DF;
+
+  /* Clearer dark elevation borders */
+  --color-border-subtle: #263147;
+  --color-default: #364461;
+  --color-strong: #C4B5FD;
+
+  /* Deep indigo hero & tinted pastel bento surfaces */
+  --color-hero-bg: #191636;
+  --color-hero-border: #43388A;
+  --color-hero-periwinkle: #221E3D;
+  --color-bento-periwinkle-border: #5B4EC2;
+  --color-bento-periwinkle-ink: #DDD6FE;
+  --color-amber: #2A2116;
+  --color-bento-amber-border: #8A6220;
+  --color-bento-amber-ink: #FDE68A;
+  --color-sky: #152438;
+  --color-bento-sky-border: #2D649E;
+  --color-bento-sky-ink: #BAE6FD;
+  --color-lilac: #2B1B30;
+  --color-bento-lilac-border: #8A4886;
+  --color-bento-lilac-ink: #F5D0FE;
+  --color-accent: #9D8FFF;
+
+  /* Unified Calendar Today Tokens */
+  --color-calendar-today-bg: #241E46;
+  --color-calendar-today-border: #9D8FFF;
+  --color-calendar-today-ink: #EDE9FE;
+
+  /* Semantic Google Drive & System Status */
+  --color-success-bg: #102922;
+  --color-success-border: #1E6B52;
   --color-success-ink: #6EE7B7;
   --color-success-solid: #10B981;
-  --color-warning-bg: #523107;
-  --color-warning-ink: #FCD34D;
+  --color-success-solid-ink: #0F172A;
+  --color-warning-bg: #2A2013;
+  --color-warning-border: #B47B1E;
+  --color-warning-ink: #FDE68A;
   --color-warning-solid: #F59E0B;
-  --color-danger-bg: #5B1418;
-  --color-danger-ink: #FCA5A5;
-  --color-danger-solid: #EF4444;
+  --color-warning-solid-ink: #0F172A;
+  --color-danger-bg: #2E161B;
+  --color-danger-border: #9F3340;
+  --color-danger-ink: #FECACA;
+  --color-danger-solid: #DC2626;
 }
 
 @layer base {
+  html {
+    accent-color: var(--color-accent);
+  }
+
   body {
     background-color: var(--color-canvas);
     color: var(--color-primary);
@@ -132,6 +218,14 @@
   h4 {
     font-family: var(--font-display);
   }
+}
+
+.dd-card-elevated {
+  box-shadow: var(--dd-card-shadow);
+}
+
+.dd-overlay-elevated {
+  box-shadow: var(--dd-overlay-shadow);
 }
 
 @media (prefers-reduced-motion: reduce) {

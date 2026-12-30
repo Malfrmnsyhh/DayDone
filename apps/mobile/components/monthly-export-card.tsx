@@ -85,6 +85,8 @@ export function MonthlyExportCard({ month }: MonthlyExportCardProps) {
             styles.iconBadge,
             {
               backgroundColor: theme.colors.heroPeriwinkle,
+              borderColor: theme.colors.bentoPeriwinkleBorder,
+              borderWidth: 1,
               borderRadius: theme.radius.md,
             },
           ]}
@@ -92,7 +94,7 @@ export function MonthlyExportCard({ month }: MonthlyExportCardProps) {
           <MaterialIcons
             name="file-download"
             size={22}
-            color={theme.colors.primary}
+            color={theme.colors.bentoPeriwinkleInk}
           />
         </View>
         <View style={styles.headerText}>

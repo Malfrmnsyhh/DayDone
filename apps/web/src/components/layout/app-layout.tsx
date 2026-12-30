@@ -54,14 +54,14 @@ function getDriveMiniCardConfig(status?: DriveStatus) {
       return {
         label: 'Drive Terhubung',
         detail: 'Folder Google Drive/DayDone',
-        cardClassName: 'bg-success-bg text-success-ink border-success-solid/20',
+        cardClassName: 'bg-success-bg text-success-ink border-success-border',
         dotClassName: 'bg-success-solid',
       };
     case 'NEEDS_RECONNECT':
       return {
         label: 'Perlu Hubungkan Ulang',
         detail: 'Token Drive kedaluwarsa',
-        cardClassName: 'bg-warning-bg text-warning-ink border-warning-solid/30',
+        cardClassName: 'bg-warning-bg text-warning-ink border-warning-border',
         dotClassName: 'bg-warning-solid',
       };
     default:
@@ -113,18 +113,18 @@ function SidebarContent({
                   onClick={onNavigate}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    'flex min-h-[44px] items-center justify-between gap-3 rounded-pill px-4 py-2.5 text-sm transition',
+                    'flex min-h-[44px] items-center justify-between gap-3 rounded-pill border px-4 py-2.5 text-sm transition',
                     'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card',
                     isActive
-                      ? 'bg-dock font-semibold text-inverse shadow-xs'
-                      : 'font-medium text-secondary hover:bg-surface-subtle hover:text-primary',
+                      ? 'border-selected-border bg-selected-bg font-semibold text-selected-ink shadow-xs'
+                      : 'border-transparent font-medium text-secondary hover:bg-surface-subtle hover:text-primary',
                   )}
                 >
                   <span className="flex items-center gap-3">
                     <Icon
                       className={cn(
                         'h-4 w-4 shrink-0',
-                        isActive ? 'text-inverse' : 'text-muted',
+                        isActive ? 'text-selected-ink' : 'text-muted',
                       )}
                       aria-hidden="true"
                     />
@@ -133,7 +133,7 @@ function SidebarContent({
                   {isActive && (
                     <span
                       aria-hidden="true"
-                      className="h-2 w-2 shrink-0 rounded-full bg-bento-periwinkle"
+                      className="h-2 w-2 shrink-0 rounded-full bg-bento-periwinkle dark:bg-accent"
                     />
                   )}
                 </Link>
@@ -289,7 +289,7 @@ export function AppLayout() {
         {/* Tautan Aksesibilitas: Lewati ke konten utama */}
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-pill focus:bg-dock focus:px-4 focus:py-2.5 focus:text-xs focus:font-semibold focus:text-inverse focus:shadow-md focus:outline-hidden focus:ring-2 focus:ring-accent"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-pill focus:bg-action-primary-bg focus:px-4 focus:py-2.5 focus:text-xs focus:font-semibold focus:text-action-primary-ink focus:shadow-md focus:outline-hidden focus:ring-2 focus:ring-accent"
         >
           Lewati ke konten utama
         </a>
@@ -300,7 +300,7 @@ export function AppLayout() {
             to="/"
             className="flex items-center gap-3 rounded-ds-md px-1 py-1 transition hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ds-md bg-dock font-display text-sm font-bold tracking-tight text-inverse shadow-xs">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ds-md border border-logo-border bg-logo-bg font-display text-sm font-bold tracking-tight text-logo-ink shadow-xs">
               DD
             </div>
             <div className="min-w-0">
@@ -343,7 +343,7 @@ export function AppLayout() {
               to="/"
               className="flex items-center gap-2.5 rounded-ds-sm px-1 py-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <div className="flex h-9 w-9 items-center justify-center rounded-ds-sm bg-dock font-display text-xs font-bold text-inverse shadow-xs">
+              <div className="flex h-9 w-9 items-center justify-center rounded-ds-sm border border-logo-border bg-logo-bg font-display text-xs font-bold text-logo-ink shadow-xs">
                 DD
               </div>
               <span className="font-display text-base font-bold tracking-tight text-primary">
@@ -403,7 +403,7 @@ export function AppLayout() {
             role="dialog"
             aria-modal="true"
             aria-label="Menu utama"
-            className="fixed inset-y-0 left-0 z-50 flex w-[min(288px,85dvw)] flex-col border-r border-border-subtle bg-card px-4 py-5 shadow-2xl"
+            className="dd-overlay-elevated fixed inset-y-0 left-0 z-50 flex w-[min(288px,85dvw)] flex-col border-r border-border-default bg-card px-4 py-5"
           >
             <div className="flex items-center justify-between gap-2">
               <Link
@@ -411,7 +411,7 @@ export function AppLayout() {
                 onClick={() => setIsDrawerOpen(false)}
                 className="flex items-center gap-2.5 rounded-ds-md px-1 py-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ds-md bg-dock font-display text-sm font-bold text-inverse shadow-xs">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ds-md border border-logo-border bg-logo-bg font-display text-sm font-bold text-logo-ink shadow-xs">
                   DD
                 </div>
                 <div className="min-w-0">

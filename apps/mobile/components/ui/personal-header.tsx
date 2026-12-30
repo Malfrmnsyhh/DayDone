@@ -34,6 +34,8 @@ export function PersonalHeader({
           styles.avatar,
           {
             backgroundColor: theme.colors.heroPeriwinkle,
+            borderColor: theme.colors.bentoPeriwinkleBorder,
+            borderWidth: 1,
             borderRadius: theme.radius.pill,
           },
         ]}
@@ -42,7 +44,7 @@ export function PersonalHeader({
           style={[
             theme.typography.label,
             {
-              color: theme.colors.primary,
+              color: theme.colors.bentoPeriwinkleInk,
               fontFamily: theme.fontFamily.displayBold,
             },
           ]}

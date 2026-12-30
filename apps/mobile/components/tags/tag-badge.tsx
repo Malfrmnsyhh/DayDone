@@ -20,7 +20,12 @@ export function TagBadge({ tag, onPress, accessibilityLabel }: TagBadgeProps) {
     <View
       style={[
         styles.pill,
-        { backgroundColor: tokens.background, borderRadius: theme.radius.pill },
+        {
+          backgroundColor: tokens.background,
+          borderColor: tokens.border,
+          borderWidth: 1,
+          borderRadius: theme.radius.pill,
+        },
       ]}
     >
       <View style={[styles.dot, { backgroundColor: tokens.dot }]} />

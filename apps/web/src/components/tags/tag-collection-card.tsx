@@ -28,8 +28,13 @@ export function TagCollectionCard({ tag, onEdit, onDelete }: TagCollectionCardPr
   const hidden = tag.keywords.length - shown.length;
 
   return (
-    <li className="relative flex flex-col overflow-hidden rounded-bento border border-border-subtle bg-card shadow-2xs transition focus-within:ring-2 focus-within:ring-accent hover:border-accent/50 hover:shadow-sm">
-      <div className={cn('flex items-start justify-between gap-3 p-5', TAG_COLOR_CLASSES[color])}>
+    <li className="dd-card-elevated relative flex flex-col overflow-hidden rounded-bento border border-border-subtle bg-card transition focus-within:ring-2 focus-within:ring-accent hover:border-accent/60 hover:shadow-sm">
+      <div
+        className={cn(
+          'flex items-start justify-between gap-3 border-x-0 border-t-0 p-5',
+          TAG_COLOR_CLASSES[color],
+        )}
+      >
         <div className="min-w-0">
           <h2 className="truncate font-display text-base font-bold leading-snug">
             <Link
@@ -39,11 +44,11 @@ export function TagCollectionCard({ tag, onEdit, onDelete }: TagCollectionCardPr
               {tag.name}
             </Link>
           </h2>
-          <p className="mt-0.5 text-[11px] font-medium opacity-80">/{tag.slug}</p>
+          <p className="mt-0.5 text-[11px] font-medium opacity-85">/{tag.slug}</p>
         </div>
         <span
           data-testid="tag-log-count"
-          className="shrink-0 rounded-pill bg-card/70 px-3 py-1 text-xs font-bold tabular-nums text-primary"
+          className="shrink-0 rounded-pill border border-border-subtle/50 bg-pill-glass px-3 py-1 text-xs font-bold tabular-nums text-primary"
         >
           {tag.logCount} catatan
         </span>

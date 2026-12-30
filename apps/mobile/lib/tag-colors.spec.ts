@@ -20,7 +20,8 @@ describe("getTagColorTokens", () => {
   it("memetakan kelima warna ke token tema Light", () => {
     expect(getTagColorTokens("periwinkle", lightColors)).toEqual({
       background: lightColors.heroPeriwinkle,
-      ink: lightColors.primary,
+      border: lightColors.bentoPeriwinkleBorder,
+      ink: lightColors.bentoPeriwinkleInk,
       dot: lightColors.accent,
     });
     expect(getTagColorTokens("amber", lightColors).background).toBe(
@@ -34,21 +35,24 @@ describe("getTagColorTokens", () => {
     );
   });
 
-  it("emerald memakai successBg/successInk di Light dan Dark", () => {
+  it("emerald memakai successBg/successBorder/successInk di Light dan Dark", () => {
     for (const colors of [lightColors, darkColors]) {
       expect(getTagColorTokens("emerald", colors)).toEqual({
         background: colors.successBg,
+        border: colors.successBorder,
         ink: colors.successInk,
         dot: colors.successSolid,
       });
     }
   });
 
-  it("mengikuti tema Dark", () => {
-    expect(getTagColorTokens("amber", darkColors).background).toBe(
-      darkColors.bentoAmber,
-    );
-    expect(getTagColorTokens("amber", darkColors).ink).toBe(darkColors.primary);
+  it("mengikuti tema Dark dengan tinted surface dan tinted ink", () => {
+    expect(getTagColorTokens("amber", darkColors)).toEqual({
+      background: darkColors.bentoAmber,
+      border: darkColors.bentoAmberBorder,
+      ink: darkColors.bentoAmberInk,
+      dot: darkColors.warningSolid,
+    });
   });
 
   it("warna tak dikenal jatuh ke periwinkle", () => {

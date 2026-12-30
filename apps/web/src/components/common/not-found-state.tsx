@@ -18,7 +18,7 @@ export function NotFoundState({
 }: NotFoundStateProps) {
   return (
     <Card variant="white" radius="bento" className="p-8 sm:p-10 text-center">
-      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-ds-md bg-bento-amber text-primary">
+      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-ds-md border border-bento-amber-border bg-bento-amber text-bento-amber-ink">
         <FileQuestion className="h-7 w-7" aria-hidden="true" />
       </div>
       <h2 className="font-display text-lg font-bold text-primary">{title}</h2>

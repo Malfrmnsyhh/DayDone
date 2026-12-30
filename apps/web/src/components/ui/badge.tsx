@@ -10,13 +10,15 @@ export type BadgeVariant =
   | 'periwinkle';
 
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
-  success: 'bg-success-bg text-success-ink',
-  warning: 'bg-warning-bg text-warning-ink',
-  danger: 'bg-danger-bg text-danger-ink',
+  success: 'border border-success-border/80 bg-success-bg text-success-ink',
+  warning: 'border border-warning-border/80 bg-warning-bg text-warning-ink',
+  danger: 'border border-danger-border/80 bg-danger-bg text-danger-ink',
   neutral:
     'border border-border-default bg-surface-subtle text-secondary',
-  glass: 'bg-pill-glass text-primary backdrop-blur-xs',
-  periwinkle: 'bg-bento-periwinkle text-primary',
+  glass:
+    'border border-border-subtle/50 bg-pill-glass text-primary backdrop-blur-xs',
+  periwinkle:
+    'border border-bento-periwinkle-border bg-bento-periwinkle text-bento-periwinkle-ink',
 };
 
 const DOT_CLASSES: Record<BadgeVariant, string> = {
@@ -24,8 +26,8 @@ const DOT_CLASSES: Record<BadgeVariant, string> = {
   warning: 'bg-warning-solid',
   danger: 'bg-danger-solid',
   neutral: 'bg-muted',
-  glass: 'bg-primary',
-  periwinkle: 'bg-primary',
+  glass: 'bg-accent',
+  periwinkle: 'bg-accent',
 };
 
 export interface BadgeProps extends ComponentProps<'span'> {

@@ -3,24 +3,26 @@ import { Link } from 'react-router-dom';
 import { cn } from '../../lib/cn.js';
 
 /**
- * Pemetaan 5 `TAG_COLORS` ke token semantik FigCraft di index.css.
- * Latar pastel + teks `primary` (Light & Dark otomatis lewat token), kecuali
- * `emerald` yang memakai token status `success-*` karena tidak ada `bento-emerald`.
+ * Pemetaan 5 `TAG_COLORS` ke token semantik bento (pastel di Light, tinted dark
+ * surface + border + bright tinted ink di Dark). `emerald` memakai token `success-*`.
  */
 export const TAG_COLOR_CLASSES: Record<TagColor, string> = {
-  periwinkle: 'bg-bento-periwinkle text-primary',
-  amber: 'bg-bento-amber text-primary',
-  sky: 'bg-bento-sky text-primary',
-  lilac: 'bg-bento-lilac text-primary',
-  emerald: 'bg-success-bg text-success-ink',
+  periwinkle:
+    'border border-bento-periwinkle-border bg-bento-periwinkle text-bento-periwinkle-ink',
+  amber:
+    'border border-bento-amber-border bg-bento-amber text-bento-amber-ink',
+  sky: 'border border-bento-sky-border bg-bento-sky text-bento-sky-ink',
+  lilac:
+    'border border-bento-lilac-border bg-bento-lilac text-bento-lilac-ink',
+  emerald: 'border border-success-border bg-success-bg text-success-ink',
 };
 
-/** Warna titik/indikator (kontras kuat terhadap latar pastel). */
+/** Warna titik/indikator (kontras kuat terhadap latar pastel maupun tinted dark). */
 export const TAG_DOT_CLASSES: Record<TagColor, string> = {
   periwinkle: 'bg-accent',
   amber: 'bg-warning-solid',
-  sky: 'bg-accent',
-  lilac: 'bg-accent',
+  sky: 'bg-bento-sky-border',
+  lilac: 'bg-bento-lilac-border',
   emerald: 'bg-success-solid',
 };
 

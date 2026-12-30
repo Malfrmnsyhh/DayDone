@@ -8,6 +8,7 @@ import {
 } from '@/components/tags/tag-collection-card';
 import { BentoCard } from '@/components/ui/bento-card';
 import { PillButton } from '@/components/ui/pill-button';
+import { getTagColorTokens } from '@/lib/tag-colors';
 import { useTheme } from '@/lib/theme-context';
 
 export interface TagDetailHeaderProps {
@@ -25,17 +26,18 @@ export function TagDetailHeader({
   onWriteLog,
 }: TagDetailHeaderProps) {
   const { theme } = useTheme();
+  const tokens = getTagColorTokens(tag.color, theme.colors);
 
   return (
     <View style={styles.wrap}>
       <BentoCard variant={bentoVariantForTag(tag.color)} rounded="hero">
-        <Text style={[theme.typography.display, { color: theme.colors.primary }]}>
+        <Text style={[theme.typography.display, { color: tokens.ink }]}>
           {tag.name}
         </Text>
         <Text
           style={[
             theme.typography.label,
-            { color: theme.colors.primary, marginTop: 4 },
+            { color: tokens.ink, marginTop: 4 },
           ]}
         >
           {tag.logCount} logbook
@@ -43,7 +45,7 @@ export function TagDetailHeader({
         <Text
           style={[
             theme.typography.caption,
-            { color: theme.colors.secondary, marginTop: 4 },
+            { color: tokens.ink, opacity: 0.85, marginTop: 4 },
           ]}
         >
           Kata kunci: {keywordSummary(tag.keywords)}
@@ -55,7 +57,11 @@ export function TagDetailHeader({
           accessibilityLabel={`Tulis logbook baru dengan tag ${tag.name}`}
           style={styles.cta}
           icon={
-            <MaterialIcons name="add" size={16} color={theme.colors.dockActive} />
+            <MaterialIcons
+              name="add"
+              size={16}
+              color={theme.colors.actionPrimaryInk}
+            />
           }
         />
       </BentoCard>

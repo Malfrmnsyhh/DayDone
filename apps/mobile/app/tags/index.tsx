@@ -146,7 +146,11 @@ export default function TagsScreen() {
               onPress={() => setEditing('new')}
               accessibilityLabel="Buat tag baru"
               icon={
-                <MaterialIcons name="add" size={16} color={theme.colors.dockActive} />
+                <MaterialIcons
+                  name="add"
+                  size={16}
+                  color={theme.colors.actionPrimaryInk}
+                />
               }
             />
           </View>

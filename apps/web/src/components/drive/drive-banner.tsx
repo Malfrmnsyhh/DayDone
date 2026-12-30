@@ -101,10 +101,10 @@ export function DriveBanner({ className = '' }: DriveBannerProps) {
     <div
       role="alert"
       className={cn(
-        'rounded-bento border p-4 sm:p-5 transition',
+        'dd-card-elevated rounded-bento border p-4 sm:p-5 transition',
         isReconnect
-          ? 'border-warning-solid/40 bg-warning-bg text-warning-ink'
-          : 'border-border-subtle bg-bento-sky text-primary',
+          ? 'border-warning-border bg-warning-bg text-warning-ink'
+          : 'border-bento-sky-border bg-bento-sky text-bento-sky-ink',
         className,
       )}
     >
@@ -112,8 +112,8 @@ export function DriveBanner({ className = '' }: DriveBannerProps) {
         <div className="flex items-start gap-3.5">
           <div
             className={cn(
-              'mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-ds-sm bg-pill-glass',
-              isReconnect ? 'text-warning-ink' : 'text-primary',
+              'mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-ds-sm border border-border-subtle/40 bg-pill-glass',
+              isReconnect ? 'text-warning-ink' : 'text-bento-sky-ink',
             )}
           >
             {isReconnect ? (
@@ -131,7 +131,7 @@ export function DriveBanner({ className = '' }: DriveBannerProps) {
             <p
               className={cn(
                 'mt-1 text-xs leading-relaxed sm:text-sm',
-                isReconnect ? 'text-warning-ink/90' : 'text-secondary',
+                isReconnect ? 'text-warning-ink/90' : 'opacity-90',
               )}
             >
               {isReconnect

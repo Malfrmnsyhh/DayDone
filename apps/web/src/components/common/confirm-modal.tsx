@@ -107,8 +107,8 @@ export function ConfirmModal({
       <div
         ref={dialogBoxRef}
         className={cn(
-          'relative z-10 w-full max-w-md rounded-hero border bg-card p-6 shadow-xl sm:p-7',
-          isDanger ? 'border-danger-solid/40' : 'border-warning-solid/40',
+          'dd-overlay-elevated relative z-10 w-full max-w-md rounded-hero border bg-card p-6 sm:p-7',
+          isDanger ? 'border-danger-border' : 'border-warning-border',
         )}
       >
         <div className="flex items-start gap-4">

@@ -161,8 +161,8 @@ export default function SettingsScreen() {
           </Text>
         </View>
 
-        {/* Profil — hero periwinkle */}
-        <BentoCard variant="periwinkle" rounded="hero" elevated={2}>
+        {/* Profil — hero */}
+        <BentoCard variant="hero" rounded="hero" elevated={2}>
           <View style={styles.profileRow}>
             {user?.avatarUrl && !avatarLoadError ? (
               <Image
@@ -260,8 +260,10 @@ export default function SettingsScreen() {
                     styles.segment,
                     {
                       backgroundColor: isActive
-                        ? theme.colors.card
+                        ? theme.colors.selectedBg
                         : 'transparent',
+                      borderWidth: isActive ? 1 : 0,
+                      borderColor: theme.colors.selectedBorder,
                       borderRadius: theme.radius.pill,
                       opacity: pressed && !isActive ? 0.7 : 1,
                     },
@@ -272,7 +274,7 @@ export default function SettingsScreen() {
                       theme.typography.label,
                       {
                         color: isActive
-                          ? theme.colors.primary
+                          ? theme.colors.selectedInk
                           : theme.colors.muted,
                       },
                     ]}

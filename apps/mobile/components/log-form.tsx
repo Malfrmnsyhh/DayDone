@@ -234,8 +234,12 @@ export function LogForm({
           styles.shortcut,
           {
             backgroundColor: isActive
-              ? theme.colors.dock
+              ? theme.colors.selectedBg
               : theme.colors.surfaceSubtle,
+            borderColor: isActive
+              ? theme.colors.selectedBorder
+              : theme.colors.borderDefault,
+            borderWidth: 1,
             borderRadius: theme.radius.pill,
             opacity: isSubmitting ? 0.55 : pressed ? 0.8 : 1,
           },
@@ -244,7 +248,11 @@ export function LogForm({
         <Text
           style={[
             theme.typography.label,
-            { color: isActive ? theme.colors.dockActive : theme.colors.primary },
+            {
+              color: isActive
+                ? theme.colors.selectedInk
+                : theme.colors.primary,
+            },
           ]}
         >
           {label}

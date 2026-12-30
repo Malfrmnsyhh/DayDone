@@ -14,8 +14,8 @@ export function EmptyState({
 }: EmptyStateProps) {
   if (isFiltered) {
     return (
-      <div className="rounded-bento border border-dashed border-border-default bg-card p-8 text-center sm:p-12">
-        <div className="mx-auto mb-3.5 flex h-14 w-14 items-center justify-center rounded-ds-md bg-surface-subtle text-muted">
+      <div className="dd-card-elevated rounded-bento border border-dashed border-border-default bg-card p-8 text-center sm:p-12">
+        <div className="mx-auto mb-3.5 flex h-14 w-14 items-center justify-center rounded-ds-md border border-border-subtle bg-surface-subtle text-muted">
           <SearchX className="h-7 w-7" aria-hidden="true" />
         </div>
         <Badge variant="periwinkle" className="mb-2.5">
@@ -41,8 +41,8 @@ export function EmptyState({
   }
 
   return (
-    <div className="rounded-bento border border-dashed border-border-default bg-card p-8 text-center sm:p-12">
-      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-ds-md bg-bento-periwinkle/45 text-primary">
+    <div className="dd-card-elevated rounded-bento border border-dashed border-border-default bg-card p-8 text-center sm:p-12">
+      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-ds-md border border-bento-periwinkle-border bg-bento-periwinkle text-bento-periwinkle-ink">
         <BookOpen className="h-7 w-7" aria-hidden="true" />
       </div>
       <h3 className="font-display text-lg font-bold text-primary">

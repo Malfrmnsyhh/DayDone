@@ -88,8 +88,8 @@ export default function HomeScreen() {
     router.push({ pathname: "/logs/new", params: { date } });
   };
 
-  // Hero hijau saat hari ini sudah terisi, periwinkle saat masih kosong.
-  const heroVariant = todayLog ? "emerald" : "periwinkle";
+  // Hero hijau saat hari ini sudah terisi, hero deep indigo/periwinkle saat masih kosong.
+  const heroVariant = todayLog ? "emerald" : "hero";
   const heroInk = todayLog ? theme.colors.successInk : theme.colors.primary;
 
   return (
@@ -140,7 +140,9 @@ export default function HomeScreen() {
                   {
                     backgroundColor: todayLog
                       ? theme.colors.successSolid
-                      : theme.colors.dock,
+                      : theme.colors.selectedBg,
+                    borderWidth: todayLog ? 0 : 1,
+                    borderColor: theme.colors.selectedBorder,
                     borderRadius: theme.radius.pill,
                   },
                 ]}
@@ -148,7 +150,11 @@ export default function HomeScreen() {
                 <Text
                   style={[
                     theme.typography.caption,
-                    { color: theme.colors.inverse },
+                    {
+                      color: todayLog
+                        ? theme.colors.successSolidInk
+                        : theme.colors.selectedInk,
+                    },
                   ]}
                 >
                   {todayLog ? "Sudah Diisi" : "Belum Diisi"}
@@ -226,7 +232,7 @@ export default function HomeScreen() {
                   <MaterialIcons
                     name="edit"
                     size={16}
-                    color={theme.colors.dockActive}
+                    color={theme.colors.actionPrimaryInk}
                   />
                 }
                 style={styles.heroButton}
@@ -235,24 +241,30 @@ export default function HomeScreen() {
           )}
         </BentoCard>
 
-        {/* Row 2 — 3 KPI pastel asimetris */}
+        {/* Row 2 — 3 KPI pastel/tinted asimetris */}
         <View style={styles.kpiRow}>
           <BentoCard variant="amber" style={styles.kpiWide}>
             <Text
-              style={[theme.typography.caption, { color: theme.colors.muted }]}
+              style={[
+                theme.typography.caption,
+                { color: theme.colors.bentoAmberInk, opacity: 0.85 },
+              ]}
             >
               {monthLabel}
             </Text>
             <Text
               style={[
                 theme.typography.display,
-                { color: theme.colors.primary },
+                { color: theme.colors.bentoAmberInk },
               ]}
             >
               {isStatsLoading ? "–" : (stats?.totalThisMonth ?? 0)}
             </Text>
             <Text
-              style={[theme.typography.label, { color: theme.colors.primary }]}
+              style={[
+                theme.typography.label,
+                { color: theme.colors.bentoAmberInk },
+              ]}
             >
               Logbook bulan ini
             </Text>
@@ -263,7 +275,7 @@ export default function HomeScreen() {
               <Text
                 style={[
                   theme.typography.title,
-                  { color: theme.colors.primary },
+                  { color: theme.colors.bentoSkyInk },
                 ]}
               >
                 {isStatsLoading ? "–" : (stats?.totalAllTime ?? 0)}
@@ -271,7 +283,7 @@ export default function HomeScreen() {
               <Text
                 style={[
                   theme.typography.caption,
-                  { color: theme.colors.secondary },
+                  { color: theme.colors.bentoSkyInk, opacity: 0.85 },
                 ]}
               >
                 Total logbook
@@ -282,7 +294,7 @@ export default function HomeScreen() {
               <Text
                 style={[
                   theme.typography.title,
-                  { color: theme.colors.primary },
+                  { color: theme.colors.bentoLilacInk },
                 ]}
               >
                 {isStatsLoading ? "–" : streak}
@@ -290,7 +302,7 @@ export default function HomeScreen() {
               <Text
                 style={[
                   theme.typography.caption,
-                  { color: theme.colors.secondary },
+                  { color: theme.colors.bentoLilacInk, opacity: 0.85 },
                 ]}
               >
                 Hari berturut
@@ -317,7 +329,10 @@ export default function HomeScreen() {
                   style={({ pressed }) => [
                     styles.chip,
                     {
-                      backgroundColor: theme.colors.bentoAmber,
+                      backgroundColor: theme.colors.warningBg,
+                      borderColor: theme.colors.warningBorder,
+                      borderWidth: 1,
+                      borderStyle: "dashed",
                       borderRadius: theme.radius.pill,
                       opacity: pressed ? 0.8 : 1,
                     },
@@ -326,7 +341,7 @@ export default function HomeScreen() {
                   <Text
                     style={[
                       theme.typography.caption,
-                      { color: theme.colors.primary },
+                      { color: theme.colors.warningInk },
                     ]}
                   >
                     + {formatShortDateIndonesian(missingDate)}

@@ -16,9 +16,9 @@ interface LogCardProps {
 const MAX_VISIBLE_TAGS = 3;
 
 const DATE_PILL_ACCENTS = [
-  'bg-bento-amber text-primary',
-  'bg-bento-sky text-primary',
-  'bg-bento-lilac text-primary',
+  'border border-bento-amber-border bg-bento-amber text-bento-amber-ink',
+  'border border-bento-sky-border bg-bento-sky text-bento-sky-ink',
+  'border border-bento-lilac-border bg-bento-lilac text-bento-lilac-ink',
 ] as const;
 
 export function LogCard({ log, accentIndex = 0 }: LogCardProps) {
@@ -42,7 +42,7 @@ export function LogCard({ log, accentIndex = 0 }: LogCardProps) {
     <Link
       to={`/logs/${log.id}`}
       aria-label={`Buka logbook tanggal ${fullDateLabel}`}
-      className="group flex flex-col justify-between gap-4 rounded-bento border border-border-subtle bg-card p-4 shadow-2xs transition hover:border-accent/50 hover:shadow-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas sm:flex-row sm:items-center sm:p-5"
+      className="dd-card-elevated group flex flex-col justify-between gap-4 rounded-bento border border-border-subtle bg-card p-4 transition hover:border-accent/60 hover:shadow-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas sm:flex-row sm:items-center sm:p-5"
     >
       <div className="flex min-w-0 flex-1 items-start gap-3.5 sm:gap-4">
         {/* Pastel Date Pill */}
@@ -79,7 +79,7 @@ export function LogCard({ log, accentIndex = 0 }: LogCardProps) {
               </div>
             )}
             {log.attachmentCount > 1 && (
-              <span className="absolute bottom-1 right-1 rounded-ds-xs bg-dock/85 px-1.5 py-0.5 text-[10px] font-semibold text-inverse backdrop-blur-xs tabular-nums">
+              <span className="absolute bottom-1 right-1 rounded-ds-xs bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs tabular-nums">
                 +{log.attachmentCount - 1}
               </span>
             )}
@@ -126,7 +126,7 @@ export function LogCard({ log, accentIndex = 0 }: LogCardProps) {
 
       {/* CTA Pill Detail */}
       <div className="flex items-center justify-end border-t border-border-subtle pt-3 sm:border-t-0 sm:pt-0">
-        <span className="inline-flex min-h-[38px] items-center gap-1 rounded-pill bg-surface-subtle px-4 py-1.5 text-xs font-semibold text-primary transition group-hover:bg-dock group-hover:text-inverse">
+        <span className="inline-flex min-h-[38px] items-center gap-1 rounded-pill border border-border-subtle bg-surface-subtle px-4 py-1.5 text-xs font-semibold text-primary transition group-hover:border-selected-border group-hover:bg-selected-bg group-hover:text-selected-ink">
           <span>Detail</span>
           <ChevronRight
             className="h-3.5 w-3.5 transition group-hover:translate-x-0.5"
