@@ -8,7 +8,7 @@ export function LoadingScreen({
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-canvas p-4 text-primary">
       <div className="flex flex-col items-center space-y-4">
-        <div className="flex h-12 w-12 items-center justify-center rounded-ds-md bg-dock font-display text-xl font-bold tracking-tight text-inverse shadow-sm">
+        <div className="flex h-12 w-12 items-center justify-center rounded-ds-md border border-logo-border bg-logo-bg font-display text-xl font-bold tracking-tight text-logo-ink shadow-sm">
           DD
         </div>
         <div

@@ -27,14 +27,14 @@ const VALUE_CARDS = [
 export function LoginPage() {
   return (
     <div className="grid min-h-screen grid-cols-1 bg-canvas text-primary lg:grid-cols-12">
-      {/* Panel Kiri: Showcase Visual Soft Pastel Bento (Periwinkle Hero) */}
+      {/* Panel Kiri: Showcase Visual Soft Pastel Bento (Periwinkle Hero / Deep Indigo Dark) */}
       <section
         aria-label="Tentang DayDone"
-        className="flex flex-col justify-between gap-10 bg-bento-periwinkle px-6 py-8 text-primary sm:px-10 sm:py-10 lg:col-span-6 lg:px-12 lg:py-12"
+        className="flex flex-col justify-between gap-10 border-b border-hero-border bg-hero-bg px-6 py-8 text-primary sm:px-10 sm:py-10 lg:col-span-6 lg:border-b-0 lg:border-r lg:px-12 lg:py-12"
       >
         {/* Brand Header */}
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-ds-md bg-dock font-display text-base font-bold tracking-tight text-inverse shadow-xs">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-ds-md border border-logo-border bg-logo-bg font-display text-base font-bold tracking-tight text-logo-ink shadow-xs">
             DD
           </div>
           <div>
@@ -70,17 +70,17 @@ export function LoginPage() {
               key={item.title}
               variant={item.variant}
               radius="bento"
-              className="flex flex-col justify-between p-4 shadow-2xs"
+              className="flex flex-col justify-between p-4"
             >
               <div>
                 <Badge variant="glass" className="px-2.5 py-0.5 text-[11px]">
                   {item.chip}
                 </Badge>
-                <p className="mt-3 font-display text-sm font-bold leading-snug text-primary">
+                <p className="mt-3 font-display text-sm font-bold leading-snug">
                   {item.title}
                 </p>
               </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-primary/85">
+              <p className="mt-1.5 text-xs leading-relaxed opacity-90">
                 {item.description}
               </p>
             </Card>
@@ -109,7 +109,7 @@ export function LoginPage() {
             <GoogleLoginButton />
 
             {/* Callout Transparansi Privasi Emerald */}
-            <div className="rounded-ds-md border border-success-solid/20 bg-success-bg p-4 text-xs text-success-ink">
+            <div className="rounded-ds-md border border-success-border bg-success-bg p-4 text-xs text-success-ink">
               <div className="flex items-start gap-2.5">
                 <ShieldCheck
                   className="mt-0.5 h-4 w-4 shrink-0 text-success-solid"
