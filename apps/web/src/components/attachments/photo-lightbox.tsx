@@ -240,7 +240,7 @@ export function PhotoLightbox({
                   className={cn(
                     'relative h-12 w-16 shrink-0 cursor-pointer overflow-hidden rounded-ds-xs border-2 transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent sm:h-14 sm:w-20',
                     isSelected
-                      ? 'scale-105 border-bento-periwinkle ring-2 ring-bento-periwinkle/50'
+                      ? 'scale-105 border-accent ring-2 ring-accent/50'
                       : 'border-white/20 opacity-65 hover:border-white/50 hover:opacity-100',
                   )}
                 >
