@@ -16,13 +16,16 @@ const tag = (color: (typeof TAG_COLORS)[number]) => ({
 });
 
 describe('TagBadge', () => {
-  it('memetakan kelima TAG_COLORS ke token FigCraft yang benar', () => {
+  it('memetakan kelima TAG_COLORS ke token semantik bento & status yang benar', () => {
     expect(TAG_COLOR_CLASSES).toEqual({
-      periwinkle: 'bg-bento-periwinkle text-primary',
-      amber: 'bg-bento-amber text-primary',
-      sky: 'bg-bento-sky text-primary',
-      lilac: 'bg-bento-lilac text-primary',
-      emerald: 'bg-success-bg text-success-ink',
+      periwinkle:
+        'border border-bento-periwinkle-border bg-bento-periwinkle text-bento-periwinkle-ink',
+      amber:
+        'border border-bento-amber-border bg-bento-amber text-bento-amber-ink',
+      sky: 'border border-bento-sky-border bg-bento-sky text-bento-sky-ink',
+      lilac:
+        'border border-bento-lilac-border bg-bento-lilac text-bento-lilac-ink',
+      emerald: 'border border-success-border bg-success-bg text-success-ink',
     });
     expect(Object.keys(TAG_COLOR_CLASSES).sort()).toEqual([...TAG_COLORS].sort());
     expect(Object.keys(TAG_DOT_CLASSES).sort()).toEqual([...TAG_COLORS].sort());

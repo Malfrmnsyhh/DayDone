@@ -20,17 +20,20 @@ describe('WeeklyDateStrip Component (W3)', () => {
     expect(screen.getByText('Aktivitas Minggu Ini')).toBeInTheDocument();
     expect(screen.getByText(/23–29 Nov 2026/i)).toBeInTheDocument();
 
-    // Rabu 25 Nov 2026 belum diisi -> link ke /logs/new?date=2026-11-25
+    // Rabu 25 Nov 2026 belum diisi -> link ke /logs/new?date=2026-11-25 dengan bingkai putus-putus (non-warna)
     const missingWedLink = screen.getByRole('link', {
       name: /Isi logbook susulan untuk Rabu, 25 November 2026/i,
     });
     expect(missingWedLink).toHaveAttribute('href', '/logs/new?date=2026-11-25');
+    expect(missingWedLink).toHaveClass('border-dashed');
 
-    // Jumat 27 Nov 2026 (hari ini, belum diisi) -> link ke /logs/new?date=2026-11-27
+    // Jumat 27 Nov 2026 (hari ini, belum diisi) -> link ke /logs/new?date=2026-11-27 dengan aria-current="date"
     const todayLink = screen.getByRole('link', {
       name: /Catat logbook hari ini, Jumat, 27 November 2026/i,
     });
     expect(todayLink).toHaveAttribute('href', '/logs/new?date=2026-11-27');
+    expect(todayLink).toHaveAttribute('aria-current', 'date');
+    expect(todayLink).toHaveClass('border-calendar-today-border');
 
     // Sabtu 28 Nov & Minggu 29 Nov (masa depan) -> aria-disabled="true"
     expect(
