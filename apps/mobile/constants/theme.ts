@@ -1,10 +1,10 @@
 /**
- * DayDone Design System v2.0 — token FigCraft untuk React Native.
+ * DayDone Design System v2.1 — token tema lintas platform untuk React Native.
  *
  * Nilai di sini adalah terjemahan 1:1 dari token web di `apps/web/src/index.css`
- * (Light + 27 override Dark). Web adalah sumber kebenaran nilainya; file ini
- * hanya memindahkannya ke bentuk objek JS karena React Native tidak punya
- * CSS custom property.
+ * (Light + Dark redesign). Web adalah sumber kebenaran nilainya; file ini
+ * memindahkannya ke bentuk objek JS agar mobile dan web tidak pernah drift
+ * secara semantik.
  *
  * Modul ini sengaja TIDAK mengimpor apa pun dari `react-native` supaya bisa
  * diuji sebagai logika murni di Node (lihat `lib/theme.spec.ts`).
@@ -27,13 +27,23 @@ export interface ThemeColors {
   primary: string;
   secondary: string;
   muted: string;
+  /** Tinta untuk elemen nonaktif/tanggal mendatang yang tetap terbaca. */
+  disabledInk: string;
   inverse: string;
   /**
-   * Tinta di atas tombol berwarna solid (danger/emerald/accent). Selalu putih
-   * di kedua tema, karena `inverse` menjadi gelap di Dark Mode dan akan
-   * kehilangan kontras di atas warna solid tersebut.
+   * Tinta putih di atas warna solid gelap-aman (mis. primary CTA & danger).
    */
   onSolid: string;
+
+  // Action, Selected State & Brand Logo (terpisah secara semantik)
+  actionPrimaryBg: string;
+  actionPrimaryInk: string;
+  selectedBg: string;
+  selectedInk: string;
+  selectedBorder: string;
+  logoBg: string;
+  logoInk: string;
+  logoBorder: string;
 
   // Borders
   borderSubtle: string;
@@ -41,22 +51,42 @@ export interface ThemeColors {
   borderStrong: string;
 
   // Brand & Hero
+  heroBg: string;
+  heroBorder: string;
   heroPeriwinkle: string;
+  bentoPeriwinkleBorder: string;
+  bentoPeriwinkleInk: string;
   accent: string;
 
-  // Pastel Bento
+  // Pastel / Tinted Bento
   bentoAmber: string;
+  bentoAmberBorder: string;
+  bentoAmberInk: string;
   bentoSky: string;
+  bentoSkyBorder: string;
+  bentoSkyInk: string;
   bentoLilac: string;
+  bentoLilacBorder: string;
+  bentoLilacInk: string;
+
+  // Unified Calendar Today
+  calendarTodayBg: string;
+  calendarTodayBorder: string;
+  calendarTodayInk: string;
 
   // Semantic status (Google Drive & sistem)
   successBg: string;
+  successBorder: string;
   successInk: string;
   successSolid: string;
+  successSolidInk: string;
   warningBg: string;
+  warningBorder: string;
   warningInk: string;
   warningSolid: string;
+  warningSolidInk: string;
   dangerBg: string;
+  dangerBorder: string;
   dangerInk: string;
   dangerSolid: string;
 }
@@ -72,65 +102,123 @@ export const lightColors: ThemeColors = {
   primary: '#111827',
   secondary: '#374151',
   muted: '#4B5563',
+  disabledInk: '#5B6472',
   inverse: '#FFFFFF',
   onSolid: '#FFFFFF',
+
+  actionPrimaryBg: '#111827',
+  actionPrimaryInk: '#FFFFFF',
+  selectedBg: '#111827',
+  selectedInk: '#FFFFFF',
+  selectedBorder: '#111827',
+  logoBg: '#111827',
+  logoInk: '#FFFFFF',
+  logoBorder: '#111827',
 
   borderSubtle: '#E5E7EB',
   borderDefault: '#D1D5DB',
   borderStrong: '#111827',
 
+  heroBg: '#B8AAFF',
+  heroBorder: '#A393F5',
   heroPeriwinkle: '#B8AAFF',
+  bentoPeriwinkleBorder: '#9F8FF5',
+  bentoPeriwinkleInk: '#111827',
   accent: '#5B4AD6',
 
   bentoAmber: '#FFC266',
+  bentoAmberBorder: '#E5A23C',
+  bentoAmberInk: '#111827',
   bentoSky: '#ADD3FF',
+  bentoSkyBorder: '#7EB7FA',
+  bentoSkyInk: '#111827',
   bentoLilac: '#F6B0EA',
+  bentoLilacBorder: '#DE85CF',
+  bentoLilacInk: '#111827',
+
+  calendarTodayBg: '#EDE9FE',
+  calendarTodayBorder: '#5B4AD6',
+  calendarTodayInk: '#111827',
 
   successBg: '#D1FAE5',
+  successBorder: '#6EE7B7',
   successInk: '#065F46',
   successSolid: '#047857',
+  successSolidInk: '#FFFFFF',
   warningBg: '#FEF3C7',
+  warningBorder: '#D97706',
   warningInk: '#78350F',
   warningSolid: '#B45309',
+  warningSolidInk: '#FFFFFF',
   dangerBg: '#FEE2E2',
+  dangerBorder: '#F87171',
   dangerInk: '#991B1B',
   dangerSolid: '#B91C1C',
 };
 
-/** Theme · Dark (27 override) */
+/** Theme · Dark — Redesigned calm dark surfaces, action vs selected separation, tinted bento */
 export const darkColors: ThemeColors = {
-  canvas: '#0B0F19',
-  card: '#161B26',
-  surfaceSubtle: '#1F2636',
-  dock: '#F8FAFC',
-  dockActive: '#111827',
-  pillGlass: 'rgba(15, 23, 42, 0.72)',
-  primary: '#F8FAFC',
+  canvas: '#090D16',
+  card: '#121826',
+  surfaceSubtle: '#1A2234',
+  dock: '#181F30',
+  dockActive: '#241E46',
+  pillGlass: 'rgba(15, 23, 42, 0.55)',
+  primary: '#F1F5F9',
   secondary: '#CBD5E1',
-  muted: '#94A3B8',
-  inverse: '#111827',
+  muted: '#9FB0C7',
+  disabledInk: '#8A9BB3',
+  inverse: '#0F172A',
   onSolid: '#FFFFFF',
 
-  borderSubtle: '#273043',
-  borderDefault: '#374151',
-  borderStrong: '#F8FAFC',
+  actionPrimaryBg: '#6352DF',
+  actionPrimaryInk: '#FFFFFF',
+  selectedBg: '#241E46',
+  selectedInk: '#EDE9FE',
+  selectedBorder: '#8B7CF6',
+  logoBg: '#231D4B',
+  logoInk: '#EDE9FE',
+  logoBorder: '#6352DF',
 
-  heroPeriwinkle: '#3B3178',
-  accent: '#8B7CF6',
+  borderSubtle: '#263147',
+  borderDefault: '#364461',
+  borderStrong: '#C4B5FD',
 
-  bentoAmber: '#5A3B12',
-  bentoSky: '#18385C',
-  bentoLilac: '#54214C',
+  heroBg: '#191636',
+  heroBorder: '#43388A',
+  heroPeriwinkle: '#221E3D',
+  bentoPeriwinkleBorder: '#5B4EC2',
+  bentoPeriwinkleInk: '#DDD6FE',
+  accent: '#9D8FFF',
 
-  successBg: '#064E3B',
+  bentoAmber: '#2A2116',
+  bentoAmberBorder: '#8A6220',
+  bentoAmberInk: '#FDE68A',
+  bentoSky: '#152438',
+  bentoSkyBorder: '#2D649E',
+  bentoSkyInk: '#BAE6FD',
+  bentoLilac: '#2B1B30',
+  bentoLilacBorder: '#8A4886',
+  bentoLilacInk: '#F5D0FE',
+
+  calendarTodayBg: '#241E46',
+  calendarTodayBorder: '#9D8FFF',
+  calendarTodayInk: '#EDE9FE',
+
+  successBg: '#102922',
+  successBorder: '#1E6B52',
   successInk: '#6EE7B7',
   successSolid: '#10B981',
-  warningBg: '#523107',
-  warningInk: '#FCD34D',
+  successSolidInk: '#0F172A',
+  warningBg: '#2A2013',
+  warningBorder: '#B47B1E',
+  warningInk: '#FDE68A',
   warningSolid: '#F59E0B',
-  dangerBg: '#5B1418',
-  dangerInk: '#FCA5A5',
-  dangerSolid: '#EF4444',
+  warningSolidInk: '#0F172A',
+  dangerBg: '#2E161B',
+  dangerBorder: '#9F3340',
+  dangerInk: '#FECACA',
+  dangerSolid: '#DC2626',
 };
 
 /** Radius konsentris (6 token). */
