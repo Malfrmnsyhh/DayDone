@@ -9,8 +9,12 @@ import {
 import { TestWrapper } from '../test/test-utils.js';
 import { LogsPage } from './logs-page.js';
 
-const FIX = makeTag(1, { id: 'tag-fix', name: 'Fix Bug', color: 'amber' });
-const MEET = makeTag(2, { id: 'tag-meet', name: 'Meeting', color: 'sky' });
+const FIX_ID = '11111111-1111-4111-8111-111111111111';
+const MEET_ID = '22222222-2222-4222-8222-222222222222';
+const FOREIGN_ID = '99999999-9999-4999-8999-999999999999';
+
+const FIX = makeTag(1, { id: FIX_ID, name: 'Fix Bug', color: 'amber' });
+const MEET = makeTag(2, { id: MEET_ID, name: 'Meeting', color: 'sky' });
 
 function renderLogs(path = '/logs') {
   return render(
@@ -34,14 +38,14 @@ describe('LogsPage: filter tag (?tagId=)', () => {
       'GET /tags': () => res([FIX, MEET]),
       'GET /logs': listRoute([logListItem('l1', 'Hasil filter')]),
     });
-    renderLogs('/logs?tagId=tag-fix&page=1');
+    renderLogs(`/logs?tagId=${FIX_ID}&page=1`);
     await screen.findByText('Hasil filter');
 
-    expect(listUrls(fetchMock).some((u) => u.includes('tagId=tag-fix'))).toBe(
+    expect(listUrls(fetchMock).some((u) => u.includes(`tagId=${FIX_ID}`))).toBe(
       true,
     );
     await waitFor(() =>
-      expect(screen.getByLabelText('Filter tag')).toHaveValue('tag-fix'),
+      expect(screen.getByLabelText('Filter tag')).toHaveValue(FIX_ID),
     );
     expect(
       screen.getByRole('button', { name: 'Hapus filter tag Fix Bug' }),
@@ -58,12 +62,12 @@ describe('LogsPage: filter tag (?tagId=)', () => {
     await screen.findByRole('option', { name: 'Fix Bug' });
 
     fireEvent.change(screen.getByLabelText('Filter tag'), {
-      target: { value: 'tag-meet' },
+      target: { value: MEET_ID },
     });
     await waitFor(() =>
       expect(
         listUrls(fetchMock).some(
-          (u) => u.includes('tagId=tag-meet') && u.includes('page=1'),
+          (u) => u.includes(`tagId=${MEET_ID}`) && u.includes('page=1'),
         ),
       ).toBe(true),
     );
@@ -81,7 +85,7 @@ describe('LogsPage: filter tag (?tagId=)', () => {
       'GET /tags': () => res([FIX]),
       'GET /logs': listRoute([logListItem('l1', 'Catatan')]),
     });
-    renderLogs('/logs?tagId=tag-fix');
+    renderLogs(`/logs?tagId=${FIX_ID}`);
     await screen.findByText('Catatan');
 
     fireEvent.click(
@@ -96,12 +100,12 @@ describe('LogsPage: filter tag (?tagId=)', () => {
     expect(screen.getByLabelText('Filter tag')).toHaveValue('');
   });
 
-  it('tagId asing tidak dipilih di pemilih dan tidak membuat crash', async () => {
+  it('tagId asing (UUID valid milik lain) tidak dipilih di pemilih dan tidak membuat crash', async () => {
     stubApi({
       'GET /tags': () => res([FIX]),
       'GET /logs': listRoute([]),
     });
-    renderLogs('/logs?tagId=tag-orang-lain');
+    renderLogs(`/logs?tagId=${FOREIGN_ID}`);
 
     await screen.findByRole('option', { name: 'Fix Bug' });
     expect(screen.getByLabelText('Filter tag')).toHaveValue('');

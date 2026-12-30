@@ -5,7 +5,8 @@ import { listUrls, logListItem } from '../test/dashboard-fixtures.js';
 import { TestWrapper } from '../test/test-utils.js';
 import { LogsPage } from './logs-page.js';
 
-const FIX = makeTag(1, { id: 'tag-fix', name: 'Fix Bug', color: 'amber' });
+const FIX_ID = '11111111-1111-4111-8111-111111111111';
+const FIX = makeTag(1, { id: FIX_ID, name: 'Fix Bug', color: 'amber' });
 
 function renderLogs(path = '/logs') {
   return render(
@@ -91,7 +92,7 @@ describe('LogsPage (/logs)', () => {
       'GET /logs': () => res(makePaginatedLogs(1, 10, 3, 3)),
     });
 
-    renderLogs('/logs?search=nest&tagId=tag-fix');
+    renderLogs(`/logs?search=nest&tagId=${FIX_ID}`);
     await screen.findByText('Catatan halaman 1 nomor 1');
 
     // Preset "Hari ini" -> from=2026-11-11&to=2026-11-11
@@ -136,7 +137,7 @@ describe('LogsPage (/logs)', () => {
     await waitFor(() => {
       const last = listUrls(fetchMock).at(-1)!;
       expect(last).not.toContain('search=');
-      expect(last).toContain('tagId=tag-fix');
+      expect(last).toContain(`tagId=${FIX_ID}`);
       expect(last).toContain('from=2026-11-01');
     });
 
@@ -170,6 +171,38 @@ describe('LogsPage (/logs)', () => {
       );
       expect(urls.some((u) => u.includes('page=3'))).toBe(true);
     });
+  });
+
+  it('membuang tagId bukan UUID dan membatasi search > 100 karakter sebelum request ke API', async () => {
+    const overlongSearch = 'x'.repeat(135);
+    const expectedSearch = 'x'.repeat(100);
+
+    const fetchMock = stubApi({
+      'GET /tags': () => res([FIX]),
+      'GET /logs': () => res(makePaginatedLogs(1, 10, 1, 1)),
+    });
+
+    renderLogs(`/logs?tagId=bukan-uuid&search=${overlongSearch}`);
+
+    expect(
+      await screen.findByText('Catatan halaman 1 nomor 1'),
+    ).toBeInTheDocument();
+
+    const urls = listUrls(fetchMock);
+    expect(urls.length).toBeGreaterThan(0);
+    for (const rawUrl of urls) {
+      const parsed = new URL(rawUrl, 'http://localhost');
+      expect(parsed.searchParams.get('tagId')).toBeNull();
+      expect(parsed.searchParams.get('search')).toBe(expectedSearch);
+    }
+
+    // Input & chip hanya menampilkan versi ternormalisasi 100 karakter dan tanpa chip tagId tak valid
+    expect(screen.getByPlaceholderText(/Cari deskripsi logbook/i)).toHaveValue(
+      expectedSearch,
+    );
+    expect(
+      screen.queryByRole('button', { name: /Hapus filter tag/i }),
+    ).not.toBeInTheDocument();
   });
 
   it('menampilkan skeleton berlabel aksesibel saat memuat dan ErrorState dengan retry saat gagal', async () => {

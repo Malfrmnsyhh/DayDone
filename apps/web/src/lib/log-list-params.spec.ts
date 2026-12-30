@@ -3,12 +3,40 @@ import {
   buildPaginationItems,
   formatResultRange,
   formatSnippetForCard,
+  MAX_LOG_SEARCH_LENGTH,
   normalizeDateRangeParams,
   parseLimitParam,
   parsePageParam,
+  parseSearchParam,
+  parseTagIdParam,
 } from './log-list-params.js';
 
 describe('log-list-params helpers', () => {
+  describe('parseSearchParam & parseTagIdParam', () => {
+    it('memangkas dan membatasi search maksimal 100 karakter', () => {
+      expect(parseSearchParam(null)).toBeUndefined();
+      expect(parseSearchParam('   ')).toBeUndefined();
+      expect(parseSearchParam('  react router  ')).toBe('react router');
+
+      const longQuery = 'a'.repeat(145);
+      const normalized = parseSearchParam(longQuery);
+      expect(normalized).toHaveLength(MAX_LOG_SEARCH_LENGTH);
+      expect(normalized).toBe('a'.repeat(100));
+    });
+
+    it('hanya menerima tagId berupa UUID valid dan membuang nilai lain', () => {
+      const validUuid = '550e8400-e29b-41d4-a716-446655440000';
+      expect(parseTagIdParam(validUuid)).toBe(validUuid);
+      expect(parseTagIdParam(`  ${validUuid}  `)).toBe(validUuid);
+
+      expect(parseTagIdParam(null)).toBeUndefined();
+      expect(parseTagIdParam('')).toBeUndefined();
+      expect(parseTagIdParam('not-a-uuid')).toBeUndefined();
+      expect(parseTagIdParam('tag-fix')).toBeUndefined();
+      expect(parseTagIdParam('12345')).toBeUndefined();
+    });
+  });
+
   describe('parsePageParam & parseLimitParam', () => {
     it('menormalisasi page tidak valid ke 1', () => {
       expect(parsePageParam(null)).toBe(1);
