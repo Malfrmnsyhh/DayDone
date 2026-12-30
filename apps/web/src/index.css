@@ -63,6 +63,8 @@
   --color-logo-bg: #111827;
   --color-logo-ink: #FFFFFF;
   --color-logo-border: #111827;
+  --color-brand-tile-bg: #E6F4FE;
+  --color-brand-tile-border: #B6DCFA;
 
   /* Borders */
   --color-border-subtle: #E5E7EB;
@@ -155,6 +157,8 @@
   --color-logo-bg: #231D4B;
   --color-logo-ink: #EDE9FE;
   --color-logo-border: #6352DF;
+  --color-brand-tile-bg: #13233A;
+  --color-brand-tile-border: #2B5286;
 
   /* Clearer dark elevation borders */
   --color-border-subtle: #263147;
