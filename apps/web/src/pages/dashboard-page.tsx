@@ -8,6 +8,11 @@ import {
 } from 'lucide-react';
 import { useCallback, useMemo } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import {
+  resolveActiveCalendarOverview,
+  useCalendarDayStatuses,
+  useCalendarOverview,
+} from '../api/calendar.js';
 import { useLogByDate, useLogsList, useLogStats } from '../api/logs.js';
 import { useAuth } from '../auth/auth-context.js';
 import { ErrorState } from '../components/common/error-state.js';
@@ -60,6 +65,23 @@ export function DashboardPage() {
     { enabled: !isLegacyRedirect && spansPrevMonth },
   );
 
+  const { data: rawCalendarOverview } = useCalendarOverview(
+    currentMonth,
+    today,
+    { enabled: !isLegacyRedirect },
+  );
+  const activeOverview = resolveActiveCalendarOverview(rawCalendarOverview);
+
+  const weekStartDate = weekDates[0] ?? today;
+  const weekEndDate = weekDates[weekDates.length - 1] ?? today;
+  const { data: crossMonthWeekStatuses } = useCalendarDayStatuses(
+    weekStartDate,
+    weekEndDate,
+    {
+      enabled: !isLegacyRedirect && Boolean(activeOverview) && spansPrevMonth,
+    },
+  );
+
   const combinedLoggedDates = useMemo(() => {
     const currentDates = currentMonthStats?.loggedDates ?? [];
     const prevDates = spansPrevMonth ? (prevMonthStats?.loggedDates ?? []) : [];
@@ -71,23 +93,28 @@ export function DashboardPage() {
     spansPrevMonth,
   ]);
 
-  const streakDays = useMemo(
-    () => calculateLogStreak(combinedLoggedDates, today),
-    [combinedLoggedDates, today],
-  );
+  const streakDays = useMemo(() => {
+    if (activeOverview && typeof activeOverview.streakDays === 'number') {
+      return activeOverview.streakDays;
+    }
+    return calculateLogStreak(combinedLoggedDates, today);
+  }, [activeOverview, combinedLoggedDates, today]);
 
-  const missingDays = useMemo(
-    () =>
-      currentMonthStats
-        ? getMissingWeekdays(currentMonth, currentMonthStats.loggedDates, today)
-        : [],
-    [currentMonthStats, currentMonth, today],
-  );
+  const missingDays = useMemo(() => {
+    if (activeOverview?.monthSummary) {
+      return activeOverview.monthSummary.missingDates;
+    }
+    return currentMonthStats
+      ? getMissingWeekdays(currentMonth, currentMonthStats.loggedDates, today)
+      : [];
+  }, [activeOverview, currentMonthStats, currentMonth, today]);
 
-  const weekdaysElapsed = useMemo(
-    () => countWeekdaysInMonthUpTo(currentMonth, today),
-    [currentMonth, today],
-  );
+  const weekdaysElapsed = useMemo(() => {
+    if (activeOverview?.monthSummary) {
+      return activeOverview.monthSummary.requiredDaysElapsed;
+    }
+    return countWeekdaysInMonthUpTo(currentMonth, today);
+  }, [activeOverview, currentMonth, today]);
 
   // Berbagi cache TanStack Query ['logs', 'by-date', today] dengan TodayCard
   // agar header hanya menampilkan aksi sekunder saat logbook hari ini sudah ditulis.
@@ -125,9 +152,12 @@ export function DashboardPage() {
     recentLogsData?.meta?.total ?? currentMonthStats?.totalAllTime;
   const firstName = user?.name?.trim().split(/\s+/)[0] || 'Teman Magang';
   const monthLabel = formatMonthYearIndonesian(currentMonth);
-  const filledWeekdays = Math.max(0, weekdaysElapsed - missingDays.length);
-  const progressPercent =
-    weekdaysElapsed > 0
+  const filledWeekdays = activeOverview?.monthSummary
+    ? activeOverview.monthSummary.requiredDaysFilled
+    : Math.max(0, weekdaysElapsed - missingDays.length);
+  const progressPercent = activeOverview?.monthSummary
+    ? activeOverview.monthSummary.completionRate
+    : weekdaysElapsed > 0
       ? Math.min(100, Math.round((filledWeekdays / weekdaysElapsed) * 100))
       : 100;
 
@@ -165,7 +195,10 @@ export function DashboardPage() {
       {/* Row 1: Hero Bento Hari Ini + Weekly Date Pill Strip */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         <div className="xl:col-span-7">
-          <TodayCard streakDays={streakDays} />
+          <TodayCard
+            streakDays={streakDays}
+            todayCalendarStatus={activeOverview?.todayStatus ?? null}
+          />
         </div>
         <div className="xl:col-span-5">
           <WeeklyDateStrip
@@ -175,6 +208,10 @@ export function DashboardPage() {
               isCurrentStatsLoading || (spansPrevMonth && isPrevStatsLoading)
             }
             onSelectLoggedDate={handleSelectLoggedDate}
+            calendarOverview={activeOverview}
+            weekDayStatuses={
+              spansPrevMonth ? crossMonthWeekStatuses : activeOverview?.dayStatuses
+            }
           />
         </div>
       </div>
@@ -244,7 +281,9 @@ export function DashboardPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-xs font-semibold text-muted">
-                    Kehadiran hari kerja {monthLabel}
+                    {activeOverview?.activePeriod
+                      ? `Kehadiran hari wajib ${monthLabel} · ${activeOverview.activePeriod.name}`
+                      : `Kehadiran hari kerja ${monthLabel}`}
                   </p>
                   <p className="mt-1 font-display text-2xl font-bold text-primary tabular-nums">
                     {currentMonthStats.totalThisMonth} logbook{' '}
@@ -262,7 +301,8 @@ export function DashboardPage() {
                     </Badge>
                   )}
                   <Badge variant="neutral" className="tabular-nums">
-                    {filledWeekdays}/{weekdaysElapsed} hari kerja
+                    {filledWeekdays}/{weekdaysElapsed}{' '}
+                    {activeOverview ? 'hari wajib' : 'hari kerja'}
                   </Badge>
                 </div>
               </div>
@@ -272,13 +312,22 @@ export function DashboardPage() {
                   value={progressPercent}
                   max={100}
                   data-status={progressPercent === 100 ? 'completed' : undefined}
-                  aria-label={`Progress kehadiran hari kerja ${monthLabel}`}
+                  aria-label={`Progress kehadiran ${activeOverview ? 'hari wajib' : 'hari kerja'} ${monthLabel}`}
                   className="dd-progress h-2.5 w-full"
                 />
                 <span className="shrink-0 text-xs font-bold text-primary tabular-nums">
                   {progressPercent}%
                 </span>
               </div>
+
+              {activeOverview?.periodProgress && (
+                <p className="text-[11px] font-medium text-muted tabular-nums">
+                  Progress periode: {activeOverview.periodProgress.requiredDaysFilled}/
+                  {activeOverview.periodProgress.totalRequiredDays} hari wajib terisi ·
+                  Sisa {activeOverview.periodProgress.remainingRequiredDays} hari wajib (
+                  {activeOverview.periodProgress.remainingCalendarDays} hari kalender)
+                </p>
+              )}
             </Card>
 
             {/* Ringkasan Hari Kosong Kompak -> tautan ke /recap */}
@@ -329,10 +378,14 @@ export function DashboardPage() {
                   </span>
                   <div>
                     <p className="font-display text-sm font-bold text-success-ink">
-                      Tidak ada hari kerja kosong
+                      {activeOverview
+                        ? 'Tidak ada hari wajib kosong'
+                        : 'Tidak ada hari kerja kosong'}
                     </p>
                     <p className="mt-0.5 text-xs leading-relaxed text-success-ink/90">
-                      Semua hari kerja {monthLabel} sudah tercatat sampai hari ini.
+                      {activeOverview
+                        ? `Semua hari wajib ${monthLabel} sudah tercatat sampai hari ini.`
+                        : `Semua hari kerja ${monthLabel} sudah tercatat sampai hari ini.`}
                     </p>
                   </div>
                 </div>
