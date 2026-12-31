@@ -238,30 +238,6 @@ export function MonthStatsCard({
               }
             />
           </dl>
-
-          {monthSummary &&
-            (monthSummary.exemptDaysCount > 0 ||
-              monthSummary.wfhDaysCount > 0 ||
-              monthSummary.extraWorkdaysCount > 0) && (
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                {monthSummary.exemptDaysCount > 0 && (
-                  <Badge variant="neutral" className="tabular-nums">
-                    {monthSummary.exemptDaysCount} hari tidak wajib (Libur/Cuti/Sakit/Izin)
-                  </Badge>
-                )}
-                {monthSummary.wfhDaysCount > 0 && (
-                  <Badge variant="periwinkle" className="tabular-nums">
-                    {monthSummary.wfhDaysCount} hari WFH
-                  </Badge>
-                )}
-                {monthSummary.extraWorkdaysCount > 0 && (
-                  <Badge variant="warning" className="tabular-nums">
-                    {monthSummary.extraWorkdaysCount} hari kerja tambahan
-                  </Badge>
-                )}
-              </div>
-            )}
-
           {afterSummarySlot}
 
           {showCalendar && (

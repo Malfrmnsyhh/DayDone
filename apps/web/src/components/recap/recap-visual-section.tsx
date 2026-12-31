@@ -6,7 +6,7 @@ import {
   type CalendarOverview,
   type LogStats,
 } from '@daydone/shared';
-import { BarChart3, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { useMemo } from 'react';
 import { formatMonthYearIndonesian } from '../../lib/date.js';
 import { Button } from '../ui/button.js';
@@ -82,23 +82,9 @@ export function RecapVisualSection({
       data-testid="recap-visual-productivity-section"
       className="space-y-4"
     >
-      <div>
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted">
-          <BarChart3 className="h-4 w-4 text-accent" aria-hidden="true" />
-          <span>Visual Produktivitas</span>
-        </div>
-        <h2
-          id="recap-visual-productivity-heading"
-          className="mt-1 font-display text-base font-bold text-primary"
-        >
-          Pola Konsistensi &amp; Distribusi Kegiatan {monthLabel}
-        </h2>
-        <p className="mt-0.5 text-xs text-muted">
-          Mengukur konsistensi pencatatan hari wajib dan sebaran tag kegiatan
-          pada bulan terpilih.
-        </p>
-      </div>
-
+      <h2 id="recap-visual-productivity-heading" className="sr-only">
+        Visual Produktivitas {monthLabel}
+      </h2>
       {isLoading && (
         <div
           role="status"

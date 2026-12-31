@@ -126,7 +126,7 @@ export function StatusCompositionBarChart({
     <Card
       variant="white"
       radius="bento"
-      className="flex h-full flex-col justify-between gap-4 p-5 sm:p-6"
+      className="flex h-full flex-col gap-4 p-5 sm:p-6"
       data-testid="status-composition-card"
     >
       <div>
@@ -134,15 +134,14 @@ export function StatusCompositionBarChart({
           Komposisi Status Hari Terjadwal
         </h3>
         <p className="mt-1 text-xs text-muted">
-          Seluruh {data.totalDaysInIntersection} hari terjadwal dalam irisan{' '}
-          {monthLabel} &amp; periode {data.periodName} (termasuk rencana bulan
-          ini).
+          {data.totalDaysInIntersection} hari terjadwal dalam irisan {monthLabel}{' '}
+          &amp; periode {data.periodName}.
         </p>
       </div>
 
       <p className="sr-only">{summaryText}</p>
 
-      <div className="space-y-4">
+      <div className="flex-1 space-y-3.5">
         {/* Stacked Horizontal Bar */}
         <div
           role="img"
@@ -194,7 +193,7 @@ export function StatusCompositionBarChart({
       </div>
 
       {data.intersectionStart && data.intersectionEnd && (
-        <p className="border-t border-border-subtle pt-3 text-[11px] font-medium text-muted tabular-nums">
+        <p className="mt-auto border-t border-border-subtle pt-3 text-[11px] font-medium text-muted tabular-nums">
           Irisan periode: {formatShortDateIndonesian(data.intersectionStart)} –{' '}
           {formatShortDateIndonesian(data.intersectionEnd)} · Total{' '}
           {data.totalDaysInIntersection} hari terjadwal

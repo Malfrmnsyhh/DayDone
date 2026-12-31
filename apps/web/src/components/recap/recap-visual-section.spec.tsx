@@ -127,8 +127,8 @@ describe('RecapVisualSection Component', () => {
     // 1. Donut konsistensi: 5 terisi, 2 belum terisi dari 7 hari wajib (71%), logbook HOLIDAY tidak mengubah konsistensi
     const donutCard = screen.getByTestId('consistency-donut-card');
     expect(within(donutCard).getByTestId('consistency-donut-percentage')).toHaveTextContent('71%');
-    expect(within(donutCard).getByText('Terisi 5 hari')).toBeInTheDocument();
-    expect(within(donutCard).getByText('Belum terisi 2 hari')).toBeInTheDocument();
+    expect(within(donutCard).getByText('5 hari')).toBeInTheDocument();
+    expect(within(donutCard).getByText('2 hari')).toBeInTheDocument();
     expect(within(donutCard).getByText(/1 logbook di hari tidak wajib/i)).toBeInTheDocument();
 
     // 2. Bar mingguan: Minggu 2 penuh (5 dari 5), Minggu 4 mendatang (bukan 0% gagal)
@@ -137,7 +137,7 @@ describe('RecapVisualSection Component', () => {
       within(weeklyCard).getByText(/5 dari 5 hari wajib terisi \(100%\)/i),
     ).toBeInTheDocument();
     expect(
-      within(weeklyCard).getAllByText(/Mendatang · belum berjalan/i).length,
+      within(weeklyCard).getAllByText('Mendatang').length,
     ).toBeGreaterThanOrEqual(1);
 
     // 3. Distribusi tag: maksimal 6 teratas (urut logCount desc lalu nama asc -> Deploy & Design masuk top-6; Meeting & Testing masuk Lainnya)

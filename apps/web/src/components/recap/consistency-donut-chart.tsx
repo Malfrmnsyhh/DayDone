@@ -73,7 +73,7 @@ export function ConsistencyDonutChart({ data }: ConsistencyDonutChartProps) {
     <Card
       variant="white"
       radius="bento"
-      className="flex h-full flex-col justify-between gap-4 p-5 sm:p-6"
+      className="flex h-full flex-col gap-5 p-5 sm:p-6"
       data-testid="consistency-donut-card"
     >
       <div>
@@ -86,15 +86,15 @@ export function ConsistencyDonutChart({ data }: ConsistencyDonutChartProps) {
           </Badge>
         </div>
         <p className="mt-1 text-xs text-muted">
-          Hari wajib yang sudah berjalan pada {monthLabel} (terisi vs belum terisi).
+          Hari wajib berjalan pada {monthLabel} (terisi vs belum terisi).
         </p>
       </div>
 
-      <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
+      <div className="flex flex-1 flex-col items-center justify-center gap-5 sm:flex-row sm:items-center">
         <div
           role="img"
           aria-label={chartSummary}
-          className="relative flex h-36 w-36 shrink-0 items-center justify-center"
+          className="relative flex h-32 w-32 shrink-0 items-center justify-center"
         >
           <svg
             viewBox="0 0 120 120"
@@ -155,9 +155,7 @@ export function ConsistencyDonutChart({ data }: ConsistencyDonutChartProps) {
                 />
                 <span>Terisi</span>
               </dt>
-              <dd className="font-bold tabular-nums">
-                Terisi {data.filledDays} hari
-              </dd>
+              <dd className="font-bold tabular-nums">{data.filledDays} hari</dd>
             </div>
 
             <div className="flex items-center justify-between gap-2 rounded-ds-sm border border-warning-border bg-warning-bg px-3 py-2 text-warning-ink">
@@ -168,14 +166,12 @@ export function ConsistencyDonutChart({ data }: ConsistencyDonutChartProps) {
                 />
                 <span>Belum terisi</span>
               </dt>
-              <dd className="font-bold tabular-nums">
-                Belum terisi {data.missingDays} hari
-              </dd>
+              <dd className="font-bold tabular-nums">{data.missingDays} hari</dd>
             </div>
           </dl>
 
           <p className="text-[11px] font-medium text-muted tabular-nums">
-            Total penyebut: {data.requiredDaysElapsed} hari wajib berjalan.
+            Penyebut: {data.requiredDaysElapsed} hari wajib berjalan.
             {data.optionalLoggedDays > 0 && (
               <>
                 {' '}
