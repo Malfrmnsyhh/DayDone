@@ -18,6 +18,15 @@ enum ClientPlatform {
   MOBILE
 }
 
+enum CalendarDayStatusType {
+  HOLIDAY
+  LEAVE
+  SICK
+  PERMISSION
+  WFH
+  EXTRA_WORKDAY
+}
+
 model User {
   id                 String      @id @default(uuid()) @db.Uuid
   googleId           String      @unique
@@ -31,9 +40,11 @@ model User {
   createdAt          DateTime    @default(now())
   updatedAt          DateTime    @updatedAt
 
-  sessions Session[]
-  logs     LogEntry[]
-  tags     Tag[]
+  sessions            Session[]
+  logs                LogEntry[]
+  tags                Tag[]
+  internshipPeriods   InternshipPeriod[]
+  calendarDayStatuses CalendarDayStatus[]
 
   @@map("users")
 }
@@ -123,5 +134,49 @@ model Attachment {
 
   @@index([logEntryId, position])
   @@map("attachments")
+}
+
+/// Periode magang milik pengguna (hari kerja rutin & target logbook opsional).
+model InternshipPeriod {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  institution    String?
+  /// Tanggal kalender lokal mulai & selesai periode (tanpa jam).
+  startDate      DateTime @map("start_date") @db.Date
+  endDate        DateTime @map("end_date") @db.Date
+  /// Hari kerja rutin: angka JavaScript 0 (Minggu) s.d. 6 (Sabtu), unik, minimal 1 hari.
+  workdays       Int[]
+  targetLogCount Int?     @map("target_log_count")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  dayStatuses CalendarDayStatus[]
+
+  @@index([userId])
+  @@index([userId, isActive])
+  @@map("internship_periods")
+}
+
+/// Pengecualian status khusus pada tanggal tertentu dalam suatu periode magang.
+model CalendarDayStatus {
+  id        String                @id @default(uuid()) @db.Uuid
+  userId    String                @map("user_id") @db.Uuid
+  user      User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  periodId  String                @map("period_id") @db.Uuid
+  period    InternshipPeriod      @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  /// Tanggal kalender lokal (tanpa jam dan zona waktu).
+  date      DateTime              @db.Date
+  status    CalendarDayStatusType
+  note      String?
+  createdAt DateTime              @default(now()) @map("created_at")
+  updatedAt DateTime              @updatedAt @map("updated_at")
+
+  @@unique([userId, date])
+  @@index([userId, date])
+  @@index([periodId])
+  @@map("calendar_day_statuses")
 }
 
