@@ -193,6 +193,23 @@ export class LogsController {
           type: 'array',
           items: { type: 'string', example: '2026-11-03' },
         },
+        tagDistribution: {
+          type: 'array',
+          description:
+            'Distribusi pemakaian tag bulan terpilih (urut logCount menurun, lalu nama menaik)',
+          items: {
+            type: 'object',
+            properties: {
+              tagId: { type: 'string', format: 'uuid' },
+              name: { type: 'string', example: 'Fix Bug' },
+              slug: { type: 'string', example: 'fix-bug' },
+              color: { type: 'string', example: 'amber' },
+              logCount: { type: 'number', example: 6 },
+            },
+          },
+        },
+        taggedLogCount: { type: 'number', example: 10 },
+        untaggedLogCount: { type: 'number', example: 2 },
       },
     },
   })
