@@ -75,7 +75,7 @@ export function TagDistributionBarChart({
     <Card
       variant="white"
       radius="bento"
-      className="flex h-full flex-col justify-between gap-4 p-5 sm:p-6"
+      className="flex h-full flex-col gap-4 p-5 sm:p-6"
       data-testid="tag-distribution-card"
     >
       <div>
@@ -83,8 +83,8 @@ export function TagDistributionBarChart({
           Distribusi Tag &amp; Kegiatan
         </h3>
         <p className="mt-1 text-xs text-muted">
-          Jumlah logbook yang memakai tiap tag pada {monthLabel}. Satu logbook
-          dapat memiliki lebih dari satu tag.
+          Pemakaian tag pada {monthLabel} (satu logbook dapat memiliki beberapa
+          tag).
         </p>
       </div>
 
@@ -92,7 +92,7 @@ export function TagDistributionBarChart({
 
       <ul
         aria-label={`Distribusi tag ${monthLabel}`}
-        className="space-y-3"
+        className="flex-1 space-y-2.5"
       >
         {summary.entries.map((entry) => {
           const widthPercent =
@@ -178,7 +178,7 @@ export function TagDistributionBarChart({
         )}
       </ul>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3 text-[11px] font-medium text-muted tabular-nums">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3 text-[11px] font-medium text-muted tabular-nums">
         <span>{summary.taggedLogCount} logbook bertag</span>
         {summary.untaggedLogCount > 0 && (
           <span>{summary.untaggedLogCount} logbook tanpa tag</span>

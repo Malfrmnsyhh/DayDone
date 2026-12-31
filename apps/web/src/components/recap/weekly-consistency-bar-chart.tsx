@@ -46,7 +46,7 @@ export function WeeklyConsistencyBarChart({
     <Card
       variant="white"
       radius="bento"
-      className="flex h-full flex-col justify-between gap-4 p-5 sm:p-6"
+      className="flex h-full flex-col gap-4 p-5 sm:p-6"
       data-testid="weekly-consistency-card"
     >
       <div>
@@ -54,8 +54,8 @@ export function WeeklyConsistencyBarChart({
           Konsistensi per Minggu
         </h3>
         <p className="mt-1 text-xs text-muted">
-          Minggu kalender Senin–Minggu dalam {monthLabel} berdasarkan hari wajib
-          yang sudah berjalan (skala 0–100%).
+          Minggu Senin–Minggu dalam {monthLabel} berdasarkan hari wajib berjalan
+          (skala 0–100%).
         </p>
       </div>
 
@@ -63,7 +63,7 @@ export function WeeklyConsistencyBarChart({
 
       <ul
         aria-label={`Konsistensi mingguan ${monthLabel}`}
-        className="space-y-3"
+        className="space-y-2.5"
       >
         {buckets.map((bucket) => {
           const rangeText = formatWeekSliceRange(
@@ -91,7 +91,7 @@ export function WeeklyConsistencyBarChart({
                   </span>
                 ) : bucket.state === 'UPCOMING' ? (
                   <span className="text-[11px] font-medium text-muted">
-                    Mendatang · belum berjalan
+                    Mendatang
                   </span>
                 ) : (
                   <span className="text-[11px] font-medium text-muted">
