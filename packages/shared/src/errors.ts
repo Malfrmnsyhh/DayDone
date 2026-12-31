@@ -15,6 +15,11 @@ export const ErrorCode = {
   TAG_NAME_CONFLICT: 'TAG_NAME_CONFLICT',
   TAG_LIMIT_REACHED: 'TAG_LIMIT_REACHED',
   TAG_NOT_FOUND: 'TAG_NOT_FOUND',
+  CALENDAR_PERIOD_NOT_FOUND: 'CALENDAR_PERIOD_NOT_FOUND',
+  CALENDAR_PERIOD_OVERLAP: 'CALENDAR_PERIOD_OVERLAP',
+  CALENDAR_DATE_OUT_OF_PERIOD: 'CALENDAR_DATE_OUT_OF_PERIOD',
+  CALENDAR_DAY_STATUS_NOT_FOUND: 'CALENDAR_DAY_STATUS_NOT_FOUND',
+  CALENDAR_NO_ACTIVE_PERIOD: 'CALENDAR_NO_ACTIVE_PERIOD',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -49,6 +54,15 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   [ErrorCode.TAG_LIMIT_REACHED]:
     'Batas maksimal 30 tag telah tercapai. Hapus tag yang tidak dipakai terlebih dahulu.',
   [ErrorCode.TAG_NOT_FOUND]: 'Tag tidak ditemukan.',
+  [ErrorCode.CALENDAR_PERIOD_NOT_FOUND]: 'Periode magang tidak ditemukan.',
+  [ErrorCode.CALENDAR_PERIOD_OVERLAP]:
+    'Rentang tanggal periode magang tumpang tindih dengan periode lain.',
+  [ErrorCode.CALENDAR_DATE_OUT_OF_PERIOD]:
+    'Tanggal berada di luar rentang periode magang yang dipilih.',
+  [ErrorCode.CALENDAR_DAY_STATUS_NOT_FOUND]:
+    'Status khusus untuk tanggal tersebut tidak ditemukan.',
+  [ErrorCode.CALENDAR_NO_ACTIVE_PERIOD]:
+    'Belum ada periode magang aktif. Buat atau aktifkan periode terlebih dahulu.',
 };
 
 /**

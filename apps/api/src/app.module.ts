@@ -6,6 +6,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 import { AuthModule } from './auth/auth.module.js';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard.js';
+import { CalendarModule } from './calendar/calendar.module.js';
 import { CryptoModule } from './common/crypto/crypto.module.js';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter.js';
 import { AppThrottlerGuard } from './common/guards/app-throttler.guard.js';
@@ -66,6 +67,7 @@ const observeImports = hasObserveKeys
     ExportsModule,
     LogsModule,
     TagsModule,
+    CalendarModule,
     StorageModule,
     AttachmentsModule,
     UsersModule,

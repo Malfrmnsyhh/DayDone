@@ -1,3 +1,8 @@
+import {
+  evaluateCalendarDay,
+  type CalendarDayStatus,
+  type CalendarOverview,
+} from '@daydone/shared';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '../../lib/cn.js';
@@ -7,6 +12,7 @@ import {
   getTodayLocalDateString,
   parseLocalDate,
 } from '../../lib/date.js';
+import { CALENDAR_STATUS_VISUAL_META } from '../calendar/calendar-status-meta.js';
 import { Card } from '../ui/card.js';
 
 interface WeeklyDateStripProps {
@@ -14,6 +20,10 @@ interface WeeklyDateStripProps {
   today?: string;
   isLoading?: boolean;
   onSelectLoggedDate?: (date: string) => void;
+  /** Konteks Kalender Magang opsional; bila null memakai aturan bawaan Senin–Jumat. */
+  calendarOverview?: CalendarOverview | null;
+  /** Daftar status khusus minggu ini (termasuk lintas bulan) bila tersedia. */
+  weekDayStatuses?: readonly CalendarDayStatus[];
 }
 
 const SHORT_WEEKDAY_LABELS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'] as const;
@@ -45,18 +55,38 @@ export function WeeklyDateStrip({
   today = getTodayLocalDateString(),
   isLoading = false,
   onSelectLoggedDate,
+  calendarOverview = null,
+  weekDayStatuses,
 }: WeeklyDateStripProps) {
   const weekDates = useMemo(() => getCurrentWeekDates(today), [today]);
   const loggedSet = useMemo(() => new Set(loggedDates), [loggedDates]);
 
+  const activePeriod =
+    calendarOverview?.hasActivePeriod && calendarOverview.activePeriod
+      ? calendarOverview.activePeriod
+      : null;
+
+  const statusMap = useMemo(() => {
+    const map = new Map<string, CalendarDayStatus>();
+    const source = weekDayStatuses ?? calendarOverview?.dayStatuses ?? [];
+    for (const item of source) {
+      map.set(item.date, item);
+    }
+    return map;
+  }, [weekDayStatuses, calendarOverview?.dayStatuses]);
+
   const missingWeekdaysInWeek = useMemo(() => {
     return weekDates.filter((dateStr) => {
       if (dateStr >= today) return false;
+      if (activePeriod) {
+        const evalResult = evaluateCalendarDay(dateStr, activePeriod, statusMap);
+        return evalResult.isRequired && !loggedSet.has(dateStr);
+      }
       const dow = parseLocalDate(dateStr).getDay();
       const isWeekday = dow >= 1 && dow <= 5;
       return isWeekday && !loggedSet.has(dateStr);
     });
-  }, [weekDates, today, loggedSet]);
+  }, [weekDates, today, loggedSet, activePeriod, statusMap]);
 
   const rangeLabel = useMemo(() => formatWeekRangeLabel(weekDates), [weekDates]);
 
@@ -87,9 +117,17 @@ export function WeeklyDateStrip({
             const dayNumber = parsed.getDate();
             const isToday = dateStr === today;
             const isFuture = dateStr > today;
-            const isWeekday = dayOfWeek >= 1 && dayOfWeek <= 5;
+            const dayEval = activePeriod
+              ? evaluateCalendarDay(dateStr, activePeriod, statusMap)
+              : null;
+            const specialMeta = dayEval?.status
+              ? CALENDAR_STATUS_VISUAL_META[dayEval.status]
+              : null;
+            const isRequiredDay = dayEval
+              ? dayEval.isRequired
+              : dayOfWeek >= 1 && dayOfWeek <= 5;
             const isLogged = loggedSet.has(dateStr);
-            const isMissingPastWeekday = !isLogged && !isFuture && !isToday && isWeekday;
+            const isMissingPastWeekday = !isLogged && !isFuture && !isToday && isRequiredDay;
             const fullDateLabel = formatDateIndonesian(dateStr);
 
             const pillContent = (
@@ -100,11 +138,13 @@ export function WeeklyDateStrip({
                     'h-2 w-2 rounded-full',
                     isLogged
                       ? 'bg-success-solid'
-                      : isToday
-                        ? 'border-2 border-calendar-today-border bg-transparent'
-                        : isMissingPastWeekday
-                          ? 'border-[1.5px] border-warning-solid bg-transparent'
-                          : 'bg-transparent',
+                      : specialMeta
+                        ? specialMeta.dotClassName
+                        : isToday
+                          ? 'border-2 border-calendar-today-border bg-transparent'
+                          : isMissingPastWeekday
+                            ? 'border-[1.5px] border-warning-solid bg-transparent'
+                            : 'bg-transparent',
                   )}
                 />
                 <span
@@ -135,22 +175,29 @@ export function WeeklyDateStrip({
                 >
                   {dayNumber}
                 </span>
+                {specialMeta && (
+                  <span className="text-[9px] font-bold leading-none opacity-90">
+                    {specialMeta.shortLabel}
+                  </span>
+                )}
               </>
             );
 
             const baseClasses = cn(
-              'flex min-h-[68px] w-full flex-col items-center justify-center gap-1.5 rounded-pill border px-1 py-2 text-center transition',
+              'flex min-h-[68px] w-full flex-col items-center justify-center gap-1 rounded-pill border px-1 py-2 text-center transition',
               'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card',
               isLoading && 'opacity-70',
               isToday
                 ? 'border-2 border-calendar-today-border bg-calendar-today-bg text-calendar-today-ink ring-2 ring-accent/25 shadow-xs'
-                : isLogged
-                  ? 'border-border-default bg-card text-primary hover:border-accent hover:bg-surface-subtle'
-                  : isMissingPastWeekday
-                    ? 'border-dashed border-warning-border bg-warning-bg text-warning-ink hover:border-warning-solid'
-                    : isFuture
-                      ? 'cursor-not-allowed border-border-subtle/80 bg-surface-subtle/50 text-disabled-ink'
-                      : 'border-border-subtle bg-surface-subtle/70 text-secondary hover:border-border-default hover:text-primary',
+                : specialMeta
+                  ? specialMeta.cellClassName
+                  : isLogged
+                    ? 'border-border-default bg-card text-primary hover:border-accent hover:bg-surface-subtle'
+                    : isMissingPastWeekday
+                      ? 'border-dashed border-warning-border bg-warning-bg text-warning-ink hover:border-warning-solid'
+                      : isFuture
+                        ? 'cursor-not-allowed border-border-subtle/80 bg-surface-subtle/50 text-disabled-ink'
+                        : 'border-border-subtle bg-surface-subtle/70 text-secondary hover:border-border-default hover:text-primary',
             );
 
             if (isFuture) {

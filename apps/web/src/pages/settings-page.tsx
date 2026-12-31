@@ -19,6 +19,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDeleteUser } from '../api/users.js';
 import { useAuth } from '../auth/auth-context.js';
+import { InternshipCalendarSection } from '../components/calendar/internship-calendar-section.js';
 import { Badge } from '../components/ui/badge.js';
 import { Button } from '../components/ui/button.js';
 import { Card } from '../components/ui/card.js';
@@ -452,6 +453,9 @@ export function SettingsPage() {
           </Button>
         </div>
       </Card>
+
+      {/* Row 2b: Kalender Magang (Periode & Hari Kerja Rutin) */}
+      <InternshipCalendarSection />
 
       {/* Row 3: Zona Berbahaya (Danger Zone) — Hapus Akun (Frame 07A) */}
       <Card variant="danger" radius="bento" className="space-y-4 p-6">
