@@ -27,6 +27,12 @@ enum CalendarDayStatusType {
   EXTRA_WORKDAY
 }
 
+enum ScheduleEventStatus {
+  SCHEDULED
+  DONE
+  CANCELLED
+}
+
 model User {
   id                 String      @id @default(uuid()) @db.Uuid
   googleId           String      @unique
@@ -45,6 +51,7 @@ model User {
   tags                Tag[]
   internshipPeriods   InternshipPeriod[]
   calendarDayStatuses CalendarDayStatus[]
+  scheduleEvents      ScheduleEvent[]
 
   @@map("users")
 }
@@ -100,7 +107,8 @@ model Tag {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  logEntries LogEntryTag[]
+  logEntries     LogEntryTag[]
+  scheduleEvents ScheduleEventTag[]
 
   @@unique([userId, slug])
   @@map("tags")
@@ -178,5 +186,43 @@ model CalendarDayStatus {
   @@index([userId, date])
   @@index([periodId])
   @@map("calendar_day_statuses")
+}
+
+/// Jadwal kegiatan terencana milik pengguna pada rentang waktu tertentu.
+model ScheduleEvent {
+  id              String              @id @default(uuid()) @db.Uuid
+  userId          String              @map("user_id") @db.Uuid
+  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title           String
+  description     String?             @db.Text
+  location        String?
+  /// Waktu mulai dan selesai disimpan sebagai timestamp UTC (timestamp with time zone).
+  startAt         DateTime            @map("start_at") @db.Timestamptz(3)
+  endAt           DateTime            @map("end_at") @db.Timestamptz(3)
+  /// Nama zona waktu IANA pengguna (mis. Asia/Jakarta), disimpan terpisah dari UTC timestamp.
+  timezone        String              @default("Asia/Jakarta")
+  allDay          Boolean             @default(false) @map("all_day")
+  status          ScheduleEventStatus @default(SCHEDULED)
+  /// Pengingat dalam menit (0–10.080); tahap ini hanya menyimpan nilai, belum mengirim notifikasi.
+  reminderMinutes Int?                @map("reminder_minutes")
+  createdAt       DateTime            @default(now()) @map("created_at")
+  updatedAt       DateTime            @updatedAt @map("updated_at")
+
+  tags ScheduleEventTag[]
+
+  @@index([userId, startAt])
+  @@index([userId, endAt])
+  @@map("schedule_events")
+}
+
+model ScheduleEventTag {
+  scheduleEventId String        @map("schedule_event_id") @db.Uuid
+  tagId           String        @map("tag_id") @db.Uuid
+  scheduleEvent   ScheduleEvent @relation(fields: [scheduleEventId], references: [id], onDelete: Cascade)
+  tag             Tag           @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([scheduleEventId, tagId])
+  @@index([tagId])
+  @@map("schedule_event_tags")
 }
 
