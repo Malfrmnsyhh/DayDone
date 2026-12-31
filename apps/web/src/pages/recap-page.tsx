@@ -1,14 +1,21 @@
-import { Calendar, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
-import { useCallback } from 'react';
+import { Calendar, ChevronLeft, ChevronRight, Plus, Settings2 } from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import {
+  resolveActiveCalendarOverview,
+  useCalendarOverview,
+} from '../api/calendar.js';
 import { useLogStats } from '../api/logs.js';
+import { CalendarDayStatusModal } from '../components/calendar/calendar-day-status-modal.js';
 import { MonthStatsCard } from '../components/dashboard/month-stats-card.js';
 import { MonthlyExportCard } from '../components/dashboard/monthly-export-card.js';
 import { DriveBanner } from '../components/drive/drive-banner.js';
+import { Badge } from '../components/ui/badge.js';
 import { Button, buttonVariants } from '../components/ui/button.js';
 import { Card } from '../components/ui/card.js';
 import {
   formatMonthYearIndonesian,
+  formatShortDateIndonesian,
   getCurrentLocalMonthString,
   getTodayLocalDateString,
   isValidLocalMonthString,
@@ -29,6 +36,25 @@ export function RecapPage() {
 
   // Berbagi cache TanStack Query ['logs', 'stats', selectedMonth] dengan MonthStatsCard
   const { data: stats, isLoading: isStatsLoading } = useLogStats(selectedMonth);
+  const { data: rawCalendarOverview } = useCalendarOverview(selectedMonth, today);
+  const activeOverview = resolveActiveCalendarOverview(rawCalendarOverview);
+  const [selectedDateForStatus, setSelectedDateForStatus] = useState<string | null>(
+    null,
+  );
+
+  const selectedDayStatus = useMemo(() => {
+    if (!selectedDateForStatus || !activeOverview) return null;
+    return (
+      activeOverview.dayStatuses.find(
+        (item) => item.date === selectedDateForStatus,
+      ) ?? null
+    );
+  }, [selectedDateForStatus, activeOverview]);
+
+  const loggedDateSet = useMemo(
+    () => new Set(stats?.loggedDates ?? []),
+    [stats?.loggedDates],
+  );
 
   const setMonthInUrl = useCallback(
     (nextMonth: string) => {
@@ -146,8 +172,51 @@ export function RecapPage() {
         </div>
       </Card>
 
-      {/* Statistik + Kalender Kehadiran + Daftar Hari Kerja Kosong */}
-      <MonthStatsCard month={selectedMonth} showCalendar />
+      {/* Ringkasan Periode Magang Aktif (tampil hanya bila pengguna sudah mengaktifkan periode) */}
+      {activeOverview?.activePeriod && activeOverview.periodProgress && (
+        <Card
+          variant="white"
+          radius="bento"
+          className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+        >
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="periwinkle">Kalender Magang Aktif</Badge>
+              <span className="font-display text-sm font-bold text-primary">
+                {activeOverview.activePeriod.name}
+              </span>
+            </div>
+            <p className="text-xs text-muted tabular-nums">
+              {formatShortDateIndonesian(activeOverview.activePeriod.startDate)} –{' '}
+              {formatShortDateIndonesian(activeOverview.activePeriod.endDate)} ·{' '}
+              {activeOverview.periodProgress.requiredDaysFilled}/
+              {activeOverview.periodProgress.totalRequiredDays} hari wajib terisi · Sisa{' '}
+              {activeOverview.periodProgress.remainingRequiredDays} hari wajib
+            </p>
+          </div>
+          <Link
+            to="/settings"
+            className={buttonVariants({
+              variant: 'secondary',
+              size: 'sm',
+              className: 'self-start sm:self-auto',
+            })}
+          >
+            <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Atur Periode</span>
+          </Link>
+        </Card>
+      )}
+
+      {/* Statistik + Kalender Kehadiran + Daftar Hari Kosong */}
+      <MonthStatsCard
+        month={selectedMonth}
+        showCalendar
+        calendarOverview={activeOverview}
+        onSelectCalendarDate={
+          activeOverview?.activePeriod ? setSelectedDateForStatus : undefined
+        }
+      />
 
       {/* Ekspor PDF / DOCX dengan jumlah data & proteksi bulan kosong */}
       <MonthlyExportCard
@@ -157,6 +226,23 @@ export function RecapPage() {
         isCountLoading={isStatsLoading}
         hideMonthPicker
       />
+
+      {activeOverview?.activePeriod && (
+        <CalendarDayStatusModal
+          date={selectedDateForStatus}
+          periodId={activeOverview.activePeriod.id}
+          existingStatus={selectedDayStatus}
+          hasLogbook={
+            selectedDateForStatus
+              ? loggedDateSet.has(selectedDateForStatus)
+              : false
+          }
+          isFuture={
+            selectedDateForStatus ? selectedDateForStatus > today : false
+          }
+          onClose={() => setSelectedDateForStatus(null)}
+        />
+      )}
     </div>
   );
 }

@@ -1,3 +1,8 @@
+import {
+  evaluateCalendarDay,
+  type CalendarDayStatus,
+  type CalendarOverview,
+} from '@daydone/shared';
 import { CalendarX2, CheckCircle2, RefreshCw } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
@@ -12,6 +17,7 @@ import {
   getTodayLocalDateString,
   parseLocalDate,
 } from '../../lib/date.js';
+import { CALENDAR_STATUS_VISUAL_META } from '../calendar/calendar-status-meta.js';
 import { Badge } from '../ui/badge.js';
 import { Button } from '../ui/button.js';
 import { Card, type CardVariant } from '../ui/card.js';
@@ -89,17 +95,24 @@ export interface MonthStatsCardProps {
   month?: string;
   /** Tampilkan grid kalender kehadiran bulanan (dipakai di halaman Rekap). */
   showCalendar?: boolean;
+  /** Konteks Kalender Magang opsional; bila null/undefined, fallback Senin–Jumat lama tetap dipakai. */
+  calendarOverview?: CalendarOverview | null;
+  /** Handler opsional saat pengguna memilih tanggal dalam periode untuk mengelola status khusus. */
+  onSelectCalendarDate?: (date: string) => void;
 }
 
 /**
  * Ringkasan bulan (FR-13) dalam format 3 kartu Pastel Bento:
  * jumlah logbook bulan terpilih (Amber), total seluruh waktu (Sky),
- * dan hari kerja (Sen–Jum) yang belum diisi sampai hari ini (Lilac).
- * Hari kosong dihitung di client dari `loggedDates` memakai tanggal lokal perangkat.
+ * dan hari wajib yang belum diisi sampai hari ini (Lilac).
+ * Bila `calendarOverview` aktif tersedia, perhitungan memakai Kalender Magang;
+ * bila tidak, memakai fallback aturan lama Senin–Jumat.
  */
 export function MonthStatsCard({
   month: controlledMonth,
   showCalendar = false,
+  calendarOverview = null,
+  onSelectCalendarDate,
 }: MonthStatsCardProps = {}) {
   const today = getTodayLocalDateString();
   const currentMonth = getCurrentLocalMonthString(today);
@@ -108,16 +121,37 @@ export function MonthStatsCard({
 
   const { data, isLoading, isError, refetch } = useLogStats(month);
 
+  const activePeriod =
+    calendarOverview?.hasActivePeriod &&
+    calendarOverview.activePeriod &&
+    calendarOverview.monthSummary
+      ? calendarOverview.activePeriod
+      : null;
+  const monthSummary = activePeriod ? calendarOverview?.monthSummary ?? null : null;
+
+  const dayStatusMap = useMemo(() => {
+    const map = new Map<string, CalendarDayStatus>();
+    if (!calendarOverview?.dayStatuses) return map;
+    for (const item of calendarOverview.dayStatuses) {
+      map.set(item.date, item);
+    }
+    return map;
+  }, [calendarOverview?.dayStatuses]);
+
   const loggedDates = useMemo(() => data?.loggedDates ?? [], [data?.loggedDates]);
   const loggedSet = useMemo(() => new Set(loggedDates), [loggedDates]);
-  const missingDays = useMemo(
-    () => (data ? getMissingWeekdays(month, loggedDates, today) : []),
-    [data, month, loggedDates, today],
-  );
-  const streakDays = useMemo(
-    () => (data && isCurrentMonth ? calculateLogStreak(loggedDates, today) : 0),
-    [data, isCurrentMonth, loggedDates, today],
-  );
+  const missingDays = useMemo(() => {
+    if (monthSummary) return monthSummary.missingDates;
+    return data ? getMissingWeekdays(month, loggedDates, today) : [];
+  }, [monthSummary, data, month, loggedDates, today]);
+
+  const streakDays = useMemo(() => {
+    if (activePeriod && typeof calendarOverview?.streakDays === 'number') {
+      return isCurrentMonth ? calendarOverview.streakDays : 0;
+    }
+    return data && isCurrentMonth ? calculateLogStreak(loggedDates, today) : 0;
+  }, [activePeriod, calendarOverview?.streakDays, data, isCurrentMonth, loggedDates, today]);
+
   const calendarCells = useMemo(
     () => (showCalendar ? getMonthCalendarCells(month) : []),
     [showCalendar, month],
@@ -185,16 +219,45 @@ export function MonthStatsCard({
             />
             <BentoStatTile
               variant="lilac"
-              chip="Pelacak Hari Kerja"
+              chip={activePeriod ? 'Kalender Magang' : 'Pelacak Hari Kerja'}
               value={missingDays.length}
-              label="Hari kerja (Sen–Jum) tanpa logbook"
+              label={
+                activePeriod
+                  ? 'Hari wajib tanpa logbook'
+                  : 'Hari kerja (Sen–Jum) tanpa logbook'
+              }
               hint={
-                missingDays.length > 0
-                  ? 'Klik tanggal di bawah untuk isi susulan'
-                  : 'Target hari kerja terpenuhi'
+                monthSummary
+                  ? `${monthSummary.requiredDaysFilled}/${monthSummary.requiredDaysElapsed} hari wajib terisi (${monthSummary.completionRate}%)`
+                  : missingDays.length > 0
+                    ? 'Klik tanggal di bawah untuk isi susulan'
+                    : 'Target hari kerja terpenuhi'
               }
             />
           </dl>
+
+          {monthSummary &&
+            (monthSummary.exemptDaysCount > 0 ||
+              monthSummary.wfhDaysCount > 0 ||
+              monthSummary.extraWorkdaysCount > 0) && (
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                {monthSummary.exemptDaysCount > 0 && (
+                  <Badge variant="neutral" className="tabular-nums">
+                    {monthSummary.exemptDaysCount} hari tidak wajib (Libur/Cuti/Sakit/Izin)
+                  </Badge>
+                )}
+                {monthSummary.wfhDaysCount > 0 && (
+                  <Badge variant="periwinkle" className="tabular-nums">
+                    {monthSummary.wfhDaysCount} hari WFH
+                  </Badge>
+                )}
+                {monthSummary.extraWorkdaysCount > 0 && (
+                  <Badge variant="warning" className="tabular-nums">
+                    {monthSummary.extraWorkdaysCount} hari kerja tambahan
+                  </Badge>
+                )}
+              </div>
+            )}
 
           {showCalendar && (
             <Card variant="white" radius="bento" className="p-5 sm:p-6">
@@ -241,50 +304,106 @@ export function MonthStatsCard({
 
                   const parsed = parseLocalDate(dateStr);
                   const dow = parsed.getDay();
-                  const isWeekday = dow >= 1 && dow <= 5;
                   const isToday = dateStr === today;
                   const isFuture = dateStr > today;
                   const isLogged = loggedSet.has(dateStr);
-                  const isMissing = !isLogged && !isFuture && isWeekday;
                   const dayNum = parsed.getDate();
                   const fullDate = formatDateIndonesian(dateStr);
 
+                  const dayEval = activePeriod
+                    ? evaluateCalendarDay(dateStr, activePeriod, dayStatusMap)
+                    : null;
+                  const specialStatus = dayEval?.status ?? null;
+                  const specialMeta = specialStatus
+                    ? CALENDAR_STATUS_VISUAL_META[specialStatus]
+                    : null;
+                  const isOutOfPeriod = Boolean(dayEval && !dayEval.inPeriod);
+                  const isRequiredDay = dayEval
+                    ? dayEval.isRequired
+                    : dow >= 1 && dow <= 5;
+                  const isMissing = !isLogged && !isFuture && isRequiredDay;
+
                   const cellClasses = cn(
-                    'flex min-h-[44px] w-full flex-col items-center justify-center gap-0.5 rounded-ds-sm border text-xs font-semibold tabular-nums transition',
+                    'flex min-h-[48px] w-full flex-col items-center justify-center gap-0.5 rounded-ds-sm border px-0.5 py-1 text-xs font-semibold tabular-nums transition',
                     'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-card',
                     isToday
                       ? 'border-2 border-calendar-today-border bg-calendar-today-bg text-calendar-today-ink ring-2 ring-accent/20'
-                      : isLogged
-                        ? 'border-success-border bg-success-bg text-success-ink hover:border-success-solid'
-                        : isMissing
-                          ? 'border-dashed border-warning-border bg-warning-bg text-warning-ink hover:border-solid hover:border-warning-solid'
-                          : isFuture
-                            ? 'cursor-not-allowed border-border-subtle/70 bg-surface-subtle/40 text-disabled-ink'
-                            : 'border-border-subtle bg-surface-subtle/60 text-secondary',
+                      : specialMeta
+                        ? cn(specialMeta.cellClassName, 'hover:opacity-90')
+                        : isOutOfPeriod
+                          ? 'border-border-subtle/50 bg-surface-subtle/30 text-disabled-ink'
+                          : isLogged
+                            ? 'border-success-border bg-success-bg text-success-ink hover:border-success-solid'
+                            : isMissing
+                              ? 'border-dashed border-warning-border bg-warning-bg text-warning-ink hover:border-solid hover:border-warning-solid'
+                              : isFuture
+                                ? 'cursor-not-allowed border-border-subtle/70 bg-surface-subtle/40 text-disabled-ink'
+                                : 'border-border-subtle bg-surface-subtle/60 text-secondary',
                   );
 
                   const marker = (
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        'h-1.5 w-1.5 rounded-full',
-                        isLogged
-                          ? 'bg-success-solid'
-                          : isMissing
-                            ? 'border border-warning-solid bg-transparent'
-                            : isToday
-                              ? 'border border-calendar-today-border bg-transparent'
-                              : 'bg-transparent',
+                    <span className="flex items-center gap-1">
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          'h-1.5 w-1.5 rounded-full',
+                          isLogged
+                            ? 'bg-success-solid'
+                            : specialMeta
+                              ? specialMeta.dotClassName
+                              : isMissing
+                                ? 'border border-warning-solid bg-transparent'
+                                : isToday
+                                  ? 'border border-calendar-today-border bg-transparent'
+                                  : 'bg-transparent',
+                        )}
+                      />
+                      {specialMeta && (
+                        <span className="text-[9px] font-bold leading-none">
+                          {specialMeta.shortLabel}
+                        </span>
                       )}
-                    />
+                    </span>
                   );
 
-                  if (isFuture) {
+                  // Saat periode aktif & handler manajemen status tersedia, klik tanggal dalam periode membuka dialog status/aksi
+                  if (activePeriod && onSelectCalendarDate && dayEval?.inPeriod) {
+                    const statusLabel = specialMeta
+                      ? ` — ${specialMeta.label}${dayEval.note ? ` (${dayEval.note})` : ''}`
+                      : isLogged
+                        ? ' — Terisi'
+                        : isMissing
+                          ? ' — Wajib belum diisi'
+                          : isFuture
+                            ? ' — Mendatang'
+                            : ' — Tidak wajib';
+
+                    return (
+                      <li key={dateStr}>
+                        <button
+                          type="button"
+                          onClick={() => onSelectCalendarDate(dateStr)}
+                          aria-current={isToday ? 'date' : undefined}
+                          aria-label={`${fullDate}${statusLabel}. Klik untuk atur status kalender`}
+                          className={cn(cellClasses, 'cursor-pointer')}
+                        >
+                          <span>{dayNum}</span>
+                          {marker}
+                        </button>
+                      </li>
+                    );
+                  }
+
+                  if (isFuture || isOutOfPeriod) {
                     return (
                       <li key={dateStr}>
                         <span
                           aria-disabled="true"
-                          aria-label={`${fullDate} (tanggal mendatang)`}
+                          aria-label={
+                            isOutOfPeriod
+                              ? `${fullDate} (di luar periode magang)`
+                              : `${fullDate} (tanggal mendatang)`
+                          }
                           className={cellClasses}
                         >
                           <span>{dayNum}</span>
@@ -325,6 +444,13 @@ export function MonthStatsCard({
                   );
                 })}
               </ul>
+
+              {activePeriod && onSelectCalendarDate && (
+                <p className="mt-3 text-[11px] leading-relaxed text-muted">
+                  Klik tanggal di dalam periode aktif ({activePeriod.name}) untuk menandai
+                  Libur, Cuti, Sakit, Izin, WFH, atau Hari Kerja Tambahan.
+                </p>
+              )}
             </Card>
           )}
 
@@ -370,7 +496,9 @@ export function MonthStatsCard({
                 aria-hidden="true"
               />
               <span>
-                Semua hari kerja bulan ini sudah tercatat sampai hari ini.
+                {activePeriod
+                  ? 'Semua hari wajib pada bulan ini sudah tercatat sampai hari ini.'
+                  : 'Semua hari kerja bulan ini sudah tercatat sampai hari ini.'}
               </span>
             </div>
           )}
