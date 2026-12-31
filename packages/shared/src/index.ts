@@ -15,4 +15,6 @@ export * from './schemas/delete-user.schema.js';
 export * from './types/calendar.types.js';
 export * from './schemas/calendar.schema.js';
 export * from './calendar.js';
+export * from './types/recap-visuals.types.js';
+export * from './recap-visuals.js';
 
