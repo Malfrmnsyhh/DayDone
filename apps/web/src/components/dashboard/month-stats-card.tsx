@@ -4,7 +4,7 @@ import {
   type CalendarOverview,
 } from '@daydone/shared';
 import { CalendarX2, CheckCircle2, RefreshCw } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useLogStats } from '../../api/logs.js';
 import { cn } from '../../lib/cn.js';
@@ -99,6 +99,8 @@ export interface MonthStatsCardProps {
   calendarOverview?: CalendarOverview | null;
   /** Handler opsional saat pengguna memilih tanggal dalam periode untuk mengelola status khusus. */
   onSelectCalendarDate?: (date: string) => void;
+  /** Slot opsional di antara kartu ringkasan dan kalender kehadiran (mis. Visual Produktivitas di Rekap). */
+  afterSummarySlot?: ReactNode;
 }
 
 /**
@@ -113,6 +115,7 @@ export function MonthStatsCard({
   showCalendar = false,
   calendarOverview = null,
   onSelectCalendarDate,
+  afterSummarySlot,
 }: MonthStatsCardProps = {}) {
   const today = getTodayLocalDateString();
   const currentMonth = getCurrentLocalMonthString(today);
@@ -258,6 +261,8 @@ export function MonthStatsCard({
                 )}
               </div>
             )}
+
+          {afterSummarySlot}
 
           {showCalendar && (
             <Card variant="white" radius="bento" className="p-5 sm:p-6">
