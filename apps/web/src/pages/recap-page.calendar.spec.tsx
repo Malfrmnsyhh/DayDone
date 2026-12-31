@@ -208,5 +208,65 @@ describe('RecapPage — Integrasi Kalender Magang', () => {
       await screen.findByText('Hari kerja (Sen–Jum) tanpa logbook'),
     ).toBeInTheDocument();
     expect(screen.queryByText('Kalender Magang Aktif')).not.toBeInTheDocument();
+    expect(
+      screen.getByTestId('recap-visual-productivity-section'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Menggunakan jadwal bawaan Senin–Jumat'),
+    ).toBeInTheDocument();
+  });
+
+  it('menempatkan section Visual Produktivitas setelah kartu ringkasan dan sebelum kalender kehadiran', async () => {
+    stubApi({
+      'GET /logs/stats': () =>
+        res({
+          month: '2026-11',
+          totalThisMonth: 4,
+          totalAllTime: 20,
+          loggedDates: ['2026-11-02', '2026-11-04', '2026-11-05', '2026-11-06'],
+          taggedLogCount: 3,
+          untaggedLogCount: 1,
+          tagDistribution: [
+            {
+              tagId: 'tag-1',
+              name: 'Feature',
+              slug: 'feature',
+              color: 'periwinkle',
+              logCount: 3,
+            },
+          ],
+        }),
+      'GET /calendar/overview': () => res(ACTIVE_OVERVIEW),
+    });
+
+    render(
+      <TestWrapper initialEntries={['/recap']} routePath="/recap">
+        <RecapPage />
+      </TestWrapper>,
+    );
+
+    const visualSection = await screen.findByTestId(
+      'recap-visual-productivity-section',
+    );
+    const summaryLabel = screen.getByText('Hari wajib tanpa logbook');
+    const calendarHeading = screen.getByText(/Kalender Kehadiran November 2026/i);
+
+    // Urutan DOM: kartu ringkasan -> Visual Produktivitas -> Kalender Kehadiran
+    expect(
+      Boolean(
+        summaryLabel.compareDocumentPosition(visualSection) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(true);
+    expect(
+      Boolean(
+        visualSection.compareDocumentPosition(calendarHeading) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(true);
+    expect(within(visualSection).getByText('Feature')).toBeInTheDocument();
+    expect(
+      within(visualSection).getByText('1 logbook tanpa tag'),
+    ).toBeInTheDocument();
   });
 });
