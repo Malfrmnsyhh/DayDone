@@ -423,6 +423,9 @@ describe('LogsService', () => {
         totalThisMonth: 3,
         totalAllTime: 10,
         loggedDates: ['2026-11-03', '2026-11-05', '2026-11-12'],
+        tagDistribution: [],
+        taggedLogCount: 0,
+        untaggedLogCount: 3,
       });
 
       expect(mockPrisma.logEntry.count).toHaveBeenCalledWith({
@@ -438,6 +441,18 @@ describe('LogsService', () => {
         },
         select: {
           date: true,
+          tags: {
+            select: {
+              tag: {
+                select: {
+                  id: true,
+                  name: true,
+                  slug: true,
+                  color: true,
+                },
+              },
+            },
+          },
         },
         orderBy: {
           date: 'asc',
@@ -445,10 +460,83 @@ describe('LogsService', () => {
       });
     });
 
+    it('harus menghitung distribusi tag multi-tag, jumlah bertag/tanpa tag, dan mengurutkan deterministik', async () => {
+      const tagFeature = {
+        id: 'tag-1',
+        name: 'Feature',
+        slug: 'feature',
+        color: 'periwinkle',
+      };
+      const tagBug = {
+        id: 'tag-2',
+        name: 'Bugfix',
+        slug: 'bugfix',
+        color: 'amber',
+      };
+      const tagReview = {
+        id: 'tag-3',
+        name: 'Review',
+        slug: 'review',
+        color: 'sky',
+      };
+
+      mockPrisma.$transaction.mockResolvedValue([
+        12,
+        [
+          {
+            date: new Date('2026-11-02T00:00:00.000Z'),
+            tags: [{ tag: tagFeature }, { tag: tagReview }],
+          },
+          {
+            date: new Date('2026-11-03T00:00:00.000Z'),
+            tags: [{ tag: tagFeature }, { tag: tagBug }],
+          },
+          {
+            date: new Date('2026-11-04T00:00:00.000Z'),
+            tags: [],
+          },
+        ],
+      ]);
+
+      const result = await service.stats(userId, '2026-11');
+
+      expect(result).toEqual({
+        month: '2026-11',
+        totalThisMonth: 3,
+        totalAllTime: 12,
+        loggedDates: ['2026-11-02', '2026-11-03', '2026-11-04'],
+        taggedLogCount: 2,
+        untaggedLogCount: 1,
+        tagDistribution: [
+          {
+            tagId: 'tag-1',
+            name: 'Feature',
+            slug: 'feature',
+            color: 'periwinkle',
+            logCount: 2,
+          },
+          {
+            tagId: 'tag-2',
+            name: 'Bugfix',
+            slug: 'bugfix',
+            color: 'amber',
+            logCount: 1,
+          },
+          {
+            tagId: 'tag-3',
+            name: 'Review',
+            slug: 'review',
+            color: 'sky',
+            logCount: 1,
+          },
+        ],
+      });
+    });
+
     it('harus menangani pergantian tahun pada bulan Desember (12 -> 01 tahun depan)', async () => {
       mockPrisma.$transaction.mockResolvedValue([
         5,
-        [{ date: new Date('2026-12-31T00:00:00.000Z') }],
+        [{ date: new Date('2026-12-31T00:00:00.000Z'), tags: [] }],
       ]);
 
       const result = await service.stats(userId, '2026-12');
@@ -467,6 +555,18 @@ describe('LogsService', () => {
         },
         select: {
           date: true,
+          tags: {
+            select: {
+              tag: {
+                select: {
+                  id: true,
+                  name: true,
+                  slug: true,
+                  color: true,
+                },
+              },
+            },
+          },
         },
         orderBy: {
           date: 'asc',
@@ -487,6 +587,9 @@ describe('LogsService', () => {
         totalThisMonth: 0,
         totalAllTime: 7,
         loggedDates: [],
+        tagDistribution: [],
+        taggedLogCount: 0,
+        untaggedLogCount: 0,
       });
     });
   });

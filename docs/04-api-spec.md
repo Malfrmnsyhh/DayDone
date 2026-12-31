@@ -233,9 +233,22 @@ Response `200`:
   "month": "2026-11",
   "totalThisMonth": 12,
   "totalAllTime": 45,
-  "loggedDates": ["2026-11-01", "2026-11-03", "2026-11-05"]
+  "loggedDates": ["2026-11-01", "2026-11-03", "2026-11-05"],
+  "tagDistribution": [
+    {
+      "tagId": "550e8400-e29b-41d4-a716-446655440000",
+      "name": "Feature",
+      "slug": "feature",
+      "color": "periwinkle",
+      "logCount": 6
+    }
+  ],
+  "taggedLogCount": 10,
+  "untaggedLogCount": 2
 }
 ```
+
+Field tambahan (`tagDistribution`, `taggedLogCount`, `untaggedLogCount`) bersifat aditif dan ter-scope ketat pada pengguna login serta bulan `month`. `tagDistribution` menghitung jumlah logbook berbeda yang memakai tiap tag pada bulan terpilih dan diurutkan deterministik (`logCount` menurun, lalu `name` menaik). Satu logbook dapat memakai lebih dari satu tag.
 
 Error: `400` bila parameter `month` tidak disertakan atau formatnya bukan `YYYY-MM` (misal `2026-13` atau string acak). `401` bila tanpa token atau token kedaluwarsa.
 

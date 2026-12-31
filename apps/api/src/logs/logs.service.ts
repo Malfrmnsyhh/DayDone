@@ -1,4 +1,5 @@
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import type { LogTagDistributionItem, TagColor } from '@daydone/shared';
 import { AttachmentsService } from '../attachments/attachments.service.js';
 import { fromDbDate, toDbDate } from '../common/date.js';
 import { DomainException } from '../common/errors/domain.exception.js';
@@ -185,6 +186,18 @@ export class LogsService {
         },
         select: {
           date: true,
+          tags: {
+            select: {
+              tag: {
+                select: {
+                  id: true,
+                  name: true,
+                  slug: true,
+                  color: true,
+                },
+              },
+            },
+          },
         },
         orderBy: {
           date: 'asc',
@@ -192,11 +205,51 @@ export class LogsService {
       }),
     ]);
 
+    const tagCounts = new Map<string, LogTagDistributionItem>();
+    let taggedLogCount = 0;
+
+    for (const log of monthLogs) {
+      const logTags = log.tags ?? [];
+      const seenInLog = new Set<string>();
+
+      for (const pivot of logTags) {
+        const tag = pivot.tag;
+        if (!tag || seenInLog.has(tag.id)) continue;
+        seenInLog.add(tag.id);
+
+        const existing = tagCounts.get(tag.id);
+        if (existing) {
+          existing.logCount += 1;
+        } else {
+          tagCounts.set(tag.id, {
+            tagId: tag.id,
+            name: tag.name,
+            slug: tag.slug,
+            color: tag.color as TagColor,
+            logCount: 1,
+          });
+        }
+      }
+
+      if (seenInLog.size > 0) {
+        taggedLogCount += 1;
+      }
+    }
+
+    const tagDistribution = Array.from(tagCounts.values()).sort((a, b) => {
+      if (b.logCount !== a.logCount) return b.logCount - a.logCount;
+      const cmp = a.name.localeCompare(b.name, 'id', { sensitivity: 'base' });
+      return cmp !== 0 ? cmp : a.name.localeCompare(b.name);
+    });
+
     return {
       month,
       totalThisMonth: monthLogs.length,
       totalAllTime,
       loggedDates: monthLogs.map((log) => fromDbDate(log.date)),
+      tagDistribution,
+      taggedLogCount,
+      untaggedLogCount: monthLogs.length - taggedLogCount,
     };
   }
 

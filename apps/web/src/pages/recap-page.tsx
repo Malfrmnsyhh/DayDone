@@ -10,6 +10,7 @@ import { CalendarDayStatusModal } from '../components/calendar/calendar-day-stat
 import { MonthStatsCard } from '../components/dashboard/month-stats-card.js';
 import { MonthlyExportCard } from '../components/dashboard/monthly-export-card.js';
 import { DriveBanner } from '../components/drive/drive-banner.js';
+import { RecapVisualSection } from '../components/recap/recap-visual-section.js';
 import { Badge } from '../components/ui/badge.js';
 import { Button, buttonVariants } from '../components/ui/button.js';
 import { Card } from '../components/ui/card.js';
@@ -35,7 +36,12 @@ export function RecapPage() {
   const isAtCurrentMonth = selectedMonth >= currentMonth;
 
   // Berbagi cache TanStack Query ['logs', 'stats', selectedMonth] dengan MonthStatsCard
-  const { data: stats, isLoading: isStatsLoading } = useLogStats(selectedMonth);
+  const {
+    data: stats,
+    isLoading: isStatsLoading,
+    isError: isStatsError,
+    refetch: refetchStats,
+  } = useLogStats(selectedMonth);
   const { data: rawCalendarOverview } = useCalendarOverview(selectedMonth, today);
   const activeOverview = resolveActiveCalendarOverview(rawCalendarOverview);
   const [selectedDateForStatus, setSelectedDateForStatus] = useState<string | null>(
@@ -208,13 +214,24 @@ export function RecapPage() {
         </Card>
       )}
 
-      {/* Statistik + Kalender Kehadiran + Daftar Hari Kosong */}
+      {/* Statistik + Visual Produktivitas + Kalender Kehadiran + Daftar Hari Kosong */}
       <MonthStatsCard
         month={selectedMonth}
         showCalendar
         calendarOverview={activeOverview}
         onSelectCalendarDate={
           activeOverview?.activePeriod ? setSelectedDateForStatus : undefined
+        }
+        afterSummarySlot={
+          <RecapVisualSection
+            month={selectedMonth}
+            today={today}
+            stats={stats}
+            isLoading={isStatsLoading}
+            isError={isStatsError}
+            onRetry={() => refetchStats()}
+            calendarOverview={activeOverview}
+          />
         }
       />
 
