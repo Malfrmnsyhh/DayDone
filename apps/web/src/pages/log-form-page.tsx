@@ -202,9 +202,14 @@ export function LogFormPage() {
   useEffect(() => {
     if (preselectedKey && !preselectAppliedRef.current) {
       preselectAppliedRef.current = true;
-      resetField('tagIds', { defaultValue: preselectedKey.split(',') });
+      const nextIds = preselectedKey.split(',');
+      resetField('tagIds', { defaultValue: nextIds });
+      setValue('tagIds', nextIds, {
+        shouldDirty: false,
+        shouldValidate: false,
+      });
     }
-  }, [preselectedKey, resetField]);
+  }, [preselectedKey, resetField, setValue]);
 
   // Cegah navigasi SPA jika ada perubahan belum tersimpan (memakai ref sinkron agar sukses simpan langsung lolos)
   const blocker = useBlocker(
