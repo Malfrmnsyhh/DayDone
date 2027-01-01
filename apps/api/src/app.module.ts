@@ -17,6 +17,7 @@ import { HealthModule } from './health/health.module.js';
 import { LogsModule } from './logs/logs.module.js';
 import { TagsModule } from './tags/tags.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { ScheduleModule } from './schedule/schedule.module.js';
 import { StorageModule } from './storage/storage.module.js';
 import { AttachmentsModule } from './attachments/attachments.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -68,6 +69,7 @@ const observeImports = hasObserveKeys
     LogsModule,
     TagsModule,
     CalendarModule,
+    ScheduleModule,
     StorageModule,
     AttachmentsModule,
     UsersModule,

@@ -20,6 +20,8 @@ export const ErrorCode = {
   CALENDAR_DATE_OUT_OF_PERIOD: 'CALENDAR_DATE_OUT_OF_PERIOD',
   CALENDAR_DAY_STATUS_NOT_FOUND: 'CALENDAR_DAY_STATUS_NOT_FOUND',
   CALENDAR_NO_ACTIVE_PERIOD: 'CALENDAR_NO_ACTIVE_PERIOD',
+  SCHEDULE_EVENT_NOT_FOUND: 'SCHEDULE_EVENT_NOT_FOUND',
+  SCHEDULE_TAG_NOT_FOUND: 'SCHEDULE_TAG_NOT_FOUND',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -63,6 +65,10 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
     'Status khusus untuk tanggal tersebut tidak ditemukan.',
   [ErrorCode.CALENDAR_NO_ACTIVE_PERIOD]:
     'Belum ada periode magang aktif. Buat atau aktifkan periode terlebih dahulu.',
+  [ErrorCode.SCHEDULE_EVENT_NOT_FOUND]:
+    'Jadwal kegiatan tidak ditemukan.',
+  [ErrorCode.SCHEDULE_TAG_NOT_FOUND]:
+    'Satu atau lebih tag jadwal tidak ditemukan.',
 };
 
 /**
