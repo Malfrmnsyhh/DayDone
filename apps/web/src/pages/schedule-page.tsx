@@ -13,6 +13,7 @@ import { ScheduleAgendaView } from '../components/schedule/schedule-agenda-view.
 import { ScheduleEventDetailModal } from '../components/schedule/schedule-event-detail-modal.js';
 import { ScheduleEventFormModal } from '../components/schedule/schedule-event-form-modal.js';
 import { groupSegmentsByDate } from '../components/schedule/schedule-layout.js';
+import { ScheduleWeekView } from '../components/schedule/schedule-week-view.js';
 import { Button } from '../components/ui/button.js';
 import { cn } from '../lib/cn.js';
 import { getTodayLocalDateString } from '../lib/date.js';
@@ -299,7 +300,26 @@ export function SchedulePage() {
         />
       )}
 
-      {!isLoading && !isError && (
+      {!isLoading && !isError && effectiveView === 'week' && (
+        <ScheduleWeekView
+          weekDates={visibleDates}
+          segmentsByDate={segmentsByDate}
+          today={today}
+          selectedDate={urlState.date}
+          timeZone={timeZone}
+          hasEvents={events.length > 0}
+          hasActiveFilters={hasActiveFilters}
+          getDayContext={getDayContext}
+          onSelectDate={(date) => updateUrlState({ date })}
+          onSelectEvent={setDetailEvent}
+          onSlotClick={(date, startTime, endTime) =>
+            openCreateModal(date, startTime, endTime)
+          }
+          onClearFilters={clearFilters}
+        />
+      )}
+
+      {!isLoading && !isError && effectiveView !== 'week' && (
         <ScheduleAgendaView
           dates={visibleDates}
           segmentsByDate={segmentsByDate}
