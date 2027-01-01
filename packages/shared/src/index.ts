@@ -17,4 +17,5 @@ export * from './schemas/calendar.schema.js';
 export * from './calendar.js';
 export * from './types/recap-visuals.types.js';
 export * from './recap-visuals.js';
-
+export * from './types/schedule.types.js';
+export * from './schemas/schedule.schema.js';
