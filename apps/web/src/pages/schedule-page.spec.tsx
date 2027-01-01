@@ -55,6 +55,7 @@ const ACTIVE_CALENDAR_OVERVIEW: CalendarOverview = {
   todayStatus: {
     date: '2027-01-05',
     inPeriod: true,
+    isRoutineWorkday: true,
     isRequired: false,
     kind: 'EXEMPT_STATUS',
     status: 'HOLIDAY',
