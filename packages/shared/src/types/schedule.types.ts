@@ -1,9 +1,9 @@
 import type { TagSummary } from "./tag.types.js";
 
 export const SCHEDULE_EVENT_STATUSES = [
-    'SCHEDULED',
-    'DONE',
-    'CANCELED'
+  'SCHEDULED',
+  'DONE',
+  'CANCELLED',
 ] as const;
 
 export type ScheduleEventStatus = (typeof SCHEDULE_EVENT_STATUSES)[number];

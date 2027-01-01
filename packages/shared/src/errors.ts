@@ -66,9 +66,9 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   [ErrorCode.CALENDAR_NO_ACTIVE_PERIOD]:
     'Belum ada periode magang aktif. Buat atau aktifkan periode terlebih dahulu.',
   [ErrorCode.SCHEDULE_EVENT_NOT_FOUND]:
-    'Jadwal kegiatan tidak ditemukan',
+    'Jadwal kegiatan tidak ditemukan.',
   [ErrorCode.SCHEDULE_TAG_NOT_FOUND]:
-    'Satu atau Lebih tag jadwal tidak ditemukan'
+    'Satu atau lebih tag jadwal tidak ditemukan.',
 };
 
 /**
