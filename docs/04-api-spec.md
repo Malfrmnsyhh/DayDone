@@ -53,6 +53,8 @@ Error validasi (`400`) mengembalikan `message` berupa array:
 | `TAG_NAME_CONFLICT` | 409 | Slug tag sudah dipakai tag lain milik pengguna yang sama | Minta nama lain |
 | `TAG_LIMIT_REACHED` | 409 | Pengguna sudah punya 30 tag | Minta hapus tag yang tidak dipakai |
 | `TAG_NOT_FOUND` | 404 | Tag tidak ada atau bukan milik pengguna (termasuk `tagIds` pada logbook) | Muat ulang daftar tag |
+| `SCHEDULE_EVENT_NOT_FOUND` | 404 | Jadwal kegiatan tidak ada atau bukan milik pengguna | Muat ulang daftar jadwal |
+| `SCHEDULE_TAG_NOT_FOUND` | 404 | Satu atau lebih `tagIds` jadwal tidak ada atau bukan milik pengguna | Muat ulang daftar tag |
 
 ### Paginasi
 
@@ -375,6 +377,91 @@ Dipakai saat `POST /logs` tanpa `tagIds` dan `PATCH /logs/:id` dengan `autoTag: 
 3. Urutan: hashtag, lalu posisi kemunculan pertama di teks, lalu urutan tag. ID unik, maksimal 5 tag per logbook.
 
 ---
+
+---
+
+## 5c. Schedule (Jadwal Kegiatan)
+
+Jadwal kegiatan terencana pada tanggal dan jam tertentu milik pengguna, terpisah dari domain Kalender Magang (`calendar`). Semua endpoint memakai JWT guard global dan ter-scope ketat ke `userId`; jadwal milik pengguna lain selalu dibalas `404 SCHEDULE_EVENT_NOT_FOUND`. Jadwal yang saling tumpang tindih **diizinkan** oleh backend (peringatan konflik merupakan tanggung jawab UI tahap berikutnya).
+
+### Objek `ScheduleEvent`
+
+```json
+{
+  "id": "9f2a...",
+  "title": "Daily Standup Tim Backend",
+  "description": "Sinkronisasi progres sprint dan blocker API",
+  "location": "Google Meet / Ruang Rapat 2",
+  "startAt": "2026-11-10T02:00:00.000Z",
+  "endAt": "2026-11-10T03:00:00.000Z",
+  "timezone": "Asia/Jakarta",
+  "allDay": false,
+  "status": "SCHEDULED",
+  "reminderMinutes": 15,
+  "tags": [
+    { "id": "3333...", "name": "Backend", "slug": "backend", "color": "amber" }
+  ],
+  "createdAt": "2026-11-01T08:00:00.000Z",
+  "updatedAt": "2026-11-01T08:00:00.000Z"
+}
+```
+
+- `startAt` dan `endAt` disimpan dan dikembalikan sebagai ISO 8601 UTC (`timestamptz`), sedangkan nama zona waktu IANA pengguna disimpan terpisah di `timezone`.
+- `status` ∈ `SCHEDULED | DONE | CANCELLED`.
+- `tags` selalu dikembalikan terurut deterministik berdasarkan `name` menaik.
+
+### `GET /schedule/events`
+
+Mengambil daftar jadwal milik pengguna yang **beririsan (overlap)** dengan rentang waktu (`startAt < to` dan `endAt > from`), sehingga jadwal yang melintasi batas minggu/bulan tetap muncul. Diurutkan deterministik berdasarkan `startAt` menaik, lalu `createdAt` menaik, lalu `id` menaik.
+
+| Query Param | Tipe | Aturan |
+|---|---|---|
+| `from` | string, wajib | ISO 8601 datetime dengan offset/timezone; harus `< to` |
+| `to` | string, wajib | ISO 8601 datetime dengan offset/timezone; rentang maksimal **62 hari** dari `from` |
+| `status` | enum, opsional | `SCHEDULED` \| `DONE` \| `CANCELLED` |
+| `tagId` | UUID, opsional | Filter jadwal yang terhubung dengan tag tertentu |
+
+Response `200`: array `ScheduleEvent`. Error: `400`, `401`.
+
+### `POST /schedule/events`
+
+Membuat jadwal kegiatan baru beserta relasi tag secara transaksional.
+
+| Field | Aturan |
+|---|---|
+| `title` | wajib, di-trim, 1–120 karakter |
+| `description` | opsional, di-trim, nullable, maks. 2.000 karakter; string kosong menjadi `null` |
+| `location` | opsional, di-trim, nullable, maks. 200 karakter; string kosong menjadi `null` |
+| `startAt`, `endAt` | wajib, ISO 8601 datetime dengan offset/timezone; `endAt > startAt`; durasi maksimal **31 hari** |
+| `timezone` | opsional, nama zona waktu IANA valid (mis. `Asia/Jakarta`), default `Asia/Jakarta` (offset mentah seperti `+07:00` ditolak) |
+| `allDay` | opsional, boolean, default `false` (frontend tetap mengirim batas `startAt`/`endAt` eksplisit) |
+| `tagIds` | opsional, array UUID unik, maks. 10 tag, default `[]` (duplikat ditolak `400`; seluruh tag harus milik pengguna) |
+| `reminderMinutes` | opsional, integer nullable `0–10.080` menit (maks. 7 hari; tahap ini hanya disimpan, belum mengirim notifikasi) |
+
+Response `201`: objek `ScheduleEvent`. Error: `400`, `401`, `404 SCHEDULE_TAG_NOT_FOUND` (transaksi di-rollback penuh tanpa data parsial).
+
+### `GET /schedule/events/:id`
+
+Mengambil detail satu jadwal milik pengguna. Response `200`: objek `ScheduleEvent`. Error: `400` (non-UUID), `401`, `404 SCHEDULE_EVENT_NOT_FOUND`.
+
+### `PATCH /schedule/events/:id`
+
+Memperbarui sebagian field jadwal (minimal satu field wajib diisi).
+
+- Bila hanya salah satu dari `startAt` atau `endAt` yang dikirim, server memvalidasi pasangan waktu final terhadap data tersimpan (`endAt > startAt` dan durasi ≤ 31 hari).
+- Bila `tagIds` dikirim, seluruh relasi tag lama diganti dalam transaksi yang sama (`[]` menghapus semua tag); bila `tagIds` tidak dikirim, relasi tag lama dipertahankan.
+
+Response `200`: objek `ScheduleEvent`. Error: `400`, `401`, `404 SCHEDULE_EVENT_NOT_FOUND`, `404 SCHEDULE_TAG_NOT_FOUND`.
+
+### `PATCH /schedule/events/:id/status`
+
+Mengubah status jadwal saja. Request: `{ "status": "SCHEDULED" | "DONE" | "CANCELLED" }`.
+
+Response `200`: objek `ScheduleEvent`. Error: `400`, `401`, `404 SCHEDULE_EVENT_NOT_FOUND`.
+
+### `DELETE /schedule/events/:id`
+
+Menghapus jadwal kegiatan beserta seluruh baris pivot di `schedule_event_tags` secara cascade. Response `204`. Error: `400`, `401`, `404 SCHEDULE_EVENT_NOT_FOUND`.
 
 ## 6. Attachments
 
