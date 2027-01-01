@@ -2,18 +2,32 @@ import {
   DEFAULT_SCHEDULE_TIMEZONE,
   type ScheduleEvent,
 } from '@daydone/shared';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import {
+  resolveActiveCalendarOverview,
+  useCalendarDayStatuses,
+  useCalendarOverview,
+} from '../api/calendar.js';
 import { useScheduleEvents } from '../api/schedule.js';
 import { useTags } from '../api/tags.js';
 import { ErrorState } from '../components/common/error-state.js';
 import { ListSkeleton } from '../components/common/loading-skeleton.js';
 import { ScheduleAgendaView } from '../components/schedule/schedule-agenda-view.js';
+import { resolveScheduleDayCalendarContext } from '../components/schedule/schedule-calendar-context.js';
 import { ScheduleEventDetailModal } from '../components/schedule/schedule-event-detail-modal.js';
 import { ScheduleEventFormModal } from '../components/schedule/schedule-event-form-modal.js';
 import { groupSegmentsByDate } from '../components/schedule/schedule-layout.js';
+import { ScheduleMonthView } from '../components/schedule/schedule-month-view.js';
+import { ScheduleSidebarPanel } from '../components/schedule/schedule-sidebar-panel.js';
 import { ScheduleWeekView } from '../components/schedule/schedule-week-view.js';
+import { Badge } from '../components/ui/badge.js';
 import { Button } from '../components/ui/button.js';
 import { cn } from '../lib/cn.js';
 import { getTodayLocalDateString } from '../lib/date.js';
@@ -60,6 +74,7 @@ export function SchedulePage() {
   const [isMobileViewport, setIsMobileViewport] = useState<boolean>(
     isCompactViewport,
   );
+  const [isMobilePanelOpen, setIsMobilePanelOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -100,6 +115,7 @@ export function SchedulePage() {
     [urlState, setSearchParams],
   );
 
+  // Di layar kecil, tampilan Minggu dialihkan otomatis ke Agenda yang nyaman tanpa grid 7 kolom sempit
   const effectiveView: ScheduleViewMode =
     isMobileViewport && urlState.view === 'week' ? 'agenda' : urlState.view;
 
@@ -108,13 +124,16 @@ export function SchedulePage() {
     [effectiveView, urlState.date, timeZone],
   );
 
+  const monthGrid = useMemo(
+    () => getSixWeekMonthGrid(urlState.date),
+    [urlState.date],
+  );
+
   const visibleDates = useMemo(() => {
     if (effectiveView === 'week') return getMondayWeekDates(urlState.date);
-    if (effectiveView === 'month') {
-      return getSixWeekMonthGrid(urlState.date).dates;
-    }
+    if (effectiveView === 'month') return monthGrid.dates;
     return getAgendaRangeDates(urlState.date, AGENDA_RANGE_DAYS);
-  }, [effectiveView, urlState.date]);
+  }, [effectiveView, urlState.date, monthGrid.dates]);
 
   const {
     data: events = [],
@@ -134,12 +153,55 @@ export function SchedulePage() {
     [tagsData],
   );
 
+  // Overlay Kalender Magang (opsional & informatif — bila gagal / tanpa periode aktif, halaman tetap normal)
+  const visibleMonth = urlState.date.slice(0, 7);
+  const { data: rawCalendarOverview } = useCalendarOverview(
+    visibleMonth,
+    today,
+  );
+  const activeCalendarOverview = resolveActiveCalendarOverview(
+    rawCalendarOverview,
+  );
+  const { data: rangeDayStatuses } = useCalendarDayStatuses(
+    queryRange.startDate,
+    queryRange.endDate,
+    { enabled: Boolean(activeCalendarOverview) },
+  );
+
+  const getDayContext = useCallback(
+    (date: string) =>
+      resolveScheduleDayCalendarContext(
+        date,
+        activeCalendarOverview,
+        rangeDayStatuses,
+      ),
+    [activeCalendarOverview, rangeDayStatuses],
+  );
+
   const segmentsByDate = useMemo(
     () => groupSegmentsByDate(events, visibleDates, timeZone),
     [events, visibleDates, timeZone],
   );
 
+  const eventDatesWithItems = useMemo(() => {
+    const set = new Set<string>();
+    for (const [date, list] of segmentsByDate) {
+      if (list.length > 0) set.add(date);
+    }
+    return set;
+  }, [segmentsByDate]);
+
+  const selectedDateSegments = useMemo(
+    () => segmentsByDate.get(urlState.date) ?? [],
+    [segmentsByDate, urlState.date],
+  );
+
   const [detailEvent, setDetailEvent] = useState<ScheduleEvent | null>(null);
+  const activeDetailEvent = useMemo(() => {
+    if (!detailEvent) return null;
+    return events.find((item) => item.id === detailEvent.id) ?? detailEvent;
+  }, [detailEvent, events]);
+
   const [formState, setFormState] = useState<FormModalState>({
     isOpen: false,
     mode: 'create',
@@ -164,17 +226,20 @@ export function SchedulePage() {
     [],
   );
 
-  const openEditModal = useCallback((event: ScheduleEvent) => {
-    setDetailEvent(null);
-    setFormState({
-      isOpen: true,
-      mode: 'edit',
-      event,
-      date: urlState.date,
-      startTime: '09:00',
-      endTime: '10:00',
-    });
-  }, [urlState.date]);
+  const openEditModal = useCallback(
+    (event: ScheduleEvent) => {
+      setDetailEvent(null);
+      setFormState({
+        isOpen: true,
+        mode: 'edit',
+        event,
+        date: urlState.date,
+        startTime: '09:00',
+        endTime: '10:00',
+      });
+    },
+    [urlState.date],
+  );
 
   const closeFormModal = useCallback(() => {
     setFormState((prev) => ({ ...prev, isOpen: false }));
@@ -185,16 +250,37 @@ export function SchedulePage() {
     [effectiveView, urlState.date],
   );
 
-  const hasActiveFilters = Boolean(urlState.tagId || urlState.status);
+  const activeFilterCount =
+    (urlState.tagId ? 1 : 0) + (urlState.status ? 1 : 0);
+  const hasActiveFilters = activeFilterCount > 0;
+
   const clearFilters = useCallback(
     () => updateUrlState({ tagId: undefined, status: undefined }),
     [updateUrlState],
   );
 
-  const getDayContext = useCallback(() => null, []);
+  const sidebarProps = {
+    today,
+    selectedDate: urlState.date,
+    timeZone,
+    tags: userTags,
+    selectedTagId: urlState.tagId,
+    selectedStatus: urlState.status,
+    eventDatesWithItems,
+    selectedDateSegments,
+    getDayContext,
+    onSelectDate: (date: string) => updateUrlState({ date }),
+    onSelectTag: (tagId?: string) => updateUrlState({ tagId }),
+    onSelectStatus: (status?: ScheduleUrlState['status']) =>
+      updateUrlState({ status }),
+    onClearFilters: clearFilters,
+    onSelectEvent: setDetailEvent,
+    onAddAtDate: (date: string) => openCreateModal(date),
+  };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      {/* Header Halaman */}
       <header className="flex flex-col gap-4 border-b border-border-subtle pb-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -212,14 +298,16 @@ export function SchedulePage() {
             variant="primary"
             size="md"
             onClick={() => openCreateModal(urlState.date)}
+            className="self-start sm:self-auto"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>Tambah Jadwal</span>
           </Button>
         </div>
 
+        {/* Kontrol Navigasi Rentang & Pilihan View */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             <div className="inline-flex items-center rounded-pill border border-border-default bg-card p-1">
               <button
                 type="button"
@@ -262,78 +350,151 @@ export function SchedulePage() {
             </p>
           </div>
 
-          <div
-            role="group"
-            aria-label="Pilih tampilan jadwal"
-            className="inline-flex items-center rounded-pill border border-border-default bg-card p-1"
-          >
-            {VIEW_TABS.map((tab) => {
-              const isSelected = urlState.view === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => updateUrlState({ view: tab.id })}
-                  className={cn(
-                    'min-h-[36px] cursor-pointer rounded-pill px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent',
-                    isSelected
-                      ? 'bg-selected-bg text-selected-ink shadow-2xs'
-                      : 'text-secondary hover:bg-surface-subtle hover:text-primary',
-                  )}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Tombol buka/tutup Kalender Mini & Filter di mobile/tablet (< lg) */}
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              aria-expanded={isMobilePanelOpen}
+              aria-controls="mobile-schedule-panel"
+              onClick={() => setIsMobilePanelOpen((prev) => !prev)}
+              className="lg:hidden"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Kalender &amp; Filter</span>
+              {activeFilterCount > 0 && (
+                <Badge
+                  variant="periwinkle"
+                  className="px-1.5 py-0 text-[10px] tabular-nums"
                 >
-                  {tab.label}
-                </button>
-              );
-            })}
+                  {activeFilterCount}
+                </Badge>
+              )}
+            </Button>
+
+            <div
+              role="group"
+              aria-label="Pilih tampilan jadwal"
+              className="inline-flex items-center rounded-pill border border-border-default bg-card p-1"
+            >
+              {VIEW_TABS.map((tab) => {
+                const isSelected = effectiveView === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => updateUrlState({ view: tab.id })}
+                    className={cn(
+                      'min-h-[36px] cursor-pointer rounded-pill px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent',
+                      isSelected
+                        ? 'bg-selected-bg text-selected-ink shadow-2xs'
+                        : 'text-secondary hover:bg-surface-subtle hover:text-primary',
+                    )}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
+
+        {isMobileViewport && urlState.view === 'week' && (
+          <p className="text-xs text-muted">
+            Pada layar kecil, tampilan Agenda digunakan otomatis agar daftar jadwal
+            tetap nyaman dibaca tanpa grid sempit.
+          </p>
+        )}
       </header>
 
-      {isLoading && <ListSkeleton count={4} label="Memuat jadwal kegiatan..." />}
-
-      {isError && (
-        <ErrorState
-          title="Gagal Memuat Jadwal"
-          message="Tidak dapat mengambil daftar jadwal untuk rentang ini. Silakan coba muat ulang."
-          onRetry={() => refetch()}
-        />
+      {/* Panel Mobile Collapsible (< lg): Kalender Mini & Filter */}
+      {isMobilePanelOpen && (
+        <div id="mobile-schedule-panel" className="lg:hidden">
+          <ScheduleSidebarPanel {...sidebarProps} />
+        </div>
       )}
 
-      {!isLoading && !isError && effectiveView === 'week' && (
-        <ScheduleWeekView
-          weekDates={visibleDates}
-          segmentsByDate={segmentsByDate}
-          today={today}
-          selectedDate={urlState.date}
-          timeZone={timeZone}
-          hasEvents={events.length > 0}
-          hasActiveFilters={hasActiveFilters}
-          getDayContext={getDayContext}
-          onSelectDate={(date) => updateUrlState({ date })}
-          onSelectEvent={setDetailEvent}
-          onSlotClick={(date, startTime, endTime) =>
-            openCreateModal(date, startTime, endTime)
-          }
-          onClearFilters={clearFilters}
-        />
-      )}
+      {/* Komposisi Utama Desktop (Panel Kiri 296px + View Aktif di Kanan) */}
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+        <aside
+          aria-label="Kalender mini dan filter jadwal"
+          className="hidden lg:block lg:w-[296px] lg:shrink-0"
+        >
+          <ScheduleSidebarPanel {...sidebarProps} />
+        </aside>
 
-      {!isLoading && !isError && effectiveView !== 'week' && (
-        <ScheduleAgendaView
-          dates={visibleDates}
-          segmentsByDate={segmentsByDate}
-          today={today}
-          selectedDate={urlState.date}
-          timeZone={timeZone}
-          rangeLabel={rangeLabel}
-          getDayContext={getDayContext}
-          hasActiveFilters={hasActiveFilters}
-          onSelectEvent={setDetailEvent}
-          onAddAtDate={(date) => openCreateModal(date)}
-          onClearFilters={clearFilters}
-        />
-      )}
+        <div className="min-w-0 flex-1 space-y-4">
+          {isLoading && (
+            <ListSkeleton count={4} label="Memuat jadwal kegiatan..." />
+          )}
+
+          {isError && (
+            <ErrorState
+              title="Gagal Memuat Jadwal"
+              message="Tidak dapat mengambil daftar jadwal untuk rentang ini. Silakan coba muat ulang."
+              onRetry={() => refetch()}
+            />
+          )}
+
+          {!isLoading && !isError && effectiveView === 'week' && (
+            <ScheduleWeekView
+              weekDates={visibleDates}
+              segmentsByDate={segmentsByDate}
+              today={today}
+              selectedDate={urlState.date}
+              timeZone={timeZone}
+              hasEvents={events.length > 0}
+              hasActiveFilters={hasActiveFilters}
+              getDayContext={getDayContext}
+              onSelectDate={(date) => updateUrlState({ date })}
+              onSelectEvent={setDetailEvent}
+              onSlotClick={(date, startTime, endTime) =>
+                openCreateModal(date, startTime, endTime)
+              }
+              onClearFilters={clearFilters}
+            />
+          )}
+
+          {!isLoading && !isError && effectiveView === 'month' && (
+            <ScheduleMonthView
+              month={monthGrid.month}
+              dates={monthGrid.dates}
+              segmentsByDate={segmentsByDate}
+              today={today}
+              selectedDate={urlState.date}
+              timeZone={timeZone}
+              hasEvents={events.length > 0}
+              hasActiveFilters={hasActiveFilters}
+              getDayContext={getDayContext}
+              onSelectDate={(date) => updateUrlState({ date })}
+              onOpenDateAgenda={(date) =>
+                updateUrlState({ view: 'agenda', date })
+              }
+              onSelectEvent={setDetailEvent}
+              onAddAtDate={(date) => openCreateModal(date)}
+              onClearFilters={clearFilters}
+            />
+          )}
+
+          {!isLoading && !isError && effectiveView === 'agenda' && (
+            <ScheduleAgendaView
+              dates={visibleDates}
+              segmentsByDate={segmentsByDate}
+              today={today}
+              selectedDate={urlState.date}
+              timeZone={timeZone}
+              rangeLabel={rangeLabel}
+              getDayContext={getDayContext}
+              hasActiveFilters={hasActiveFilters}
+              onSelectEvent={setDetailEvent}
+              onAddAtDate={(date) => openCreateModal(date)}
+              onClearFilters={clearFilters}
+            />
+          )}
+        </div>
+      </div>
 
       <ScheduleEventFormModal
         isOpen={formState.isOpen}
@@ -349,7 +510,7 @@ export function SchedulePage() {
       />
 
       <ScheduleEventDetailModal
-        event={detailEvent}
+        event={activeDetailEvent}
         availableTags={userTags}
         today={today}
         onClose={() => setDetailEvent(null)}
