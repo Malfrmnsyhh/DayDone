@@ -2,6 +2,7 @@ import {
   createLogSchema,
   MAX_ATTACHMENTS,
   MAX_DESCRIPTION_LENGTH,
+  MAX_TAGS_PER_LOG,
   type CreateLogDto,
 } from '@daydone/shared';
 import {
@@ -19,6 +20,7 @@ import { useForm } from 'react-hook-form';
 import {
   Link,
   useBlocker,
+  useLocation,
   useNavigate,
   useParams,
   useSearchParams,
@@ -33,6 +35,7 @@ import { ConfirmModal } from '../components/common/confirm-modal.js';
 import { DetailSkeleton } from '../components/common/loading-skeleton.js';
 import { NotFoundState } from '../components/common/not-found-state.js';
 import { DriveBanner } from '../components/drive/drive-banner.js';
+import type { LogbookDraftFromSchedule } from '../components/schedule/schedule-layout.js';
 import { TagPicker } from '../components/tags/tag-picker.js';
 import { Badge } from '../components/ui/badge.js';
 import { Button, buttonVariants } from '../components/ui/button.js';
@@ -49,10 +52,39 @@ function sameTagIds(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((id, i) => id === b[i]);
 }
 
+function parseScheduleDraftFromLocationState(
+  state: unknown,
+): LogbookDraftFromSchedule | null {
+  if (!state || typeof state !== 'object' || !('scheduleDraft' in state)) {
+    return null;
+  }
+  const candidate = (state as { scheduleDraft?: unknown }).scheduleDraft;
+  if (!candidate || typeof candidate !== 'object') return null;
+  const draft = candidate as Partial<LogbookDraftFromSchedule>;
+  if (
+    typeof draft.date !== 'string' ||
+    typeof draft.description !== 'string' ||
+    !Array.isArray(draft.tagIds) ||
+    typeof draft.sourceEventTitle !== 'string'
+  ) {
+    return null;
+  }
+  return {
+    date: draft.date,
+    description: draft.description,
+    tagIds: draft.tagIds.filter((item): item is string => typeof item === 'string'),
+    sourceEventId:
+      typeof draft.sourceEventId === 'string' ? draft.sourceEventId : '',
+    sourceEventTitle: draft.sourceEventTitle,
+    dateClampedToToday: Boolean(draft.dateClampedToToday),
+  };
+}
+
 export function LogFormPage() {
   const { id } = useParams<{ id: string }>();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
   const today = getTodayLocalDateString();
   const yesterday = shiftLocalDateString(today, -1);
@@ -63,8 +95,13 @@ export function LogFormPage() {
   const descHintId = useId();
   const descErrorId = useId();
 
-  // Tanggal awal dari query ?date=YYYY-MM-DD (validasi kalender nyata & tidak melebihi hari ini), hanya di mode buat
-  const requestedDate = searchParams.get('date');
+  // Draft opsional dari tombol "Buat Logbook" pada jadwal selesai (hanya mode buat; tidak pernah auto-save)
+  const scheduleDraft = !isEdit
+    ? parseScheduleDraftFromLocationState(location.state)
+    : null;
+
+  // Tanggal awal dari draft jadwal atau query ?date=YYYY-MM-DD (validasi kalender nyata & tidak melebihi hari ini)
+  const requestedDate = scheduleDraft?.date ?? searchParams.get('date');
   const initialDate =
     !isEdit &&
     requestedDate &&
@@ -103,12 +140,18 @@ export function LogFormPage() {
   const { data: tagsData, isLoading: isTagsLoading } = useTags();
   const userTags = Array.isArray(tagsData) ? tagsData : [];
 
-  // Pre-select awal dari ?tagId= (hanya mode buat, hanya bila ID ada di daftar tag user)
+  // Pre-select awal dari draft jadwal selesai atau ?tagId= (hanya mode buat, hanya ID tag yang masih tersedia)
   const requestedTagId = searchParams.get('tagId');
-  const preselectedTagId =
-    !isEdit && requestedTagId && userTags.some((tag) => tag.id === requestedTagId)
-      ? requestedTagId
-      : null;
+  const availableUserTagIds = new Set(userTags.map((tag) => tag.id));
+  const preselectedTagIds = !isEdit
+    ? scheduleDraft && scheduleDraft.tagIds.length > 0
+      ? scheduleDraft.tagIds
+          .filter((tagId) => availableUserTagIds.has(tagId))
+          .slice(0, MAX_TAGS_PER_LOG)
+      : requestedTagId && availableUserTagIds.has(requestedTagId)
+        ? [requestedTagId]
+        : []
+    : [];
 
   const {
     register,
@@ -122,7 +165,7 @@ export function LogFormPage() {
     resolver: zodResolver(createLogSchema),
     defaultValues: {
       date: initialDate,
-      description: '',
+      description: scheduleDraft?.description ?? '',
       tagIds: [],
     },
   });
@@ -148,19 +191,20 @@ export function LogFormPage() {
     }
   }, [isEdit, detailLog, reset]);
 
-  // Pre-select ?tagId= sebagai nilai AWAL (bukan perubahan) agar form tidak langsung kotor
+  // Pre-select draft jadwal / ?tagId= sebagai nilai AWAL (bukan perubahan) agar form tidak langsung kotor
   const preselectAppliedRef = useRef(false);
+  const preselectedKey = preselectedTagIds.join(',');
   // Dicatat saat render (bukan di efek): efek anak (TagPicker) berjalan lebih dulu daripada
   // efek induk, sehingga nilai awal harus sudah siap sebelum sinkronisasi pertamanya.
-  if (preselectedTagId && !preselectAppliedRef.current) {
-    defaultTagIdsRef.current = [preselectedTagId];
+  if (preselectedTagIds.length > 0 && !preselectAppliedRef.current) {
+    defaultTagIdsRef.current = preselectedTagIds;
   }
   useEffect(() => {
-    if (preselectedTagId && !preselectAppliedRef.current) {
+    if (preselectedKey && !preselectAppliedRef.current) {
       preselectAppliedRef.current = true;
-      resetField('tagIds', { defaultValue: [preselectedTagId] });
+      resetField('tagIds', { defaultValue: preselectedKey.split(',') });
     }
-  }, [preselectedTagId, resetField]);
+  }, [preselectedKey, resetField]);
 
   // Cegah navigasi SPA jika ada perubahan belum tersimpan (memakai ref sinkron agar sukses simpan langsung lolos)
   const blocker = useBlocker(
@@ -308,6 +352,25 @@ export function LogFormPage() {
           radius="bento"
           className="p-6 sm:p-7 lg:col-span-7"
         >
+          {/* Banner informatif saat form diisi dari draft jadwal selesai */}
+          {scheduleDraft && (
+            <div
+              role="status"
+              className="mb-5 rounded-ds-md border border-bento-periwinkle-border bg-bento-periwinkle/60 px-4 py-3 text-xs text-bento-periwinkle-ink"
+            >
+              <p className="font-bold">
+                Draft diisi dari jadwal selesai: {scheduleDraft.sourceEventTitle}
+              </p>
+              <p className="mt-0.5 leading-relaxed opacity-90">
+                Tinjau dan ubah isi catatan sesuai kebutuhan, lalu klik Simpan
+                Logbook.
+                {scheduleDraft.dateClampedToToday
+                  ? ' Tanggal diselaraskan ke hari ini karena jadwal berada di masa depan.'
+                  : ''}
+              </p>
+            </div>
+          )}
+
           {/* Alert Error Konflik 409 atau Error Umum (Komponen 07A) */}
           {generalError && (
             <div
@@ -482,9 +545,9 @@ export function LogFormPage() {
               <TagPicker
                 tags={userTags}
                 value={tagIdsValue}
-                mode={isEdit ? 'manual' : 'auto'}
+                mode={isEdit || Boolean(scheduleDraft) ? 'manual' : 'auto'}
                 description={descriptionValue}
-                initialManualIds={preselectedTagId ? [preselectedTagId] : []}
+                initialManualIds={preselectedTagIds}
                 onChange={(ids) =>
                   // shouldDirty hanya bila berbeda dari nilai awal: sinkronisasi awal
                   // TagPicker (pre-select ?tagId=) bukan perubahan dari pengguna.
