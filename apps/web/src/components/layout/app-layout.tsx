@@ -2,6 +2,7 @@ import type { DriveStatus } from '@daydone/shared';
 import {
   BarChart3,
   BookOpen,
+  CalendarDays,
   Home,
   LogOut,
   Menu,
@@ -16,7 +17,13 @@ import { cn } from '../../lib/cn.js';
 import { BrandMark } from '../ui/brand-mark.js';
 import { UserAvatar } from '../user-avatar.js';
 
-export type NavItemId = 'home' | 'logs' | 'recap' | 'tags' | 'settings';
+export type NavItemId =
+  | 'home'
+  | 'schedule'
+  | 'logs'
+  | 'recap'
+  | 'tags'
+  | 'settings';
 
 interface NavItem {
   id: NavItemId;
@@ -31,6 +38,12 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Beranda',
     to: '/',
     icon: Home,
+  },
+  {
+    id: 'schedule',
+    label: 'Jadwal',
+    to: '/schedule',
+    icon: CalendarDays,
   },
   {
     id: 'logs',
@@ -70,6 +83,9 @@ export function getActiveNavId(pathname: string): NavItemId {
   }
   if (pathname === '/logs' || pathname.startsWith('/logs/')) {
     return 'logs';
+  }
+  if (pathname === '/schedule' || pathname.startsWith('/schedule/')) {
+    return 'schedule';
   }
   return 'home';
 }

@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { lazy, Suspense } from 'react';
 import {
   createBrowserRouter,
   Navigate,
@@ -6,6 +7,7 @@ import {
   type RouteObject,
 } from 'react-router-dom';
 import { AuthProvider } from './auth/auth-context.js';
+import { ListSkeleton } from './components/common/loading-skeleton.js';
 import { AppLayout } from './components/layout/app-layout.js';
 import { ProtectedRoute } from './components/protected-route.js';
 import { PublicRoute } from './components/public-route.js';
@@ -19,6 +21,12 @@ import { SettingsPage } from './pages/settings-page.js';
 import { TagDetailPage } from './pages/tag-detail-page.js';
 import { TagsPage } from './pages/tags-page.js';
 import { ThemeProvider } from './theme/theme-context.js';
+
+const SchedulePage = lazy(() =>
+  import('./pages/schedule-page.js').then((mod) => ({
+    default: mod.SchedulePage,
+  })),
+);
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -43,6 +51,18 @@ export const appRoutes: RouteObject[] = [
         element: <AppLayout />,
         children: [
           { path: '/', element: <DashboardPage /> },
+          {
+            path: '/schedule',
+            element: (
+              <Suspense
+                fallback={
+                  <ListSkeleton count={4} label="Memuat halaman Jadwal..." />
+                }
+              >
+                <SchedulePage />
+              </Suspense>
+            ),
+          },
           { path: '/logs', element: <LogsPage /> },
           { path: '/logs/new', element: <LogFormPage /> },
           { path: '/logs/:id', element: <LogDetailPage /> },
