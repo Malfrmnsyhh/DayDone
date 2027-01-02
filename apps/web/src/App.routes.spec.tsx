@@ -36,6 +36,7 @@ describe('App routing & legacy bookmark redirects', () => {
     window.scrollTo = vi.fn();
     stubApi({
       'GET /tags': () => res([]),
+      'GET /schedule/events': () => res([]),
       'GET /logs/stats': () =>
         res({
           month: '2026-11',
@@ -89,7 +90,7 @@ describe('App routing & legacy bookmark redirects', () => {
     );
   });
 
-  it('menyediakan rute terpisah /, /logs, dan /recap di dalam AppLayout', async () => {
+  it('menyediakan rute terpisah /, /schedule, /logs, dan /recap di dalam AppLayout', async () => {
     const { unmount } = renderRoute('/');
     expect(
       await screen.findByRole('heading', { level: 1, name: /Halo, Akmal/i }),
@@ -99,6 +100,16 @@ describe('App routing & legacy bookmark redirects', () => {
       'page',
     );
     unmount();
+
+    const scheduleView = renderRoute('/schedule');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Jadwal Kegiatan' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Jadwal' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    scheduleView.unmount();
 
     const logsView = renderRoute('/logs');
     expect(

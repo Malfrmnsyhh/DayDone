@@ -9,7 +9,7 @@ describe('AppLayout Component', () => {
     window.scrollTo = vi.fn();
   });
 
-  it('menampilkan 5 menu sidebar (Beranda, Logbook, Rekap, Tag & Kategori, Pengaturan), skip-link, status Drive, dan profil', () => {
+  it('menampilkan 6 menu sidebar dalam urutan Beranda, Jadwal, Logbook, Rekap, Tag & Kategori, Pengaturan beserta skip-link, status Drive, dan profil', () => {
     render(
       <TestWrapper initialEntries={['/']} routePath="/">
         <AppLayout />
@@ -20,9 +20,24 @@ describe('AppLayout Component', () => {
       screen.getByRole('link', { name: 'Lewati ke konten utama' }),
     ).toHaveAttribute('href', '#main-content');
 
+    const nav = screen.getByRole('navigation', { name: 'Utama' });
+    const navLinks = within(nav).getAllByRole('link');
+    expect(navLinks.map((link) => link.textContent?.trim())).toEqual([
+      'Beranda',
+      'Jadwal',
+      'Logbook',
+      'Rekap',
+      'Tag & Kategori',
+      'Pengaturan',
+    ]);
+
     const homeLink = screen.getByRole('link', { name: 'Beranda' });
     expect(homeLink).toHaveAttribute('aria-current', 'page');
     expect(homeLink).toHaveAttribute('href', '/');
+
+    const scheduleLink = screen.getByRole('link', { name: 'Jadwal' });
+    expect(scheduleLink).toHaveAttribute('href', '/schedule');
+    expect(scheduleLink).not.toHaveAttribute('aria-current');
 
     const logsLink = screen.getByRole('link', { name: 'Logbook' });
     expect(logsLink).toHaveAttribute('href', '/logs');
@@ -43,6 +58,25 @@ describe('AppLayout Component', () => {
     expect(screen.getByText('Drive Terhubung')).toBeInTheDocument();
     expect(screen.getByText('Akmal Test')).toBeInTheDocument();
     expect(screen.getByText('test@example.com')).toBeInTheDocument();
+  });
+
+  it('menandai menu Jadwal aktif pada rute /schedule dan tidak mengaktifkan Beranda', () => {
+    render(
+      <TestWrapper initialEntries={['/schedule']} routePath="/schedule">
+        <AppLayout />
+      </TestWrapper>,
+    );
+
+    expect(screen.getByRole('link', { name: 'Jadwal' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.getByRole('link', { name: 'Beranda' })).not.toHaveAttribute(
+      'aria-current',
+    );
+    expect(screen.getByRole('link', { name: 'Logbook' })).not.toHaveAttribute(
+      'aria-current',
+    );
   });
 
   it('menandai Rekap aktif hanya di /recap dan Logbook aktif di /logs serta /logs/new tanpa mengaktifkan Beranda', () => {

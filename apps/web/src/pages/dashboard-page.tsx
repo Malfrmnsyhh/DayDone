@@ -20,6 +20,7 @@ import { ListSkeleton } from '../components/common/loading-skeleton.js';
 import { EmptyState } from '../components/dashboard/empty-state.js';
 import { LogCard } from '../components/dashboard/log-card.js';
 import { TodayCard } from '../components/dashboard/today-card.js';
+import { TodayScheduleCard } from '../components/dashboard/today-schedule-card.js';
 import { WeeklyDateStrip } from '../components/dashboard/weekly-date-strip.js';
 import { DriveBanner } from '../components/drive/drive-banner.js';
 import { Badge } from '../components/ui/badge.js';
@@ -215,6 +216,9 @@ export function DashboardPage() {
           />
         </div>
       </div>
+
+      {/* Row 1.5: Jadwal Hari Ini Ringkas (maks. 3 agenda) */}
+      <TodayScheduleCard today={today} enabled={!isLegacyRedirect} />
 
       {/* Row 2: Progress Ringkas Bulan Ini + Ringkasan Hari Kosong Kompak */}
       <section aria-labelledby="home-progress-heading" className="space-y-3">
